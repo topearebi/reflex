@@ -212,7 +212,7 @@ export class GitHubSync {
 
     // 3. PUT deck file
     const deckBody = {
-      message: `Publish deck ${deck.name} (${deck.id}) via SpeedRecall`,
+      message: `Publish deck ${deck.name} (${deck.id}) via Reflex`,
       content: encodeBase64(JSON.stringify(cleanDeck, null, 2))
     };
     if (deckSha) deckBody.sha = deckSha;
@@ -240,7 +240,7 @@ export class GitHubSync {
     }
 
     const manifestBody = {
-      message: `Add ${deck.name} to manifest.json via SpeedRecall`,
+      message: `Add ${deck.name} to manifest.json via Reflex`,
       content: encodeBase64(JSON.stringify(manifestData, null, 2)),
       sha: manifestSha
     };

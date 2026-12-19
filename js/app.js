@@ -24,6 +24,14 @@ const LANGS = [
 const PREVIEW_TOKENS = 10;
 const $ = (id) => document.getElementById(id);
 
+/** Maps a deck language code (`zh-CN`, `yo`, `fr`) to a readable name. */
+function languageName(lang) {
+  const base = String(lang || "").split("-")[0].toLowerCase();
+  if (!base) return "Mixed";
+  const found = LANGS.find(([code]) => code === base);
+  return found ? found[1] : lang;
+}
+
 class App {
   constructor() {
     this.store = new Store();
@@ -76,6 +84,9 @@ class App {
       btnHome: $("btnHome"), homeHub: $("homeHub"), quickResumeHero: $("quickResumeHero"),
       heroTitle: $("heroTitle"), heroMeta: $("heroMeta"), btnQuickResume: $("btnQuickResume"),
       homeDeckGrid: $("homeDeckGrid"), btnOpenPractice: $("btnOpenPractice"),
+      homeError: $("homeError"), btnRetryDecks: $("btnRetryDecks"),
+      homeIntro: $("homeIntro"), btnDismissIntro: $("btnDismissIntro"),
+      heroKbdHint: $("heroKbdHint"), btnKidMode: $("btnKidMode"), btnNewDeckHome: $("btnNewDeckHome"),
       imeCommitIndicator: $("imeCommitIndicator"),
       milestoneModal: $("milestoneModal"), milestoneCards: $("milestoneCards"),
       milestonePace: $("milestonePace"), milestoneStreak: $("milestoneStreak"), btnNextSet: $("btnNextSet"),
@@ -107,14 +118,21 @@ class App {
     this.bindTabularDeckBuilder();
     this.bindEngine();
     this.bindServiceWorker();
+    await this.loadDecks();
+  }
+
+  /** Loads decks and reflects success or failure in the Home Hub. */
+  async loadDecks() {
     await this.store.init();
     this.renderDeck();
+    if (this.store.deckIds().length === 0) {
+      this.showHomeError();
+      return;
+    }
+    this.hideHomeError();
     this.renderHomeHub();
     this.showHomeHub();
     this.engine.next();
-    if (this.store.deckIds().length === 0) {
-      this.showCardMessage("Couldn't load any decks", "Check your connection and reload.");
-    }
   }
 
   /* ---------------- stage ---------------- */
@@ -152,66 +170,45 @@ class App {
       });
     }
 
-    // Safety lock hold-to-unlock (Route 4)
+    // Safety lock hold-to-unlock (Route 4) — pointer and keyboard parity
     if (this.el.safetyLockGlyph) {
-      this.el.safetyLockGlyph.addEventListener("pointerdown", () => {
-        this.el.safetyLockGlyph.classList.add("is-holding");
+      const glyph = this.el.safetyLockGlyph;
+      const beginHold = () => {
+        glyph.classList.add("is-holding");
         this.routeController.startSafetyHold();
-      });
-      const cancelHold = () => {
-        this.el.safetyLockGlyph.classList.remove("is-holding");
+      };
+      const endHold = () => {
+        glyph.classList.remove("is-holding");
         this.routeController.cancelSafetyHold();
       };
-      this.el.safetyLockGlyph.addEventListener("pointerup", cancelHold);
-      this.el.safetyLockGlyph.addEventListener("pointerleave", cancelHold);
-      this.el.safetyLockGlyph.addEventListener("pointercancel", cancelHold);
-      this.el.safetyLockGlyph.addEventListener("click", () => {
+      const isHoldKey = (e) => e.key === " " || e.key === "Enter" || e.key === "Spacebar";
+      glyph.addEventListener("pointerdown", beginHold);
+      glyph.addEventListener("pointerup", endHold);
+      glyph.addEventListener("pointerleave", endHold);
+      glyph.addEventListener("pointercancel", endHold);
+      glyph.addEventListener("keydown", (e) => {
+        if (!isHoldKey(e)) return;
+        e.preventDefault();
+        if (!e.repeat) beginHold();
+      });
+      glyph.addEventListener("keyup", (e) => {
+        if (!isHoldKey(e)) return;
+        e.preventDefault();
+        endHold();
+        if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
+          this.toast("Hold 2 seconds to unlock");
+        }
+      });
+      glyph.addEventListener("blur", endHold);
+      glyph.addEventListener("click", () => {
         this.toast("Hold 2 seconds to unlock");
       });
     }
 
-    // Route-changed handler for DOM chrome toggling
+    // Route-changed handler for DOM chrome toggling. Home stays neutral, so the
+    // route chrome is only applied while the drill stage is showing.
     this.routeController.addEventListener("route-changed", ({ detail: { route } }) => {
-      document.body.dataset.route = route;
-      const isSensory = route === Routes.SENSORY_FLASH;
-      if (this.el.sensoryTapSurface) this.el.sensoryTapSurface.hidden = !isSensory;
-      if (this.el.safetyLockGlyph) this.el.safetyLockGlyph.hidden = !isSensory;
-      if (this.el.pacingBar) this.el.pacingBar.hidden = !isSensory;
-      if (this.el.sensoryHud) this.el.sensoryHud.hidden = !isSensory;
-      document.body.classList.toggle("route-sensory-flash", isSensory);
-      document.body.classList.toggle("locked-stage", isSensory);
-
-      // DOM Isolation & Accessibility: inert background chrome
-      const topbar = document.querySelector(".topbar");
-      if (topbar) {
-        topbar.inert = isSensory;
-        if (isSensory) topbar.setAttribute("aria-hidden", "true");
-        else topbar.removeAttribute("aria-hidden");
-      }
-      const stats = document.querySelector(".stats");
-      if (stats) {
-        stats.inert = isSensory;
-        if (isSensory) stats.setAttribute("aria-hidden", "true");
-        else stats.removeAttribute("aria-hidden");
-      }
-      if (this.el.imeCommitIndicator) {
-        this.el.imeCommitIndicator.hidden = route !== Routes.STRICT_PRODUCTION;
-      }
-      document.body.classList.toggle("route-reflex", route === Routes.REFLEX);
-      document.body.classList.toggle("route-strict-production", route === Routes.STRICT_PRODUCTION);
-      document.body.classList.toggle("route-contextual-cloze", route === Routes.CONTEXT_CLOZE);
-      document.body.classList.toggle("route-variable-cloze", route === Routes.VARIABLE_CLOZE);
-      const isCloze = route === Routes.CONTEXT_CLOZE || route === Routes.VARIABLE_CLOZE || Boolean(this.engine.card?.cloze);
-      document.body.classList.toggle("has-cloze", isCloze);
-
-      if (this.el.input) {
-        if (isSensory) {
-          this.el.input.disabled = true;
-          this.el.input.blur();
-        } else {
-          this.el.input.disabled = false;
-        }
-      }
+      if (document.body.dataset.view === "stage") this.applyRouteChrome(route);
     });
 
     this.routeController.addEventListener("card-mounted", ({ detail: { route } }) => {
@@ -261,7 +258,7 @@ class App {
     stage.addEventListener("click", (e) => {
       if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
         if (!e.target.closest("#sensoryTapSurface") && !e.target.closest("#safetyLockGlyph")) {
-          this.toast("Hold lock icon 2s to unlock");
+          this.toast("Hold 2 seconds to unlock");
         }
         return;
       }
@@ -273,6 +270,52 @@ class App {
         }
       }
     });
+  }
+
+  /** Applies all body/DOM chrome for a route; pass null for the neutral Home state. */
+  applyRouteChrome(route) {
+    const isSensory = route === Routes.SENSORY_FLASH;
+    if (route) document.body.dataset.route = route;
+    else delete document.body.dataset.route;
+    if (this.el.sensoryTapSurface) this.el.sensoryTapSurface.hidden = !isSensory;
+    if (this.el.safetyLockGlyph) this.el.safetyLockGlyph.hidden = !isSensory;
+    if (this.el.pacingBar) this.el.pacingBar.hidden = !isSensory;
+    if (this.el.sensoryHud) this.el.sensoryHud.hidden = !isSensory;
+    document.body.classList.toggle("route-sensory-flash", isSensory);
+    document.body.classList.toggle("locked-stage", isSensory);
+
+    // DOM Isolation & Accessibility: inert background chrome
+    const topbar = document.querySelector(".topbar");
+    if (topbar) {
+      topbar.inert = isSensory;
+      if (isSensory) topbar.setAttribute("aria-hidden", "true");
+      else topbar.removeAttribute("aria-hidden");
+    }
+    const stats = document.querySelector(".stats");
+    if (stats) {
+      stats.inert = isSensory;
+      if (isSensory) stats.setAttribute("aria-hidden", "true");
+      else stats.removeAttribute("aria-hidden");
+    }
+    if (this.el.imeCommitIndicator) {
+      this.el.imeCommitIndicator.hidden = route !== Routes.STRICT_PRODUCTION;
+    }
+    document.body.classList.toggle("route-reflex", route === Routes.REFLEX);
+    document.body.classList.toggle("route-strict-production", route === Routes.STRICT_PRODUCTION);
+    document.body.classList.toggle("route-contextual-cloze", route === Routes.CONTEXT_CLOZE);
+    document.body.classList.toggle("route-variable-cloze", route === Routes.VARIABLE_CLOZE);
+    const isCloze = route === Routes.CONTEXT_CLOZE || route === Routes.VARIABLE_CLOZE ||
+      (Boolean(route) && Boolean(this.engine.card?.cloze));
+    document.body.classList.toggle("has-cloze", isCloze);
+
+    if (this.el.input) {
+      if (isSensory) {
+        this.el.input.disabled = true;
+        this.el.input.blur();
+      } else {
+        this.el.input.disabled = false;
+      }
+    }
   }
 
   /* ---------------- home hub & quick resume ---------------- */
@@ -306,6 +349,48 @@ class App {
       });
     }
 
+    if (el.btnRetryDecks) {
+      el.btnRetryDecks.addEventListener("click", async () => {
+        el.btnRetryDecks.disabled = true;
+        try {
+          await this.loadDecks();
+        } finally {
+          el.btnRetryDecks.disabled = false;
+        }
+      });
+    }
+
+    if (el.btnDismissIntro) {
+      el.btnDismissIntro.addEventListener("click", () => {
+        if (el.homeIntro) el.homeIntro.hidden = true;
+        this.store.state.prefs.seenIntro = true;
+        this.store.save();
+      });
+    }
+
+    if (el.btnKidMode) {
+      el.btnKidMode.addEventListener("click", async () => {
+        await this.routeController.switchRoute(Routes.SENSORY_FLASH);
+        this.startQuickResume();
+      });
+    }
+
+    if (el.btnNewDeckHome) {
+      el.btnNewDeckHome.addEventListener("click", () => this.openTabularDeckBuilder(null));
+    }
+
+    // Enter launches the drill straight from Home (keyboard-first speed).
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      if (!el.homeHub || el.homeHub.hidden) return;
+      if (document.querySelector("dialog[open]")) return;
+      const active = document.activeElement;
+      if (active && (active.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(active.tagName))) return;
+      e.preventDefault();
+      this.startQuickResume();
+    });
+
     if (el.btnNextSet) {
       el.btnNextSet.addEventListener("click", () => {
         if (el.milestoneModal && typeof el.milestoneModal.close === "function") {
@@ -320,13 +405,38 @@ class App {
 
   showHomeHub() {
     this.renderHomeHub();
-    if (this.el.homeHub) this.el.homeHub.hidden = false;
+    if (this.el.homeHub) {
+      this.el.homeHub.hidden = false;
+      this.el.homeHub.dataset.state = "ready";
+    }
     if (this.el.stage) this.el.stage.hidden = true;
+    document.body.dataset.view = "home";
+    this.applyRouteChrome(null);
   }
 
   hideHomeHub() {
     if (this.el.homeHub) this.el.homeHub.hidden = true;
     if (this.el.stage) this.el.stage.hidden = false;
+    document.body.dataset.view = "stage";
+    this.applyRouteChrome(this.routeController.activeRoute);
+  }
+
+  /** Inline failure state: keep the user on Home with a visible Retry. */
+  showHomeError() {
+    const { homeHub, homeError, stage } = this.el;
+    if (homeHub) {
+      homeHub.hidden = false;
+      homeHub.dataset.state = "error";
+      homeHub.setAttribute("aria-busy", "false");
+    }
+    if (homeError) homeError.hidden = false;
+    if (stage) stage.hidden = true;
+    document.body.dataset.view = "home";
+    this.applyRouteChrome(null);
+  }
+
+  hideHomeError() {
+    if (this.el.homeError) this.el.homeError.hidden = true;
   }
 
   startQuickResume() {
@@ -355,25 +465,33 @@ class App {
     }
     if (el.btnQuickResume) {
       el.btnQuickResume.textContent = `Resume ${routeLabel}`;
+      el.btnQuickResume.hidden = false;
     }
+    if (el.heroKbdHint) el.heroKbdHint.hidden = false;
+    if (el.homeHub) el.homeHub.setAttribute("aria-busy", "false");
+    if (el.homeIntro) el.homeIntro.hidden = Boolean(store.state.prefs.seenIntro);
 
     // Render deck cards in secondary browse grid
     if (el.homeDeckGrid) {
       const frag = document.createDocumentFragment();
       for (const id of store.deckIds()) {
         const d = store.getDeck(id);
-        const card = document.createElement("div");
+        const card = document.createElement("button");
+        card.type = "button";
         card.className = "home-deck-card";
-        card.setAttribute("role", "button");
-        card.setAttribute("tabindex", "0");
         card.setAttribute("aria-label", `Switch to ${d.name}`);
         const name = document.createElement("span");
         name.className = "home-deck-card__name";
         name.textContent = d.name;
+        const mastery = Math.round(store.unitMastery(d.cards) * 100);
         const meta = document.createElement("span");
         meta.className = "home-deck-card__meta";
-        meta.textContent = `${d.cards.length} cards · ${d.lang || "general"}`;
-        card.append(name, meta);
+        meta.textContent = `${d.cards.length} cards · ${languageName(d.lang)} · ${mastery}% known`;
+        const bar = document.createElement("span");
+        bar.className = "home-deck-card__bar";
+        bar.setAttribute("aria-hidden", "true");
+        bar.style.setProperty("--mastery", (mastery / 100).toFixed(2));
+        card.append(name, meta, bar);
         card.addEventListener("click", () => {
           store.setDeck(id);
           const newDeck = store.currentDeck;
@@ -405,13 +523,17 @@ class App {
     // Register service worker with cache-busting query parameter
     navigator.serviceWorker.register("./sw.js?v=3").catch(() => {});
 
+    // A controller already present means this is an update, not the first install
+    // (the new worker's clients.claim() fires controllerchange on first load too).
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
     // Listen for controllerchange when a new service worker claims the client
     let refreshing = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (refreshing) return;
       refreshing = true;
-      // Notify the UI that an update has applied
-      this.toast("SpeedRecall updated to latest version.");
+      // Notify the UI only when an update has actually applied
+      if (hadController) this.toast("Reflex updated to latest version.");
       // Silently refresh active data references
       if (this.store) {
         this.store.init().then(() => {
@@ -641,6 +763,9 @@ class App {
     el.btnPractice?.addEventListener("click", () => open(el.practice, () => this.renderPractice()));
     el.btnSettings?.addEventListener("click", () => open(el.settings, () => this.renderSettings()));
 
+    // "Start · N cards" launches the drill with the chosen setup.
+    el.btnStart?.addEventListener("click", () => this.startQuickResume());
+
     for (const dlg of [el.practice, el.settings, el.newDeckModal]) {
       if (!dlg) continue;
       dlg.addEventListener("click", (e) => {
@@ -705,7 +830,7 @@ class App {
           el.roleFrontSelect.value = this.engine.activePromptRole;
           el.roleBackSelect.value = this.engine.activeTargetRole;
         }
-        this.toast("Flipped Front ⇄ Back");
+        this.toast("Swapped front and back.");
       });
     }
 
@@ -719,7 +844,7 @@ class App {
           el.roleFrontSelect.value = this.engine.activePromptRole;
           el.roleBackSelect.value = this.engine.activeTargetRole;
         }
-        this.toast("Flipped Front ⇄ Back");
+        this.toast("Swapped front and back.");
       } else if (
         (e.key === "h" || e.key === "H") &&
         (e.altKey || (document.activeElement !== el.input && document.activeElement !== this.activeClozeInput))
@@ -931,7 +1056,7 @@ class App {
       const cards = deck?.cards || [];
       const units = new Set(cards.map(unitKey)).size;
       const mastery = Math.round(store.unitMastery(cards) * 100);
-      el.deckSummaryMetrics.textContent = `${cards.length} cards · ${units} unit${units === 1 ? "" : "s"} · ${mastery}% mastered`;
+      el.deckSummaryMetrics.textContent = `${cards.length} cards · ${units} unit${units === 1 ? "" : "s"} · ${mastery}% known`;
     }
   }
 

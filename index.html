@@ -16,12 +16,13 @@
   <title>Reflex</title>
   <link rel="stylesheet" href="css/app.css?v=3" />
 </head>
-<body>
+<body data-view="home">
   <div class="app">
     <header id="topbar" class="topbar">
       <button id="btnHome" class="icon-button" type="button" aria-label="Home Hub" title="Home Hub">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       </button>
+      <h1 id="appTitle" class="topbar__brand">Reflex</h1>
       <button id="btnPractice" class="deck-button" type="button" aria-haspopup="dialog" aria-controls="practiceModal">
         <span class="deck-button__text">
           <span id="deckName" class="deck-button__name">Loading…</span>
@@ -31,10 +32,10 @@
       </button>
       <div class="topbar__actions">
         <button id="btnHintToggle" class="icon-button" type="button" aria-label="Toggle Hint (H)" title="Toggle Hint (H)">
-          <span aria-hidden="true" style="font-size: 1.15rem; line-height: 1;">💡</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
         </button>
-        <button id="btnRoleFlip" class="icon-button" type="button" aria-label="Flip Roles (Tab)" title="Flip Roles (Tab)">
-          <span aria-hidden="true" style="font-size: 1.2rem; font-weight: 700; line-height: 1;">⇄</span>
+        <button id="btnRoleFlip" class="icon-button" type="button" aria-label="Swap front and back (Tab)" title="Swap front and back (Tab)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
         </button>
         <button id="btnSettings" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="settingsModal" aria-label="Settings">
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -43,19 +44,38 @@
     </header>
 
     <!-- Play First Home Hub -->
-    <section id="homeHub" class="home-hub" aria-label="Home Hub">
+    <section id="homeHub" class="home-hub" aria-label="Home Hub" aria-busy="true">
+      <div id="homeError" class="home-error" role="alert" hidden>
+        <h2 class="home-error__title">Couldn't load your decks</h2>
+        <p class="home-error__text">Check your connection and try again.</p>
+        <button id="btnRetryDecks" class="primary-button" type="button">Retry</button>
+      </div>
       <div class="home-hub__hero">
-        <div id="quickResumeHero" class="hero-card" role="button" tabindex="0" aria-label="Quick Resume Card">
-          <div class="hero-card__badge">Most Active</div>
-          <h2 id="heroTitle" class="hero-card__title">Resume French Verbs: Sprint</h2>
-          <p id="heroMeta" class="hero-card__meta">Unit 1 · 15 cards left · 0 streak</p>
-          <button id="btnQuickResume" class="hero-card__cta primary-button" type="button">Resume Sprint</button>
-        </div>
+        <article id="quickResumeHero" class="hero-card">
+          <h2 id="heroTitle" class="hero-card__title">Loading your decks…</h2>
+          <p id="heroMeta" class="hero-card__meta"></p>
+          <button id="btnQuickResume" class="hero-card__cta primary-button" type="button" hidden>Resume</button>
+          <p id="heroKbdHint" class="hero-card__kbd" aria-hidden="true" hidden><kbd>↵</kbd> to start</p>
+        </article>
+      </div>
+      <div id="homeIntro" class="home-intro" hidden>
+        <p class="home-intro__text">Type the answer — it advances on its own.</p>
+        <button id="btnDismissIntro" class="chip" type="button">Got it</button>
+      </div>
+      <div class="home-hub__quick-actions">
+        <button id="btnKidMode" class="quick-tile" type="button">
+          <span class="quick-tile__label">Audio Flashcards</span>
+          <span class="quick-tile__hint">Kid mode · tap to play</span>
+        </button>
+        <button id="btnNewDeckHome" class="quick-tile" type="button">
+          <span class="quick-tile__label">+ New deck</span>
+          <span class="quick-tile__hint">Build your own</span>
+        </button>
       </div>
       <div class="home-hub__secondary">
         <div class="home-hub__browse-header">
-          <span class="section-title">Explore Decks & Modes</span>
-          <button id="btnOpenPractice" class="text-button" type="button">Custom Setup</button>
+          <span class="section-title">Decks</span>
+          <button id="btnOpenPractice" class="text-button" type="button">Units &amp; Modes</button>
         </div>
         <div id="homeDeckGrid" class="home-deck-grid"></div>
       </div>
@@ -135,7 +155,7 @@
             <select id="deckSelect"></select>
           </label>
           <label class="field">
-            <span class="field__label">Answer Checking Rigor</span>
+            <span class="field__label">Answer checking</span>
             <select id="modeSelect">
               <option value="standard">Tones optional / Accents optional</option>
               <option value="strict">Tones required / Exact spelling</option>
@@ -145,7 +165,7 @@
 
         <div class="field-row">
           <label class="field">
-            <span class="field__label">Pedagogical Mode</span>
+            <span class="field__label">Practice mode</span>
             <select id="routeSelect">
               <option value="reflex">Speed Sprint</option>
               <option value="contextual-cloze">Sentence Cloze</option>
@@ -158,7 +178,7 @@
 
         <!-- Bidirectional Field Role Matrix (Front vs. Back) -->
         <div class="field-group role-matrix-group">
-          <span class="section-title">Card Faces (Front vs Back)</span>
+          <span class="section-title">Card sides</span>
           <div class="role-matrix">
             <label class="field role-field">
               <span class="field__label">Front (Show)</span>
@@ -168,8 +188,8 @@
                 <option value="gloss">Native Language (English / Gloss)</option>
               </select>
             </label>
-            <button id="btnRoleSwapModal" class="icon-button role-swap-btn" type="button" aria-label="Swap Front and Back roles" title="Swap Front and Back roles">
-              <span aria-hidden="true">⇄</span>
+            <button id="btnRoleSwapModal" class="icon-button role-swap-btn" type="button" aria-label="Swap front and back" title="Swap front and back">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
             </button>
             <label class="field role-field">
               <span class="field__label">Back (Type)</span>
@@ -182,7 +202,7 @@
           </div>
           <label class="field field--check session-hint-check">
             <input id="sessionShowHints" type="checkbox" checked />
-            <span>Show hints & notes on cards</span>
+            <span>Show hints and subtitles on cards</span>
           </label>
         </div>
 
@@ -233,10 +253,10 @@
 
           <div id="deckSummaryCard" class="deck-summary-card">
             <div class="deck-summary-card__head">
-              <h4 id="deckSummaryName" class="deck-summary-card__title">Loading…</h4>
+              <h3 id="deckSummaryName" class="deck-summary-card__title">Loading…</h3>
               <span id="deckSummaryOrigin" class="badge">Built-in deck</span>
             </div>
-            <p id="deckSummaryMetrics" class="deck-summary-card__metrics">0 cards · 0 units · 0% mastered</p>
+            <p id="deckSummaryMetrics" class="deck-summary-card__metrics">0 cards · 0 units · 0% known</p>
           </div>
 
           <div class="action-row deck-actions">
@@ -292,7 +312,7 @@
 
           <div class="panel danger-zone">
             <h3 class="section-title danger-text">Danger Zone</h3>
-            <p class="note">Clears spaced-repetition scores and interval logs while keeping deck definitions intact.</p>
+            <p class="note">Resets your practice scores and history. Your decks stay.</p>
             <div class="action-row">
               <button type="button" id="btnResetProgress" class="secondary-button danger">Reset progress</button>
             </div>
@@ -344,7 +364,7 @@
               <span>Show hints and subtitles on cards by default</span>
             </label>
             <label class="field" style="margin-top: 14px;">
-              <span class="field__label">Tone & Diacritic Default Rigor</span>
+              <span class="field__label">Default strictness</span>
               <select id="optDefaultStrictness">
                 <option value="standard">Speed / Lenient (Tones optional / Accents optional)</option>
                 <option value="strict">Strict (Tones required / Exact spelling)</option>
@@ -425,7 +445,7 @@
         <button type="button" class="icon-button" data-close aria-label="Close">✕</button>
       </header>
       <div class="sheet__body milestone-body">
-        <p class="milestone-sub">Outstanding recall velocity. Here is your session summary:</p>
+        <p class="milestone-sub">Nice run. Here's your session.</p>
         <div class="milestone-stats">
           <div class="milestone-stat">
             <span class="milestone-stat__value" id="milestoneCards">15</span>

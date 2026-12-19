@@ -1,12 +1,12 @@
-# SpeedRecall — Architecture, Design Notes & Reference Log
+# Reflex — Architecture, Design Notes & Reference Log
 
-This document serves as the running, authoritative technical reference for SpeedRecall's architectural decisions, UX/UI interaction patterns, data contracts, accessibility standards, and known trade-offs.
+This document serves as the running, authoritative technical reference for Reflex's architectural decisions, UX/UI interaction patterns, data contracts, accessibility standards, and known trade-offs.
 
 ---
 
 ## 1. Executive Architectural Blueprint
 
-SpeedRecall is a client-side, zero-latency progressive web application (PWA) engineered for high-frequency vocabulary and sentence recall drills across diverse writing systems (CJK ideographs, tonal diacritic Latin scripts, Arabic abjads, and heavily contracted European languages).
+Reflex is a client-side, zero-latency progressive web application (PWA) engineered for high-frequency vocabulary and sentence recall drills across diverse writing systems (CJK ideographs, tonal diacritic Latin scripts, Arabic abjads, and heavily contracted European languages).
 
 ### System Topology
 
@@ -162,7 +162,7 @@ SpeedRecall is a client-side, zero-latency progressive web application (PWA) eng
 * **Tactile Affordance Hint Pill:** Added a visually centered tactile affordance badge (`.sensory-tap-surface__hint`) to `.sensory-tap-surface` with an upward cue arrow (`.sensory-tap-surface__cue`) and a subtle 3s pulsing animation (`@keyframes sensoryHintPulse`), instructing learners: *"Tap anywhere to reveal / advance"*.
 
 ### 2.11 PWA Cache Invalidation & Instant Client Claim Lifecycle (`sw.js` & `index.html`)
-* **Cache Versioning (`speedrecall-v3`):** Updated cache namespace to `CACHE_NAME = "speedrecall-v3"` to cleanly decouple from stale browser caches.
+* **Cache Versioning (`reflex-v3`):** Cache namespace is `CACHE_NAME = "reflex-v3"` to cleanly decouple from stale browser caches.
 * **Immediate Installation & Skip Waiting:** `self.skipWaiting()` is invoked at the onset of the `install` event handler in `sw.js`. This allows the newly fetched service worker to bypass the waiting lifecycle state immediately without requiring the learner to close active tabs.
 * **Instant Client Claiming:** In the `activate` event handler, `await self.clients.claim()` forces active pages under the control of the new worker immediately upon activation.
 * **Stale Cache Eviction:** The `activate` event queries all cache names via `caches.keys()` and asynchronously removes any cache whose key does not strictly match `CACHE_NAME` (`Promise.all(keys.map(k => k !== CACHE_NAME ? caches.delete(k) : null))`).
@@ -174,7 +174,7 @@ SpeedRecall is a client-side, zero-latency progressive web application (PWA) eng
 * **Query-Agnostic Cache Matching:** The service worker's `fetch` handler matches cached items via `cache.match(request, { ignoreSearch: true })`, ensuring that requests carrying cache-busting parameters (`css/app.css?v=3`) reliably resolve against pre-cached assets (`./css/app.css`) offline.
 * **Client-Side Lifecycle Handling (`js/app.js`):** In `bindServiceWorker()`, the application registers `./sw.js?v=3` and registers an event listener for `navigator.serviceWorker.addEventListener("controllerchange", ...)`. When an updated service worker claims the client via `clients.claim()`, the app:
   1. Prevents duplicate refresh storms via a `refreshing` boolean guard.
-  2. Notifies the learner via a non-disruptive toast notification: *"SpeedRecall updated to latest version."*
+  2. Notifies the learner via a non-disruptive toast notification: *"Reflex updated to latest version."*
   3. Silently updates active data references by re-running `this.store.init()`, `this.renderDeck()`, and `this.renderHomeHub()`, avoiding jarring page reloads or active drill interruptions.
 
 ### 2.12 Module 1: The 4-Tab Settings Hub (`#settingsModal`)

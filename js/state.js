@@ -297,6 +297,10 @@ export class Store extends EventTarget {
 
 
   async #loadBuiltIns() {
+    // Build into locals and assign atomically: init() can run again (e.g. when a
+    // new service worker claims the page), and appending would duplicate decks.
+    const builtIn = {};
+    const order = [];
     try {
       const res = await fetch(MANIFEST_URL, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -320,11 +324,15 @@ export class Store extends EventTarget {
       );
       for (const r of results) {
         if (!r) continue;
-        this.builtIn[r[0]] = r[1];
-        this.builtInOrder.push(r[0]);
+        builtIn[r[0]] = r[1];
+        order.push(r[0]);
       }
     } catch (err) {
       console.warn("Could not load built-in decks", err);
+    }
+    if (order.length) {
+      this.builtIn = builtIn;
+      this.builtInOrder = order;
     }
   }
 
@@ -380,7 +388,8 @@ export class Store extends EventTarget {
   /* ---------- decks ---------- */
 
   deckIds() {
-    return [...this.builtInOrder, ...Object.keys(this.state.customDecks)];
+    // De-dupe: a custom deck id could collide with a built-in after a merge.
+    return [...new Set([...this.builtInOrder, ...Object.keys(this.state.customDecks)])];
   }
 
   decksExists(id) {
@@ -603,7 +612,7 @@ export class Store extends EventTarget {
 
   exportData() {
     const { customDecks, extraCards, deletedDecks, progress, prefs } = this.state;
-    return { app: "speedrecall", schema: 3, exported: new Date().toISOString(), customDecks, extraCards, deletedDecks, progress, prefs };
+    return { app: "reflex", schema: 3, exported: new Date().toISOString(), customDecks, extraCards, deletedDecks, progress, prefs };
   }
 
   /**
@@ -612,11 +621,11 @@ export class Store extends EventTarget {
    * Also accepts the old v1/v2 `{ decks: {...} }` format.
    */
   mergeData(data, { adoptPrefs = false } = {}) {
-    if (!data || typeof data !== "object") throw new Error("Not a SpeedRecall backup.");
+    if (!data || typeof data !== "object") throw new Error("Not a Reflex backup.");
     if (data.schema !== 3) {
       const legacy = data.decks && typeof data.decks === "object" ? data.decks : data;
       const looksLegacy = Object.values(legacy).some((d) => d && Array.isArray(d.cards));
-      if (!looksLegacy) throw new Error("Not a SpeedRecall backup.");
+      if (!looksLegacy) throw new Error("Not a Reflex backup.");
       this.importLegacyDecks(legacy);
       this.save();
       this.dispatchEvent(new CustomEvent("deck-changed"));

@@ -91,7 +91,7 @@ Hier, j'{{ai}} {{mangé}} une pomme.       → two cards: one per gap, other gap
 
 ## Sync and backup
 
-- **Sync with GitHub:** one button. It pulls `speedrecall-data.json` from a repo you own, merges it with this device, and pushes the result. Merging never deletes cards, and for each card the most recent practice wins. Use a fine-grained token limited to that one repo with *Contents: read and write*. The token is stored only in the browser.
+- **Sync with GitHub:** one button. It pulls `reflex-data.json` from a repo you own, merges it with this device, and pushes the result. Merging never deletes cards, and for each card the most recent practice wins. Use a fine-grained token limited to that one repo with *Contents: read and write*. The token is stored only in the browser.
 - **Download backup / Restore from file:** the same data as a JSON file. Restoring merges rather than replaces.
 
 ## Offline

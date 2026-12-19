@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to speedrecall-v3
+  // 1. Verify cache name in sw.js is updated to reflex-v3
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']speedrecall-v3["']/,
-    "sw.js must define CACHE_NAME as speedrecall-v3"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v3["']/,
+    "sw.js must define CACHE_NAME as reflex-v3"
   );
 
   // 2. Verify new modules are included in pre-cache list

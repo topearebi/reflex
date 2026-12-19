@@ -18,5 +18,5 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`SpeedRecall server running at http://${HOST}:${PORT}`);
+  console.log(`Reflex server running at http://${HOST}:${PORT}`);
 });

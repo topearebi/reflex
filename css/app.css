@@ -1341,6 +1341,7 @@ body[data-route="strict-production"] .answer-input.is-composing {
   font-size: clamp(1.4rem, 5vw, 1.85rem);
   font-weight: 700;
   line-height: 1.2;
+  text-wrap: balance;
 }
 
 .hero-card__meta {
@@ -1404,6 +1405,7 @@ body[data-route="strict-production"] .answer-input.is-composing {
 .home-deck-card__meta {
   font-size: 0.8rem;
   color: var(--dim);
+  text-wrap: pretty;
 }
 
 .home-deck-card__bar {

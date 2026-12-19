@@ -7,16 +7,16 @@
   <meta name="apple-mobile-web-app-title" content="Reflex" />
   <meta property="og:title" content="Reflex" />
   <meta name="twitter:title" content="Reflex" />
-  <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
-  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0c0d10" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <title>Reflex</title>
-  <link rel="stylesheet" href="css/app.css?v=3" />
+  <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
+  <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
+  <link rel="stylesheet" href="css/app.css?v=4" />
 </head>
-<body data-view="home">
+<body data-view="home" data-motion-profile="reflex">
   <div class="app">
     <header id="topbar" class="topbar">
       <button id="btnHome" class="icon-button" type="button" aria-label="Home Hub" title="Home Hub">
@@ -358,6 +358,21 @@
         <!-- Panel D: Options (Global Session Defaults) -->
         <section role="tabpanel" id="panelOptions" aria-labelledby="tabOptions" class="tab-panel" hidden>
           <div class="panel">
+            <h3 class="section-title">Appearance</h3>
+            <label class="field">
+              <span class="field__label">Theme</span>
+              <select id="themeSelect"></select>
+            </label>
+            <label class="field">
+              <span class="field__label">Day or night</span>
+              <select id="colorModeSelect"></select>
+            </label>
+            <label class="field">
+              <span class="field__label">Night theme</span>
+              <select id="nightThemeSelect"></select>
+            </label>
+          </div>
+          <div class="panel">
             <h3 class="section-title">Session Preferences</h3>
             <label class="field field--check">
               <input id="optDefaultHints" type="checkbox" checked />
@@ -469,10 +484,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
   <script>
     if ("serviceWorker" in navigator) {
-      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=3").catch(() => {}));
+      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=4").catch(() => {}));
     }
   </script>
 </body>

@@ -10,6 +10,8 @@ import { GitHubSync } from "./github-sync.js";
 import { AudioController } from "./audio.js";
 import { renderCloze } from "./cloze.js";
 import { Routes, RouteController, ROUTE_LABELS, isNativeTypingCompatible, routesForDeck } from "./routes.js";
+import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
+import { mountAppearance } from "../vendor/ui-themes/js/appearance.js";
 
 
 
@@ -38,6 +40,7 @@ class App {
     this.engine = new RecallEngine(this.store);
     this.sync = new GitHubSync(this.store);
     this.audio = new AudioController();
+    this.theme = new ThemeEngine({ basePath: "./vendor/ui-themes", appGlyphSvg: null });
     this.missCount = 0;
 
     this.el = {
@@ -73,6 +76,7 @@ class App {
       ghToken: $("ghToken"), ghRepo: $("ghRepo"), ghPath: $("ghPath"), btnTestSync: $("btnTestSync"),
       btnSync: $("btnSync"), syncStatus: $("syncStatus"), btnPublishDeck: $("btnPublishDeck"), publishStatus: $("publishStatus"),
       optDefaultHints: $("optDefaultHints"), optDefaultStrictness: $("optDefaultStrictness"),
+      themeSelect: $("themeSelect"), colorModeSelect: $("colorModeSelect"), nightThemeSelect: $("nightThemeSelect"),
 
       // Tabular Deck Builder
       tabularDeckName: $("tabularDeckName"), tabularDeckLang: $("tabularDeckLang"), tabularDeckPinyin: $("tabularDeckPinyin"),
@@ -118,7 +122,23 @@ class App {
     this.bindTabularDeckBuilder();
     this.bindEngine();
     this.bindServiceWorker();
+    void this.initAppearance();
     await this.loadDecks();
+  }
+
+  /** Mount the shared appearance controls once the engine has its manifest. */
+  async initAppearance() {
+    try {
+      await this.theme.init();
+      mountAppearance(this.theme, {
+        themeSelect: this.el.themeSelect,
+        modeControl: this.el.colorModeSelect,
+        nightSelect: this.el.nightThemeSelect,
+        labels: { mode: "Day or night" }
+      });
+    } catch {
+      /* The generated pre-paint script still applies the default theme. */
+    }
   }
 
   /** Loads decks and reflects success or failure in the Home Hub. */
@@ -521,7 +541,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=3").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=4").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).

@@ -1,0 +1,11 @@
+{
+  "app": "reflex",
+  "defaultTheme": "monograph",
+  "motionProfile": "reflex",
+  "modules": {
+    "reading": false,
+    "ambientPattern": true,
+    "audio": false,
+    "motifs": false
+  }
+}

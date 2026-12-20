@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=15" />
+  <link rel="stylesheet" href="css/app.css?v=16" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -304,7 +304,7 @@
               <button type="button" id="btnExportFull" class="secondary-button">Download full backup</button>
               <button type="button" id="btnExportProgress" class="secondary-button">Export progress only</button>
             </div>
-            <div class="action-row" style="margin-top: 10px;">
+            <div class="action-row action-row--spaced-lg">
               <label class="secondary-button file-button">
                 Select JSON file...
                 <input id="importFile" type="file" accept=".json,application/json" class="sr-only" />
@@ -384,7 +384,7 @@
               <input id="optAudio" type="checkbox" checked />
               <span>Speak cards aloud when the answer is revealed</span>
             </label>
-            <label class="field" style="margin-top: 14px;">
+            <label class="field field--spaced">
               <span class="field__label">Default strictness</span>
               <select id="optDefaultStrictness">
                 <option value="standard">Speed / Lenient (Tones optional / Accents optional)</option>
@@ -407,11 +407,11 @@
 
       <div class="sheet__body">
         <div class="field-row">
-          <label class="field" style="flex: 2;">
+          <label class="field field--grow-2">
             <span class="field__label">Deck Name</span>
             <input id="tabularDeckName" type="text" placeholder="e.g. French Sentences" />
           </label>
-          <label class="field" style="flex: 1.2;">
+          <label class="field field--grow-1-2">
             <span class="field__label">Language</span>
             <select id="tabularDeckLang"></select>
           </label>
@@ -448,7 +448,7 @@
         <div id="gridPasteArea" class="grid-paste-area" hidden>
           <p class="note">Paste tab-separated rows. An optional header row names the fields — <code>id[:role[:system]]</code>, with <code>*</code> marking the prompt field and <code>^</code> the target; a column headed <code>accepts</code> holds <code>|</code>-separated alternates. Without a header the columns are Prompt, Answer, Hint, Unit.</p>
           <textarea id="gridPasteText" rows="4" placeholder="*term:writing:plain&#9;^meaning:meaning:plain&#9;hint:context:plain"></textarea>
-          <div class="action-row" style="margin-top: 8px;">
+          <div class="action-row action-row--spaced">
             <button type="button" id="btnGridApplyPaste" class="primary-button">Populate Grid</button>
             <button type="button" id="btnGridCancelPaste" class="secondary-button">Cancel</button>
           </div>
@@ -502,11 +502,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=15"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=15").catch(() => {}));
-    }
-  </script>
+  <script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>

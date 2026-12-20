@@ -1,50 +1,89 @@
 {
+  "format": 2,
   "name": "Bilingual Cloze Test Deck",
-  "lang": "en",
-  "answerLang": "en",
-  "defaultMode": "standard",
-  "capabilities": { "content": "sentences", "script": "romanised", "audio": true, "strictness": "standard" },
+  "fields": [
+    {
+      "id": "sentence",
+      "label": "Sentence",
+      "role": "writing",
+      "system": "sentence",
+      "lang": "en",
+      "required": true
+    },
+    {
+      "id": "blank",
+      "label": "Answer",
+      "role": "writing",
+      "system": "plain",
+      "lang": "en",
+      "required": true
+    },
+    {
+      "id": "hint",
+      "label": "Hint",
+      "role": "context",
+      "system": "plain",
+      "lang": "en",
+      "required": false
+    }
+  ],
+  "defaultPair": {
+    "prompt": [
+      "sentence"
+    ],
+    "target": "blank"
+  },
+  "speechField": "sentence",
   "cards": [
     {
       "id": "bilingual-001",
       "group": "Bilingual Sentences",
       "unit": "Unit 1",
-      "prompt": "The {{c1::quick}} brown fox jumps over the lazy dog.",
-      "answer": "quick",
-      "subtitle": "fast / nimble"
+      "values": {
+        "sentence": "The {{c1::quick}} brown fox jumps over the lazy dog.",
+        "blank": "quick",
+        "hint": "fast / nimble"
+      }
     },
     {
       "id": "bilingual-002",
       "group": "Bilingual Sentences",
       "unit": "Unit 1",
-      "prompt": "She decided to {{c1::study::learn}} Spanish before traveling to Madrid.",
-      "answer": "study",
-      "subtitle": "prepare / learn"
+      "values": {
+        "sentence": "She decided to {{c1::study::learn}} Spanish before traveling to Madrid.",
+        "blank": "study",
+        "hint": "prepare / learn"
+      }
     },
     {
       "id": "bilingual-003",
       "group": "Bilingual Sentences",
       "unit": "Unit 1",
-      "prompt": "Knowledge is {{c1::power}} in the modern world.",
-      "answer": "power",
-      "subtitle": "strength / ability"
+      "values": {
+        "sentence": "Knowledge is {{c1::power}} in the modern world.",
+        "blank": "power",
+        "hint": "strength / ability"
+      }
     },
     {
       "id": "bilingual-004",
       "group": "Space Delimited Sentences",
       "unit": "Unit 2",
-      "prompt": "El sol brilla en el cielo azul.",
-      "answer": "sol",
-      "subtitle": "sun"
+      "values": {
+        "sentence": "El sol brilla en el cielo azul.",
+        "blank": "sol",
+        "hint": "sun"
+      }
     },
     {
       "id": "bilingual-005",
       "group": "Space Delimited Sentences",
       "unit": "Unit 2",
-      "prompt": "Nous apprenons une nouvelle langue chaque jour.",
-      "answer": "langue",
-      "subtitle": "language"
+      "values": {
+        "sentence": "Nous apprenons une nouvelle langue chaque jour.",
+        "blank": "langue",
+        "hint": "language"
+      }
     }
   ]
 }
-

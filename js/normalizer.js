@@ -1,13 +1,18 @@
 /**
- * js/normalizer.js — answer matching.
+ * js/normalizer.js — answer matching, system-driven.
  *
- * Every card has one canonical answer. Matching never accepts a *different*
- * answer; it only forgives how the canonical one is typed:
+ * A card's graded side belongs to a field whose `system` decides how it is
+ * compared. Every card has one canonical answer; matching only forgives how it
+ * is typed:
  *
- *   standard  Accents/vowel marks optional, punctuation and spaces ignored.
- *             Pinyin decks: tones required, as numbers (ni3hao3) or marks (nǐhǎo).
- *   relaxed   Pinyin decks only: tones optional too. (Same as standard elsewhere.)
- *   strict    Exactly as written, accents and tones included (case-insensitive).
+ *   standard  the system's tolerant key (marks optional, punctuation/space
+ *             ignored; pinyin: tones required).
+ *   relaxed   pinyin only: tones optional too.
+ *   strict    exactly as written, accents/tones included (case-insensitive).
+ *
+ * The engine never infers the language: the system is a property of the field
+ * (see the deck's `fields` and `defaultPair`). A legacy deck that declares no
+ * fields falls back to `romanization` (pinyin) or Latin diacritics.
  */
 
 export const Modes = Object.freeze({
@@ -16,19 +21,77 @@ export const Modes = Object.freeze({
   STRICT: "strict"
 });
 
+/** Structural roles a field can play. Never used to pick grading rules. */
+export const Roles = Object.freeze({
+  WRITING: "writing",
+  PHONETIC: "phonetic",
+  MEANING: "meaning",
+  AUDIO: "audio",
+  CONTEXT: "context"
+});
+
+/** Optional combining marks a folding system may drop, by name. */
+const MARK_SETS = {
+  latin: /[\u0300-\u036f]/g,
+  arabic: /[\u064b-\u065f\u0670]/g,
+  hebrew: /[\u0591-\u05c7]/g
+};
+
+/**
+ * The system registry. `tolerant` names the standard-mode key: "fold" drops the
+ * listed marks and punctuation; "tonal" parses pinyin tones; null means no
+ * tolerant key (exact only, e.g. audio).
+ */
+export const SYSTEMS = Object.freeze({
+  plain: { tolerant: "fold", marks: [] },
+  "latin-diacritic": { tolerant: "fold", marks: ["latin"] },
+  "arabic-vocalised": { tolerant: "fold", marks: ["arabic"] },
+  "hebrew-vocalised": { tolerant: "fold", marks: ["hebrew"] },
+  pinyin: { tolerant: "tonal" },
+  han: { tolerant: "fold", marks: [] },
+  kana: { tolerant: "fold", marks: [] },
+  zhuyin: { tolerant: "fold", marks: [] },
+  ipa: { tolerant: "fold", marks: [] },
+  sentence: { tolerant: null },
+  audio: { tolerant: null }
+});
+
+/**
+ * The grading system for a deck (or a system name passed straight through).
+ * Prefers the deck's declared target field; falls back to the legacy
+ * `romanization` for a deck that declares no fields.
+ */
+export function targetSystemFor(deck) {
+  if (typeof deck === "string") return SYSTEMS[deck] ? deck : "plain";
+  if (deck && Array.isArray(deck.fields) && deck.defaultPair) {
+    const field = deck.fields.find((f) => f.id === deck.defaultPair.target);
+    if (field && field.system && SYSTEMS[field.system]) return field.system;
+  }
+  return deck?.romanization === "pinyin" ? "pinyin" : "latin-diacritic";
+}
+
+/** Modes offered for a system. */
+export function modesForSystem(system) {
+  const spec = SYSTEMS[system] || SYSTEMS.plain;
+  if (spec.tolerant === "tonal") {
+    return [
+      { value: Modes.STANDARD, label: "Tones required" },
+      { value: Modes.RELAXED, label: "Tones optional" },
+      { value: Modes.STRICT, label: "Exact spelling" }
+    ];
+  }
+  if (spec.tolerant === null) {
+    return [{ value: Modes.STANDARD, label: "Exact spelling" }];
+  }
+  return [
+    { value: Modes.STANDARD, label: "Accents optional" },
+    { value: Modes.STRICT, label: "Accents required" }
+  ];
+}
+
 /** Modes offered in the UI for a given deck. */
 export function modesForDeck(deck) {
-  const pinyin = deck?.romanization === "pinyin";
-  return pinyin
-    ? [
-        { value: Modes.STANDARD, label: "Tones required" },
-        { value: Modes.RELAXED, label: "Tones optional" },
-        { value: Modes.STRICT, label: "Exact spelling" }
-      ]
-    : [
-        { value: Modes.STANDARD, label: "Accents optional" },
-        { value: Modes.STRICT, label: "Accents required" }
-      ];
+  return modesForSystem(targetSystemFor(deck));
 }
 
 // Tone-marked vowel -> [base letter, tone]
@@ -44,10 +107,6 @@ const TONE_MARKS = {
   ḿ: ["m", 2], ń: ["n", 2], ň: ["n", 3], ǹ: ["n", 4]
 };
 
-// Combining marks that "accents optional" may ignore: Latin/Greek/Cyrillic
-// diacritics, Arabic harakat, Hebrew niqqud. Deliberately excludes the kana
-// (han)dakuten (U+3099/309A), which change the sound.
-const OPTIONAL_MARKS = /[\u0300-\u036f\u064b-\u065f\u0670\u0591-\u05c7]/g;
 const IGNORABLE = /[\s\p{P}\p{S}]/gu;
 const RE_APOSTROPHES = /[\u2018\u2019\u02bc`´]/g;
 const RE_OE = /œ/g;
@@ -70,26 +129,28 @@ function base(str) {
     .trim();
 }
 
-const LATIN_CACHE = new Map();
+const FOLD_CACHE = new Map();
 const PINYIN_CACHE = new Map();
-const MAX_CACHE_SIZE = 1000;
+const ANSWER_KEY_CACHE = new Map();
+const MAX_CACHE_SIZE = 2000;
 
-function latinKey(str) {
-  if (typeof str !== "string") str = String(str ?? "");
-  const cached = LATIN_CACHE.get(str);
+/** Folding key for a system: ligatures, optional marks, punctuation, spaces. */
+function foldKey(str, system) {
+  const spec = SYSTEMS[system] || SYSTEMS.plain;
+  const cacheKey = `${str}\x00${system}`;
+  const cached = FOLD_CACHE.get(cacheKey);
   if (cached !== undefined) return cached;
 
-  const res = base(str)
+  let res = base(str)
     .replace(RE_OE, "oe")
     .replace(RE_AE, "ae")
     .replace(RE_SS, "ss")
-    .normalize("NFD")
-    .replace(OPTIONAL_MARKS, "")
-    .normalize("NFC")
-    .replace(IGNORABLE, "");
+    .normalize("NFD");
+  for (const name of spec.marks || []) res = res.replace(MARK_SETS[name], "");
+  res = res.normalize("NFC").replace(IGNORABLE, "");
 
-  if (LATIN_CACHE.size >= MAX_CACHE_SIZE) LATIN_CACHE.clear();
-  LATIN_CACHE.set(str, res);
+  if (FOLD_CACHE.size >= MAX_CACHE_SIZE) FOLD_CACHE.clear();
+  FOLD_CACHE.set(cacheKey, res);
   return res;
 }
 
@@ -121,54 +182,58 @@ export function parsePinyin(str) {
   return res;
 }
 
+/** Pinyin comparison key: letters + tones when required, letters only otherwise. */
+export function tonalKey(str, tonesRequired = true) {
+  const { letters, tones } = parsePinyin(str);
+  return tonesRequired ? `${letters}|${tones.join("")}` : letters;
+}
+
 function strictKey(str) {
   return base(str).replace(RE_SPACES, " ");
 }
 
-const ANSWER_KEY_CACHE = new Map();
-const MAX_KEY_CACHE = 2000;
-
 /**
- * Comparison key for a string under a mode. Two strings match when their
- * keys are equal.
+ * Comparison key for a string under a mode, for a deck or a system name.
+ * Two strings match when their keys are equal.
  */
-export function answerKey(str, mode, deck) {
-  const pinyin = deck?.romanization === "pinyin";
-  const cacheKey = `${str}\x00${mode}\x00${pinyin ? 1 : 0}`;
+export function answerKey(str, mode, deckOrSystem) {
+  const system = targetSystemFor(deckOrSystem);
+  const cacheKey = `${str}\x00${mode}\x00${system}`;
   const cached = ANSWER_KEY_CACHE.get(cacheKey);
   if (cached !== undefined) return cached;
 
+  const spec = SYSTEMS[system] || SYSTEMS.plain;
   let res;
-  if (mode === Modes.STRICT) res = strictKey(str);
-  else if (pinyin) {
-    const { letters, tones } = parsePinyin(str);
-    res = mode === Modes.RELAXED ? letters : `${letters}|${tones.join("")}`;
+  if (mode === Modes.STRICT || spec.tolerant === null) {
+    res = strictKey(str);
+  } else if (spec.tolerant === "tonal") {
+    res = tonalKey(str, mode !== Modes.RELAXED);
   } else {
-    res = latinKey(str);
+    res = foldKey(str, system);
   }
 
-  if (ANSWER_KEY_CACHE.size >= MAX_KEY_CACHE) ANSWER_KEY_CACHE.clear();
+  if (ANSWER_KEY_CACHE.size >= MAX_CACHE_SIZE) ANSWER_KEY_CACHE.clear();
   ANSWER_KEY_CACHE.set(cacheKey, res);
   return res;
 }
 
 /** True when `input` is an acceptable way of typing any of the card's answers. */
-export function isMatch(input, answers, mode, deck) {
-  const key = answerKey(input, mode, deck);
+export function isMatch(input, answers, mode, deckOrSystem) {
+  const key = answerKey(input, mode, deckOrSystem);
   if (!key || key === "|") return false;
   for (let i = 0; i < answers.length; i++) {
-    if (answerKey(answers[i], mode, deck) === key) return true;
+    if (answerKey(answers[i], mode, deckOrSystem) === key) return true;
   }
   return false;
 }
 
-/** The mode actually used for a deck (relaxed only exists for pinyin decks). */
+/** The mode actually used for a deck (relaxed only exists for tonal systems). */
 export function effectiveMode(mode, deck) {
   const allowed = modesForDeck(deck).map((m) => m.value);
   return allowed.includes(mode) ? mode : Modes.STANDARD;
 }
 
-function evaluateSingle(inputTrimmed, inputLower, candidate, strict, mode, deck) {
+function evaluateSingle(inputTrimmed, inputLower, candidate, strict, mode, system) {
   if (candidate == null) return false;
   const candTrimmed = toNFC(candidate).trim();
   if (!candTrimmed) return false;
@@ -176,39 +241,16 @@ function evaluateSingle(inputTrimmed, inputLower, candidate, strict, mode, deck)
   // Fast-path exact / case-insensitive check
   if (candTrimmed.toLowerCase() === inputLower) return true;
 
-  if (strict) {
-    return isMatch(inputTrimmed, [candTrimmed], Modes.STRICT, deck);
-  }
-
-  // Speed / Lenient mode:
-  // 1. Standard mode for this deck
-  if (isMatch(inputTrimmed, [candTrimmed], mode, deck)) return true;
-
-  // 2. Latin key fallback
-  const inLat = latinKey(inputTrimmed);
-  if (inLat && latinKey(candTrimmed) === inLat) return true;
-
-  // 3. Pinyin fallback for tone numbers / pinyin romanization
-  const isPinyin = deck?.romanization === "pinyin" || /[1-5]/.test(inputTrimmed) || /[1-5]/.test(candTrimmed);
-  if (isPinyin) {
-    const pinyinDeck = deck?.romanization === "pinyin" ? deck : { ...deck, romanization: "pinyin" };
-    if (isMatch(inputTrimmed, [candTrimmed], Modes.RELAXED, pinyinDeck)) return true;
-    if (isMatch(inputTrimmed, [candTrimmed], Modes.STANDARD, pinyinDeck)) return true;
-  }
-
-  return false;
+  return isMatch(inputTrimmed, [candTrimmed], strict ? Modes.STRICT : mode, system);
 }
 
 /**
- * Evaluates user input against a target and optional aliases.
- * Supports dual-mode evaluation (Speed/Lenient vs Strict),
- * multi-target alias arrays, Unicode canonical equivalence, and
- * tone-number parsing consistently across candidates.
+ * Evaluates user input against a target and optional aliases, in one system.
  *
  * @param {string} input - Raw user input
  * @param {string|string[]} target - Primary target answer or array of answers
  * @param {string[]} [aliases=[]] - Optional array of alternate acceptable answers
- * @param {boolean|object} [options={}] - Boolean strictness flag or { strict, mode, deck }
+ * @param {boolean|object} [options={}] - Boolean strictness flag or { strict, mode, deck, system }
  * @returns {boolean}
  */
 export function evaluateInput(input, target, aliases = [], options = {}) {
@@ -217,8 +259,8 @@ export function evaluateInput(input, target, aliases = [], options = {}) {
     aliases = [];
   }
   const strict = typeof options === "boolean" ? options : Boolean(options?.strict || options?.mode === Modes.STRICT);
-  const deck = typeof options === "object" ? options?.deck : undefined;
   const mode = typeof options === "string" ? options : (typeof options === "object" && options?.mode) ? options.mode : (strict ? Modes.STRICT : Modes.STANDARD);
+  const system = (typeof options === "object" && options?.system) || targetSystemFor(typeof options === "object" ? options?.deck : undefined);
 
   if (input == null) return false;
 
@@ -234,20 +276,20 @@ export function evaluateInput(input, target, aliases = [], options = {}) {
   // 1. Hierarchical evaluation: Evaluate primary target(s) first
   if (Array.isArray(target)) {
     for (let i = 0; i < target.length; i++) {
-      if (evaluateSingle(inputTrimmed, inputLower, target[i], strict, mode, deck)) return true;
+      if (evaluateSingle(inputTrimmed, inputLower, target[i], strict, mode, system)) return true;
     }
   } else if (target != null) {
-    if (evaluateSingle(inputTrimmed, inputLower, target, strict, mode, deck)) return true;
+    if (evaluateSingle(inputTrimmed, inputLower, target, strict, mode, system)) return true;
   }
 
   // 2. Iteratively evaluate registered aliases if primary target didn't match
   if (aliases != null) {
     if (Array.isArray(aliases)) {
       for (let i = 0; i < aliases.length; i++) {
-        if (evaluateSingle(inputTrimmed, inputLower, aliases[i], strict, mode, deck)) return true;
+        if (evaluateSingle(inputTrimmed, inputLower, aliases[i], strict, mode, system)) return true;
       }
     } else {
-      if (evaluateSingle(inputTrimmed, inputLower, aliases, strict, mode, deck)) return true;
+      if (evaluateSingle(inputTrimmed, inputLower, aliases, strict, mode, system)) return true;
     }
   }
 

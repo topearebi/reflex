@@ -1,49 +1,51 @@
-// Checks every built-in card can be answered by typing its own answer, with or without accents.
+// Checks every built-in card is answerable by typing its own target value, and
+// that each deck is a complete format-2 deck (#40).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { isMatch, answerKey, Modes } from "../js/normalizer.js";
-import { isNativeTypingCompatible } from "../js/routes.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../data/manifest.json", import.meta.url)));
+const ROLES = new Set(["writing", "phonetic", "meaning", "audio", "context"]);
+const SYSTEMS = new Set(["plain", "latin-diacritic", "arabic-vocalised", "hebrew-vocalised", "pinyin", "han", "kana", "zhuyin", "ipa", "sentence", "audio"]);
+
 for (const entry of manifest.decks) {
   const deck = JSON.parse(readFileSync(new URL(`../${entry.file}`, import.meta.url)));
+  const target = deck.defaultPair?.target;
+  const targetField = (deck.fields || []).find((f) => f.id === target);
+
   test(`${entry.id}: every card is answerable`, () => {
+    assert.ok(targetField, `${entry.id} declares a target field`);
     const ids = new Set();
     for (const c of deck.cards) {
       assert.ok(c.id && !ids.has(c.id), `duplicate or missing id ${c.id}`);
       ids.add(c.id);
-      assert.equal(typeof c.answer, "string", `${c.id} needs a single answer`);
+      const answer = c.values[target];
+      assert.equal(typeof answer, "string", `${c.id} needs a target value`);
       for (const mode of [Modes.STANDARD, Modes.STRICT]) {
-        assert.ok(answerKey(c.answer, mode, deck).replace("|", ""), `${c.id} empty key`);
-        assert.ok(isMatch(c.answer, [c.answer], mode, deck), `${c.id} can't match itself (${mode})`);
+        assert.ok(answerKey(answer, mode, targetField.system).replace("|", ""), `${c.id} empty key`);
+        assert.ok(isMatch(answer, [answer], mode, targetField.system), `${c.id} can't match itself (${mode})`);
       }
-      if (!deck.romanization) {
-        const plain = c.answer.normalize("NFD").replace(/[̀-ͯ]/g, "");
-        assert.ok(isMatch(plain, [c.answer], Modes.STANDARD, deck), `${c.id}: unaccented "${plain}" rejected`);
+      if (targetField.system === "latin-diacritic") {
+        const plain = answer.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        assert.ok(isMatch(plain, [answer], Modes.STANDARD, targetField.system), `${c.id}: unaccented "${plain}" rejected`);
       }
     }
   });
-}
 
-// #23: every built-in deck declares a complete capability descriptor, and the
-// declared script matches the inference it replaces.
-const CAP_CONTENT = new Set(["terms", "sentences"]);
-const CAP_SCRIPT = new Set(["native", "romanised"]);
-const CAP_STRICT = new Set(["standard", "relaxed", "strict"]);
-for (const entry of manifest.decks) {
-  const deck = JSON.parse(readFileSync(new URL(`../${entry.file}`, import.meta.url)));
-  test(`${entry.id}: declares its capability (#23)`, () => {
-    const cap = deck.capabilities;
-    assert.ok(cap, `${entry.id} declares no capabilities`);
-    assert.ok(CAP_CONTENT.has(cap.content), `${entry.id} content "${cap.content}"`);
-    assert.ok(CAP_SCRIPT.has(cap.script), `${entry.id} script "${cap.script}"`);
-    assert.equal(typeof cap.audio, "boolean", `${entry.id} audio must be a boolean`);
-    assert.ok(CAP_STRICT.has(cap.strictness), `${entry.id} strictness "${cap.strictness}"`);
-    assert.equal(
-      cap.script === "native",
-      isNativeTypingCompatible(deck),
-      `${entry.id} declared script must match today's inference`
-    );
+  test(`${entry.id}: is a complete format-2 deck (#40)`, () => {
+    assert.equal(deck.format, 2, `${entry.id} must be format 2`);
+    assert.ok(Array.isArray(deck.fields) && deck.fields.length, `${entry.id} declares fields`);
+    for (const f of deck.fields) {
+      assert.ok(ROLES.has(f.role), `${entry.id} bad role "${f.role}"`);
+      assert.ok(SYSTEMS.has(f.system), `${entry.id} bad system "${f.system}"`);
+    }
+    assert.ok(deck.fields.some((f) => f.id === target), `${entry.id} target field exists`);
+    assert.ok(deck.speechField && deck.fields.some((f) => f.id === deck.speechField), `${entry.id} speechField exists`);
+    for (const c of deck.cards) {
+      for (const f of deck.fields) {
+        if (f.required) assert.ok(c.values[f.id] != null, `${c.id} missing required field ${f.id}`);
+      }
+    }
   });
 }

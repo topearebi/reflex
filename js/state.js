@@ -9,7 +9,7 @@
  *   prefs     Current deck, plus per-deck checking mode and selected units.
  */
 
-import { Modes, effectiveMode } from "./normalizer.js";
+import { Modes, Roles, SYSTEMS, effectiveMode } from "./normalizer.js";
 import { STOP_WORDS } from "./cloze.js";
 
 const STORAGE_KEY = "reflex_v3";
@@ -222,6 +222,70 @@ export function normalizeCard(raw, fallbackId) {
 }
 
 
+/** Normalises a deck's declared fields (format 2). Unknown roles/systems fall back. */
+function normaliseFields(raw) {
+  if (!Array.isArray(raw)) return [];
+  const roleValues = Object.values(Roles);
+  return raw.map((f) => ({
+    id: String(f.id || "").trim(),
+    label: String(f.label || f.id || "").trim(),
+    role: roleValues.includes(f.role) ? f.role : Roles.CONTEXT,
+    system: SYSTEMS[f.system] ? f.system : "plain",
+    lang: String(f.lang || "").trim(),
+    accepts: Array.isArray(f.accepts) ? f.accepts.map((a) => String(a)) : [],
+    required: Boolean(f.required)
+  })).filter((f) => f.id);
+}
+
+/**
+ * Projects a format-2 card (`values`) onto the legacy raw shape the engine and
+ * app still read, so slice 1 changes the data model without touching consumers.
+ * Removed in slice 2 (#38). A legacy card (no `values`/`fields`) passes through.
+ */
+export function projectRawCard(card, deck) {
+  if (!card || !card.values || !Array.isArray(deck?.fields) || !deck.fields.length) return card;
+  const fields = deck.fields;
+  const byId = (id) => fields.find((f) => f.id === id);
+  const val = (id) => (card.values[id] != null ? String(card.values[id]).normalize("NFC").trim() : "");
+  const pair = deck.defaultPair || {};
+  const promptIds = (Array.isArray(pair.prompt) ? pair.prompt : [pair.prompt]).filter(Boolean);
+  const prompt = promptIds.map(val).filter(Boolean).join(" ");
+  const target = byId(pair.target);
+  const answer = val(pair.target);
+  const accepts = (Array.isArray(card.accepts) ? card.accepts : target?.accepts) || [];
+  const writing = fields.find((f) => f.role === Roles.WRITING && f.id !== pair.target)
+    || fields.find((f) => f.role === Roles.WRITING);
+  const phonetic = fields.find((f) => f.role === Roles.PHONETIC);
+  const meaning = fields.find((f) => f.role === Roles.MEANING);
+  const context = fields.find((f) => f.role === Roles.CONTEXT);
+  const promptField = byId(promptIds[0]);
+  return {
+    id: card.id,
+    group: card.group,
+    unit: card.unit,
+    prompt: prompt || (phonetic ? val(phonetic.id) : answer),
+    answer,
+    answers: [answer, ...accepts].filter(Boolean),
+    aliases: accepts,
+    subtitle: context ? val(context.id) : (meaning ? val(meaning.id) : ""),
+    script: writing ? val(writing.id) || null : null,
+    phonetic: phonetic ? val(phonetic.id) : answer,
+    gloss: meaning ? val(meaning.id) : "",
+    lang: promptField?.lang || "",
+    audio: null,
+    isCloze: promptField?.system === "sentence" || /\{\{c\d*::/.test(prompt)
+  };
+}
+
+/** Required field ids a card has no value for (format 2). */
+export function missingRequired(fields, card) {
+  if (!Array.isArray(fields) || !card) return [];
+  const values = card.values || {};
+  return fields
+    .filter((f) => f.required && (values[f.id] == null || String(values[f.id]).trim() === ""))
+    .map((f) => f.id);
+}
+
 export function normalizeDeckMeta(raw = {}) {
   const meta = {
     name: String(raw.name || "Untitled deck").trim(),
@@ -231,13 +295,48 @@ export function normalizeDeckMeta(raw = {}) {
     dir: raw.dir || "",
     defaultMode: raw.defaultMode || Modes.STANDARD
   };
-  // Carry a declared capability through. A deck that declares none is inferred
-  // live by deckCapabilities(), so nothing is cached and editing a deck's script
-  // or cards is picked up straight away (#23).
+  // Format 2 (#40): the deck declares its fields; grading reads the target field.
+  const fields = normaliseFields(raw.fields);
+  if (fields.length) {
+    meta.fields = fields;
+    const target = raw.defaultPair?.target || fields[0].id;
+    const rawPrompt = raw.defaultPair?.prompt;
+    const prompt = (Array.isArray(rawPrompt) ? rawPrompt : [rawPrompt]).filter(Boolean);
+    meta.defaultPair = { prompt: prompt.length ? prompt : [fields[0].id], target };
+    meta.speechField = raw.speechField || fields.find((f) => f.role === Roles.WRITING)?.id || fields[0].id;
+    const speech = fields.find((f) => f.id === meta.speechField);
+    if (speech?.lang) meta.lang = speech.lang;
+    const targetField = fields.find((f) => f.id === meta.defaultPair.target);
+    if (targetField?.lang) meta.answerLang = targetField.lang;
+  }
+  // Carry a declared capability through (#23); a deck that declares none is inferred live.
   if (raw.capabilities && typeof raw.capabilities === "object") {
     meta.capabilities = { ...raw.capabilities };
   }
+  if (raw.format != null) meta.format = Number(raw.format);
   return meta;
+}
+
+/**
+ * Normalises a whole deck (format 2). Returns the deck meta plus cards, each a
+ * format-2 card (`id`, `group`, `unit`, `values`, `accepts`) that also carries
+ * the projected legacy view current consumers read. The projection is removed
+ * in slice 2 (#38).
+ */
+export function normalizeDeck(raw = {}, fallbackId = "") {
+  const meta = normalizeDeckMeta(raw);
+  const cards = (raw.cards || []).map((c, i) => {
+    const id = c?.id || `${fallbackId}-${i}`;
+    const missing = missingRequired(meta.fields, c);
+    if (missing.length) console.warn(`Deck ${raw.id || fallbackId || meta.name} card ${id} is missing required field(s): ${missing.join(", ")}`);
+    const card = normalizeCard(projectRawCard(c, meta), id);
+    if (card && c && c.values) {
+      card.values = { ...c.values };
+      if (Array.isArray(c.accepts)) card.accepts = [...c.accepts];
+    }
+    return card;
+  }).filter(Boolean);
+  return { ...meta, cards };
 }
 
 export class Store extends EventTarget {
@@ -319,10 +418,8 @@ export class Store extends EventTarget {
             const r = await fetch(entry.file, { cache: "no-cache" });
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const data = await r.json();
-            const cards = (data.cards || [])
-              .map((c, i) => normalizeCard(c, `${entry.id}-${i}`))
-              .filter(Boolean);
-            return [entry.id, { ...normalizeDeckMeta({ ...data, ...entry }), cards, builtIn: true }];
+            const deck = normalizeDeck({ ...data, ...entry }, entry.id);
+            return [entry.id, { ...deck, builtIn: true }];
           } catch (err) {
             console.warn(`Could not load deck ${entry.file}`, err);
             return null;
@@ -650,9 +747,9 @@ export class Store extends EventTarget {
     for (const [id, remote] of Object.entries(data.customDecks || {})) {
       if (!remote || !Array.isArray(remote.cards)) continue;
       const local = s.customDecks[id];
-      const cards = remote.cards.map((c, i) => normalizeCard(c, `${id}-${i}`)).filter(Boolean);
+      const { cards, ...rmeta } = normalizeDeck(remote, id);
       if (!local) {
-        s.customDecks[id] = { ...normalizeDeckMeta(remote), cards, updated: remote.updated || Date.now() };
+        s.customDecks[id] = { ...rmeta, updated: remote.updated || Date.now() };
       } else {
         const ids = new Set(local.cards.map((c) => c.id));
         local.cards.push(...cards.filter((c) => !ids.has(c.id)));

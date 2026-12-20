@@ -19,8 +19,10 @@ const bilingualDeck = JSON.parse(
 );
 
 test("cloze.js: parses legacy {{c1::...}} cards from bilingual-cloze.json alongside space-delimited cards", () => {
+  const asCard = (c) => ({ prompt: c.values.sentence, answer: c.values.blank });
+
   // Test legacy cards from bilingual-cloze.json
-  const legacyCard1 = bilingualDeck.cards[0];
+  const legacyCard1 = asCard(bilingualDeck.cards[0]);
   assert.ok(hasLegacyCloze(legacyCard1.prompt));
   const cloze1 = generateCloze(legacyCard1);
   assert.equal(cloze1.isLegacy, true);
@@ -30,14 +32,14 @@ test("cloze.js: parses legacy {{c1::...}} cards from bilingual-cloze.json alongs
   assert.equal(targetToken1.text, "quick");
 
   // Test legacy card with hint
-  const legacyCard2 = bilingualDeck.cards[1];
+  const legacyCard2 = asCard(bilingualDeck.cards[1]);
   assert.ok(hasLegacyCloze(legacyCard2.prompt));
   const cloze2 = generateCloze(legacyCard2);
   assert.equal(cloze2.target, "study");
   assert.equal(cloze2.hint, "learn");
 
   // Test space-delimited card without {{c1::...}}
-  const spaceCard1 = bilingualDeck.cards[3];
+  const spaceCard1 = asCard(bilingualDeck.cards[3]);
   assert.equal(hasLegacyCloze(spaceCard1.prompt), false);
   const cloze3 = generateCloze(spaceCard1);
   assert.equal(cloze3.isLegacy, false);
@@ -46,7 +48,7 @@ test("cloze.js: parses legacy {{c1::...}} cards from bilingual-cloze.json alongs
   assert.ok(targetToken3, "Must find target token for space-delimited sentence");
   assert.equal(targetToken3.text, "sol");
 
-  const spaceCard2 = bilingualDeck.cards[4];
+  const spaceCard2 = asCard(bilingualDeck.cards[4]);
   const cloze4 = generateCloze(spaceCard2);
   assert.equal(cloze4.target, "langue");
   const targetToken4 = cloze4.tokens.find((t) => t.isTarget);

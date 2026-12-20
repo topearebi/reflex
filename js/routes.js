@@ -45,8 +45,41 @@ export function isNativeTypingCompatible(deck) {
   return false;
 }
 
+export const DeckContent = Object.freeze({ TERMS: "terms", SENTENCES: "sentences" });
+export const DeckScript = Object.freeze({ NATIVE: "native", ROMANISED: "romanised" });
+
 /**
- * Returns the permitted pedagogical routes for a given deck archetype.
+ * A deck's capability: what it can run, as data rather than a guess.
+ *
+ * Prefers the deck's own `capabilities` descriptor. When it is missing (user
+ * decks, older imports) it infers exactly what the app does today, so an
+ * undeclared deck behaves as before. This is plumbing for the mode chooser
+ * (#24); it does not gate any route in this ticket.
+ *
+ * @param {object} deck - Deck configuration object
+ * @returns {{ content: string, script: string, audio: boolean, strictness: string }}
+ */
+export function deckCapabilities(deck) {
+  const declared = (deck && deck.capabilities) || {};
+  const content = declared.content === DeckContent.SENTENCES || declared.content === DeckContent.TERMS
+    ? declared.content
+    : deckHasCloze(deck) ? DeckContent.SENTENCES : DeckContent.TERMS;
+  const script = declared.script === DeckScript.NATIVE || declared.script === DeckScript.ROMANISED
+    ? declared.script
+    : isNativeTypingCompatible(deck) ? DeckScript.NATIVE : DeckScript.ROMANISED;
+  const audio = declared.audio === undefined ? true : Boolean(declared.audio);
+  const strictness = [Modes.STANDARD, Modes.RELAXED, Modes.STRICT].includes(declared.strictness)
+    ? declared.strictness
+    : (deck && deck.defaultMode) || Modes.STANDARD;
+  return { content, script, audio, strictness };
+}
+
+function deckHasCloze(deck) {
+  return Array.isArray(deck?.cards) && deck.cards.some((c) => c && (c.isCloze || hasLegacyCloze(c.prompt)));
+}
+
+/**
+ * Returns the permitted pedagogical routes for a given deck.
  *
  * @param {object} deck - Deck configuration object
  * @returns {Array<{ value: string, label: string }>}
@@ -58,7 +91,7 @@ export function routesForDeck(deck) {
     { value: Routes.VARIABLE_CLOZE, label: ROUTE_LABELS[Routes.VARIABLE_CLOZE] },
     { value: Routes.SENSORY_FLASH, label: ROUTE_LABELS[Routes.SENSORY_FLASH] }
   ];
-  if (isNativeTypingCompatible(deck)) {
+  if (deckCapabilities(deck).script === DeckScript.NATIVE) {
     all.push({ value: Routes.STRICT_PRODUCTION, label: ROUTE_LABELS[Routes.STRICT_PRODUCTION] });
   }
   return all;

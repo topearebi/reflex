@@ -3,6 +3,7 @@
   "lang": "fr",
   "answerLang": "en",
   "defaultMode": "standard",
+  "capabilities": { "content": "terms", "script": "romanised", "audio": true, "strictness": "standard" },
   "cards": [
     {"id": "fr-001", "group": "Words 1–100", "unit": "1–20", "prompt": "je", "answer": "I"},
     {"id": "fr-002", "group": "Words 1–100", "unit": "1–20", "prompt": "de", "answer": "of"},

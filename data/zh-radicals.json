@@ -4,6 +4,7 @@
   "answerLang": "zh-Latn-pinyin",
   "romanization": "pinyin",
   "defaultMode": "standard",
+  "capabilities": { "content": "terms", "script": "native", "audio": true, "strictness": "standard" },
   "cards": [
     {"id": "rad-001", "group": "Radicals 1–50", "unit": "1–10", "prompt": "一", "subtitle": "one", "answer": "yi1"},
     {"id": "rad-002", "group": "Radicals 1–50", "unit": "1–10", "prompt": "丨", "subtitle": "line", "answer": "gun3"},

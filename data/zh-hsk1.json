@@ -4,6 +4,7 @@
   "answerLang": "zh-Latn-pinyin",
   "romanization": "pinyin",
   "defaultMode": "standard",
+  "capabilities": { "content": "terms", "script": "native", "audio": true, "strictness": "standard" },
   "cards": [
     {"id": "hsk1-001", "group": "Words 1–50", "unit": "1–10", "prompt": "我", "subtitle": "I", "answer": "wo3"},
     {"id": "hsk1-002", "group": "Words 1–50", "unit": "1–10", "prompt": "我们", "subtitle": "we", "answer": "wo3men"},

@@ -222,8 +222,8 @@ export function normalizeCard(raw, fallbackId) {
 }
 
 
-function normalizeDeckMeta(raw = {}) {
-  return {
+export function normalizeDeckMeta(raw = {}) {
+  const meta = {
     name: String(raw.name || "Untitled deck").trim(),
     lang: raw.lang || "",
     answerLang: raw.answerLang || "",
@@ -231,6 +231,13 @@ function normalizeDeckMeta(raw = {}) {
     dir: raw.dir || "",
     defaultMode: raw.defaultMode || Modes.STANDARD
   };
+  // Carry a declared capability through. A deck that declares none is inferred
+  // live by deckCapabilities(), so nothing is cached and editing a deck's script
+  // or cards is picked up straight away (#23).
+  if (raw.capabilities && typeof raw.capabilities === "object") {
+    meta.capabilities = { ...raw.capabilities };
+  }
+  return meta;
 }
 
 export class Store extends EventTarget {

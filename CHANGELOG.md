@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v15 — 2026-12-20
+- Card model v2 slice 4: the modes a deck offers come from its fields and their systems. Each system carries an input capability (`direct` vs `native`), `deckCapabilities` derives content/script from `fields`, and `isNativeTypingCompatible` and its language regexes are gone. The six built-ins offer the same modes as before. (#43)
+
 ## v14 — 2026-12-20
 - Card model v2 slice 3: the deck builder and the TSV import work in `format: 2`. The editor's columns are the deck's own fields (add/remove, role, system, lang; pick the prompt/target/spoken field), a TSV header row maps columns to `id[:role[:system]]` with `*`/`^` markers and an optional `accepts` column, and deck export, backup and GitHub publish all emit clean `format: 2`. Custom decks are stored in `format: 2`. (#42)
 

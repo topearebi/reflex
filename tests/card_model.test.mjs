@@ -114,12 +114,12 @@ test("#41 roleOptionsFor lists the deck's fields, or the legacy trio", () => {
   assert.deepEqual(legacyOpts.map((o) => o.id), ["script", "phonetic", "gloss"]);
 });
 
-test("#41 a legacy CJK custom deck still infers native script and cloze after normalisation", () => {
+test("#43 a fieldless deck infers cloze from markup; native input needs a declared system", () => {
   const d = normalizeDeck({
     name: "Legacy zh",
     lang: "",
     cards: [{ id: "a", group: "G", unit: "U", prompt: "这 {{c1::是}} 老师 。", answers: ["shi4"] }]
   }, "legacy-zh");
-  assert.equal(deckCapabilities(d).script, DeckScript.NATIVE, "CJK values infer native script");
   assert.equal(deckCapabilities(d).content, DeckContent.SENTENCES, "cloze markup in values infers sentences");
+  assert.equal(deckCapabilities(d).script, DeckScript.ROMANISED, "no declared native system, so no Native Typing");
 });

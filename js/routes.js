@@ -8,7 +8,7 @@
  * Route 5: Strict Production (Native Script & IME) - Composition shielding, Enter submission, editable backspacing.
  */
 
-import { evaluateInput, Modes } from "./normalizer.js";
+import { evaluateInput, Modes, effectiveMode, isNativeInput } from "./normalizer.js";
 import { generateCloze, renderCloze, hasLegacyCloze, isCJK } from "./cloze.js";
 
 export const Routes = Object.freeze({
@@ -27,58 +27,42 @@ export const ROUTE_LABELS = Object.freeze({
   [Routes.STRICT_PRODUCTION]: "Native Typing"
 });
 
-/**
- * Determines whether a given deck requires / supports Native Typing (IME composition mode).
- * Decks using Latin / Romanized scripts (French, Spanish, Yoruba, English, etc.) where OS composition
- * buffers are irrelevant are excluded. Non-Latin scripts (Hanzi, Kana, Hangul, Arabic, Cyrillic, etc.)
- * or explicit Pinyin checking decks return true.
- *
- * @param {object} deck - Deck configuration object
- * @returns {boolean}
- */
-export function isNativeTypingCompatible(deck) {
-  if (!deck) return false;
-  if (deck.romanization === "pinyin") return true;
-  const lang = String(deck.lang || "").toLowerCase();
-  if (/^(zh|ja|ko|ar|he|hi|th|ru|el|uk|fa|ur)/.test(lang)) return true;
-  if (Array.isArray(deck.cards) && deck.cards.some((c) => c?.script || isCJK(c?.answer || c?.prompt) || (c?.values && Object.values(c.values).some((v) => isCJK(v))))) return true;
-  return false;
-}
-
 export const DeckContent = Object.freeze({ TERMS: "terms", SENTENCES: "sentences" });
 export const DeckScript = Object.freeze({ NATIVE: "native", ROMANISED: "romanised" });
 
 /**
- * A deck's capability: what it can run, as data rather than a guess.
- *
- * Prefers the deck's own `capabilities` descriptor. When it is missing (user
- * decks, older imports) it infers exactly what the app does today, so an
- * undeclared deck behaves as before. This is plumbing for the mode chooser
- * (#24); it does not gate any route in this ticket.
+ * True when the deck's script side needs a composition buffer or a non-Latin
+ * layout. Native Typing types the deck's own script (routes.js `mountCard` uses
+ * `card.script`), so the writing field is the field to test; a deck with no
+ * writing field falls back to the prompt/target fields (#43).
+ */
+function deckNeedsNativeInput(deck) {
+  const fields = Array.isArray(deck?.fields) ? deck.fields : [];
+  if (!fields.length) return false;
+  const writing = fields.filter((f) => f.role === "writing");
+  if (writing.length) return writing.some((f) => isNativeInput(f.system));
+  const pair = deck.defaultPair || {};
+  const ids = [...(Array.isArray(pair.prompt) ? pair.prompt : [pair.prompt]), pair.target].filter(Boolean);
+  return fields.some((f) => ids.includes(f.id) && isNativeInput(f.system));
+}
+
+/**
+ * A deck's capability: what it can run, read from its declared fields and their
+ * systems (#43). No language inference.
  *
  * @param {object} deck - Deck configuration object
  * @returns {{ content: string, script: string, audio: boolean, strictness: string }}
  */
 export function deckCapabilities(deck) {
-  const declared = (deck && deck.capabilities) || {};
-  const content = declared.content === DeckContent.SENTENCES || declared.content === DeckContent.TERMS
-    ? declared.content
-    : deckHasCloze(deck) ? DeckContent.SENTENCES : DeckContent.TERMS;
-  const script = declared.script === DeckScript.NATIVE || declared.script === DeckScript.ROMANISED
-    ? declared.script
-    : isNativeTypingCompatible(deck) ? DeckScript.NATIVE : DeckScript.ROMANISED;
-  const audio = declared.audio === undefined ? true : Boolean(declared.audio);
-  const strictness = [Modes.STANDARD, Modes.RELAXED, Modes.STRICT].includes(declared.strictness)
-    ? declared.strictness
-    : (deck && deck.defaultMode) || Modes.STANDARD;
-  return { content, script, audio, strictness };
+  const content = deckHasCloze(deck) ? DeckContent.SENTENCES : DeckContent.TERMS;
+  const script = deckNeedsNativeInput(deck) ? DeckScript.NATIVE : DeckScript.ROMANISED;
+  return { content, script, audio: true, strictness: effectiveMode(deck?.defaultMode || Modes.STANDARD, deck) };
 }
 
 function deckHasCloze(deck) {
-  // Format 2 (#41): a `sentence` field is the declared cloze capability.
+  // Format 2 (#43): a `sentence` field is the declared cloze capability. A deck
+  // from before the field model may carry cloze markup in a card value.
   if (Array.isArray(deck?.fields) && deck.fields.some((f) => f.system === "sentence")) return true;
-  // Legacy decks (custom, until slice 3): the old per-card scan, on the stored
-  // slots or on the normalised `values`.
   return Array.isArray(deck?.cards) && deck.cards.some((c) => c && (
     c.isCloze ||
     hasLegacyCloze(c.prompt) ||

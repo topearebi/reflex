@@ -396,10 +396,6 @@ export function normalizeDeckMeta(raw = {}) {
   if (speech?.lang) meta.lang = speech.lang;
   const targetField = fields.find((f) => f.id === meta.defaultPair.target);
   if (targetField?.lang) meta.answerLang = targetField.lang;
-  // Carry a declared capability through (#23); a deck that declares none is inferred live.
-  if (raw.capabilities && typeof raw.capabilities === "object") {
-    meta.capabilities = { ...raw.capabilities };
-  }
   // Everything the app writes is format 2 (#40); a stray format 1 is re-authored.
   meta.format = raw.format != null ? Number(raw.format) : 2;
   return meta;

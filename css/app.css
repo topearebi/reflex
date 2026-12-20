@@ -1123,10 +1123,7 @@ body[data-route="sensory-flash"] .card__prompt,
 
 .sensory-tap-surface {
   position: fixed;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 66.6dvh;
+  inset: 0;
   z-index: 20;
   background: transparent;
   cursor: pointer;

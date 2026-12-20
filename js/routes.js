@@ -67,6 +67,11 @@ export function routesForDeck(deck) {
 export const HESITATION_THRESHOLD_MS = 3000;
 export const PACING_COUNTDOWN_MS = 2000;
 export const SAFETY_HOLD_DURATION_MS = 2000;
+// Audio-first loop: after the reinforcement audio settles, hold the answer a beat
+// before the next card lands. Silence or mute keeps it readable for longer.
+export const REVEAL_HOLD_MS = 700;
+export const REVEAL_SILENT_HOLD_MS = 2000;
+export const REVEAL_MAX_MS = 4000;
 
 export class RouteController extends EventTarget {
   constructor(options = {}) {
@@ -84,6 +89,8 @@ export class RouteController extends EventTarget {
     // Timers
     this._hesitationTimer = null;
     this._pacingTimer = null;
+    this._advanceTimer = null;
+    this._advanceCeiling = null;
     this._safetyHoldTimer = null;
     this._safetyHoldStart = 0;
     this._lastTapTime = 0;
@@ -184,6 +191,14 @@ export class RouteController extends EventTarget {
 
     this.dispatchEvent(new CustomEvent("route-changed", { detail: { prevRoute, route: newRoute } }));
 
+    // A sensory card belongs to the audio stage; the app's engine re-deals the
+    // cards there. Keeping it would replay a stale card on re-entry and arm a
+    // hesitation timer against a card the app no longer shows.
+    if (prevRoute === Routes.SENSORY_FLASH) {
+      this.activeCard = null;
+      this.phase = "empty";
+    }
+
     // Re-mount current card in new route presentation if active
     if (this.activeCard) {
       this.mountCard(this.activeCard);
@@ -229,9 +244,21 @@ export class RouteController extends EventTarget {
       clearTimeout(this._pacingTimer);
       this._pacingTimer = null;
     }
+    this.cancelAdvance();
     if (this._safetyHoldTimer) {
       clearTimeout(this._safetyHoldTimer);
       this._safetyHoldTimer = null;
+    }
+  }
+
+  cancelAdvance() {
+    if (this._advanceTimer) {
+      clearTimeout(this._advanceTimer);
+      this._advanceTimer = null;
+    }
+    if (this._advanceCeiling) {
+      clearTimeout(this._advanceCeiling);
+      this._advanceCeiling = null;
     }
   }
 
@@ -296,10 +323,8 @@ export class RouteController extends EventTarget {
         this.elements.ghostInput.focus({ preventScroll: true });
       }
     } else if (this.activeRoute === Routes.SENSORY_FLASH) {
-      // Audio-first touch stage: play native asset or speech instantly (<20ms)
-      if (this.audio) {
-        this.audio.playCurrent(card);
-      }
+      // The card lands silently: the word is spoken at reveal (reinforcement),
+      // once per card, not on arrival.
       // Pacing countdown timer: depletes over 2.0s
       this._pacingTimer = setTimeout(() => {
         this.handlePacingTimeout();
@@ -409,29 +434,68 @@ export class RouteController extends EventTarget {
     this._lastTapTime = now;
 
     if (this.phase === "answering") {
-      // Tap cancels countdown and reveals answer
-      if (this._pacingTimer) {
-        clearTimeout(this._pacingTimer);
-        this._pacingTimer = null;
-      }
-      this.phase = "revealed";
-      if (this.audio) {
-        this.audio.playCurrent(this.activeCard);
-      }
-      this.dispatchEvent(new CustomEvent("card-revealed", { detail: { card: this.activeCard, mode: "tap" } }));
+      // Tap cancels countdown and reveals the answer immediately
+      this.revealCard("tap");
     } else if (this.phase === "revealed") {
-      // Subsequent tap moves to next card
+      // Tap during the reinforcement window moves on now
+      this.cancelAdvance();
       this.advanceCard(true, "tap");
     }
   }
 
+  /** Reveal + speak the card, then arm the automatic hop to the next one. */
+  revealCard(mode = "pacing-timeout") {
+    if (this._pacingTimer) {
+      clearTimeout(this._pacingTimer);
+      this._pacingTimer = null;
+    }
+    this.phase = "revealed";
+    const speech = this.audio ? this.audio.playCurrent(this.activeCard, "reveal") : null;
+    this.dispatchEvent(new CustomEvent("card-revealed", { detail: { card: this.activeCard, mode } }));
+    this.scheduleAdvance(speech);
+  }
+
+  /**
+   * Hands-free loop: advance once the spoken word has finished, plus a short beat,
+   * so a child can be left alone. Silence or mute holds the answer longer instead.
+   */
+  scheduleAdvance(speech) {
+    this.cancelAdvance();
+    const arm = (holdMs) => {
+      if (this.phase !== "revealed") return;
+      this._advanceTimer = setTimeout(() => {
+        this._advanceTimer = null;
+        if (this.phase === "revealed") this.advanceCard(true, "auto");
+      }, holdMs);
+      this._advanceTimer.unref?.();
+    };
+
+    // Never strand the stage if the utterance never settles.
+    this._advanceCeiling = setTimeout(() => {
+      this._advanceCeiling = null;
+      arm(0);
+    }, REVEAL_MAX_MS);
+    this._advanceCeiling.unref?.();
+
+    Promise.resolve(speech).then(
+      (res) => {
+        if (!this._advanceCeiling) return;
+        clearTimeout(this._advanceCeiling);
+        this._advanceCeiling = null;
+        arm(res && res.status === "finished" ? REVEAL_HOLD_MS : REVEAL_SILENT_HOLD_MS);
+      },
+      () => {
+        if (!this._advanceCeiling) return;
+        clearTimeout(this._advanceCeiling);
+        this._advanceCeiling = null;
+        arm(REVEAL_SILENT_HOLD_MS);
+      }
+    );
+  }
+
   handlePacingTimeout() {
     if (this.activeRoute !== Routes.SENSORY_FLASH || !this.activeCard) return;
-    this.phase = "revealed";
-    if (this.audio) {
-      this.audio.playCurrent(this.activeCard);
-    }
-    this.dispatchEvent(new CustomEvent("card-revealed", { detail: { card: this.activeCard, mode: "pacing-timeout" } }));
+    this.revealCard("pacing-timeout");
   }
 
   startSafetyHold() {
@@ -482,6 +546,7 @@ export class RouteController extends EventTarget {
 
   advanceCard(success = true, value = "") {
     if (!this.activeCard) return;
+    if (this.phase === "advancing") return;
     this.cancelTimers();
     this.phase = "advancing";
 

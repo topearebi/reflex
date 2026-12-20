@@ -257,6 +257,11 @@ class App {
       if (document.body.dataset.view === "stage") this.applyRouteChrome(route);
     });
 
+    // The audio stage advances itself; each route advance deals the engine's next card.
+    this.routeController.addEventListener("advance", () => {
+      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) this.engine.next();
+    });
+
     this.routeController.addEventListener("card-mounted", ({ detail: { route } }) => {
       if (route === Routes.SENSORY_FLASH) {
         if (this.el.pacingBar) {
@@ -573,7 +578,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=8").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=9").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -624,7 +629,9 @@ class App {
         this.audio.preloadQueue(pool, currentIdx, { stumbleQueue: this.store.stumbleQueue });
       }
       if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
-        this.audio.playCurrent(card);
+        // Hand the card to the route so its pacing, tap surface and auto-advance
+        // loop drive the audio-first stage.
+        this.routeController.mountCard(card);
       }
 
       // Dynamic cloze rendering vs standard prompt
@@ -895,6 +902,8 @@ class App {
     // Desktop Keyboard Shortcuts
     window.addEventListener("keydown", (e) => {
       if (el.stage.hidden) return;
+      // The audio stage is hands-off: no role flips or hint toggles from a stray key.
+      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) return;
       if (e.key === "Tab") {
         e.preventDefault();
         this.engine.flipRoles();

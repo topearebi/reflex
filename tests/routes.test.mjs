@@ -95,15 +95,20 @@ test("A2. Timer Cancellation on Transition: skipping card in Route 4 cancels pac
   controller.mountCard(cards[0]);
   const timerCard0 = controller._pacingTimer;
   assert.ok(timerCard0 !== null, "Pacing timer must be active for card 0");
-  assert.deepEqual(mockAudio.history, ["play-card-0"]);
+  assert.deepEqual(mockAudio.history, [], "The card lands silently; the word is spoken at reveal");
 
-  // Rapidly advance / skip to next card before pacing timer completes
+  // Reveal speaks the word once, then the stage would hop on by itself
+  controller.handlePacingTimeout();
+  assert.deepEqual(mockAudio.history, ["play-card-0"], "Reveal speaks the card once");
+
+  // Rapidly advance / skip to next card before the reinforcement window ends
   controller.advanceCard(true, "tap");
 
   // Assert stopAll was executed on card-0 transition
   assert.ok(mockAudio.history.includes("stop"), "Active audio buffers must be terminated on transition");
-  assert.equal(mockAudio.history[1], "stop", "Stop must precede next card playback");
+  assert.equal(mockAudio.history.at(-1), "stop", "Stop must precede next card playback");
   assert.notEqual(controller._pacingTimer, timerCard0, "Previous card pacing timer must be cancelled and replaced");
+  controller.cancelTimers();
 });
 
 
@@ -365,4 +370,58 @@ test("E4. Incompatible Route Switching Resilience: fallback to Speed Sprint on L
   }
 
   assert.equal(controller.activeRoute, Routes.REFLEX, "Active route must fall back to Speed Sprint");
+});
+
+test("D3. Audio-first Auto-Advance: the stage hops to the next card on its own", async () => {
+  const mockAudio = new MockAudio();
+  const cards = createMockCards(3);
+  const controller = new RouteController({
+    defaultRoute: Routes.SENSORY_FLASH,
+    audio: mockAudio,
+    queue: cards
+  });
+
+  const advanced = [];
+  let revealed = 0;
+  controller.addEventListener("advance", (e) => advanced.push(e.detail.card.id));
+  controller.addEventListener("card-revealed", () => revealed++);
+
+  controller.mountCard(cards[0]);
+  assert.deepEqual(advanced, [], "Nothing advances before the pacing countdown elapses");
+
+  const startedAt = Date.now();
+  controller.handlePacingTimeout();
+  assert.equal(revealed, 1, "The answer reveals and the word is spoken");
+  assert.deepEqual(mockAudio.history, ["play-card-0"]);
+
+  await new Promise((r) => setTimeout(r, 900));
+  assert.deepEqual(advanced, ["card-0"], "No tap needed: the finished utterance carries the loop on");
+  assert.ok(Date.now() - startedAt >= 700, "The next card waits for the reinforcement beat");
+  assert.equal(controller.phase, "answering", "The next card is already staged and waiting");
+  controller.cancelTimers();
+});
+
+test("D4. Tap overrides the loop: reveal now, advance now, and no double advance", async () => {
+  const mockAudio = new MockAudio();
+  const cards = createMockCards(3);
+  const controller = new RouteController({
+    defaultRoute: Routes.SENSORY_FLASH,
+    audio: mockAudio,
+    queue: cards
+  });
+
+  const advanced = [];
+  controller.addEventListener("advance", (e) => advanced.push(e.detail.card.id));
+
+  controller.mountCard(cards[0]);
+  controller.handleTapSurface(); // reveal
+  assert.equal(controller.phase, "revealed");
+  controller._lastTapTime = 0;
+  controller.handleTapSurface(); // advance now
+  assert.deepEqual(advanced, ["card-0"], "A tap during the reinforcement window advances immediately");
+  assert.equal(controller.phase, "answering", "The next card is staged");
+
+  await new Promise((r) => setTimeout(r, 800));
+  assert.deepEqual(advanced, ["card-0"], "The cancelled auto-advance must not fire a second time");
+  controller.cancelTimers();
 });

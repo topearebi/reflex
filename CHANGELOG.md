@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v13 — 2026-12-20
+- Card model v2 slice 2: the drill engine deals and grades cards by the deck's declared field ids. `defaultPair` sets the prompt/target pair, `speechField` drives TTS, and a card missing a value the active pair needs is skipped (never a blank prompt). The transitional `projectRawCard` projection is removed; a deck that declares no fields is normalised to `format: 2` at load. The role matrix lists the deck's own field labels. (#41)
+
 ## v11 — 2026-12-20
 - Only the practice modes a deck can run are offered: Speed Sprint and Audio Flashcards always, the cloze modes only for sentence decks, Native Typing only for native-script decks. Each missing family returns a reason. (#24)
 

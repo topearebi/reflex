@@ -88,6 +88,7 @@ class App {
       btnHome: $("btnHome"), homeHub: $("homeHub"), quickResumeHero: $("quickResumeHero"),
       heroTitle: $("heroTitle"), heroMeta: $("heroMeta"), btnQuickResume: $("btnQuickResume"),
       homeDeckGrid: $("homeDeckGrid"), btnOpenPractice: $("btnOpenPractice"),
+      homeDecksTitle: $("homeDecksTitle"),
       homeError: $("homeError"), btnRetryDecks: $("btnRetryDecks"),
       homeIntro: $("homeIntro"), btnDismissIntro: $("btnDismissIntro"),
       heroKbdHint: $("heroKbdHint"), btnKidMode: $("btnKidMode"), btnNewDeckHome: $("btnNewDeckHome"),
@@ -493,8 +494,12 @@ class App {
 
     // Render deck cards in secondary browse grid
     if (el.homeDeckGrid) {
+      const ids = store.deckIds();
+      if (el.homeDecksTitle) {
+        el.homeDecksTitle.textContent = `${ids.length} deck${ids.length === 1 ? "" : "s"}`;
+      }
       const frag = document.createDocumentFragment();
-      for (const id of store.deckIds()) {
+      for (const id of ids) {
         const d = store.getDeck(id);
         const card = document.createElement("button");
         card.type = "button";
@@ -541,7 +546,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=4").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=5").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).

@@ -98,6 +98,15 @@ code { font-family: var(--font-mono); font-size: 0.92em; color: var(--text); bac
   overflow-x: hidden;
 }
 
+/* Home is a document, not a fixed frame: the drill needs a locked viewport, the hub does not.
+   `clip` (not `hidden`) on the x axis: a hidden axis would compute the y axis to `auto`
+   and turn .app back into the inner scroller this removes. */
+body[data-view="home"] .app {
+  height: auto;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
 .topbar { display: flex; align-items: center; gap: 10px; }
 
 .topbar__brand {
@@ -1290,9 +1299,7 @@ body[data-route="strict-production"] .answer-input.is-composing {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 16px 0 calc(24px + env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding: 16px 0 8px; /* .app already supplies the 16px plus the safe-area bottom */
 }
 
 .home-hub__hero {
@@ -1339,13 +1346,21 @@ body[data-route="strict-production"] .answer-input.is-composing {
 .home-hub__secondary {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
 }
 
+/* Pins the list label while the decks scroll under it, so a clipped grid still
+   reads as "the list continues" instead of as a broken page. The bottom padding
+   replaces the former flex gap: cards must pass under the label, not through it. */
 .home-hub__browse-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  padding: 6px 0 10px;
+  background: var(--bg);
 }
 
 .home-deck-grid {

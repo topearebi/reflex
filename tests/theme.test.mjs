@@ -20,7 +20,7 @@ test("ui-themes: Monograph is the app default in the head and theme config", () 
 test("ui-themes: pre-paint runs before the token sheet and the app sheet", () => {
   const init = index.indexOf("vendor/ui-themes/js/theme-init.js");
   const tokens = index.indexOf("vendor/ui-themes/themes/all.css");
-  const appCss = index.indexOf("css/app.css?v=4");
+  const appCss = index.search(/css\/app\.css\?v=\d+/);
   assert.ok(init > -1 && tokens > init && appCss > tokens);
   assert.match(index, /data-motion-profile="reflex"/);
 });
@@ -32,7 +32,7 @@ test("ui-themes: the app mounts the shared engine and appearance view", () => {
 });
 
 test("ui-themes: the service worker precaches the runtime and tokens", () => {
-  assert.match(sw, /const CACHE_NAME = "reflex-v4"/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v5"/);
   for (const asset of [
     "js/theme-init.js",
     "themes/all.css",

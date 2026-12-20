@@ -18,9 +18,9 @@ test("state immutability and sync isolation during a 50-card drill sprint", asyn
     id: c.id,
     group: c.group || "General",
     unit: c.unit || "Unit 1",
-    prompt: c.prompt,
-    subtitle: c.subtitle || "",
-    answers: [c.answer],
+    prompt: c.values.sentence,
+    subtitle: c.values.hint || "",
+    answers: [c.values.blank],
     aliases: c.aliases || []
   }));
 

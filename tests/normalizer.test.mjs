@@ -61,7 +61,30 @@ test("kana marks are not optional", () => {
 });
 
 test("arabic vowel marks optional in standard", () => {
-  yes("كتب", "كَتَبَ", Modes.STANDARD, { lang: "ar" });
+  assert.ok(isMatch("كتب", ["كَتَبَ"], Modes.STANDARD, "arabic-vocalised"));
+});
+
+test("kana and system-driven matching (spike #39)", () => {
+  const yes = (input, answer, mode, system) => assert.ok(isMatch(input, [answer], mode, system), `${input} ~ ${answer}`);
+  const no = (input, answer, mode, system) => assert.ok(!isMatch(input, [answer], mode, system), `${input} !~ ${answer}`);
+
+  // pinyin system: tones by numbers or marks
+  yes("ni3hao3", "nǐhǎo", Modes.STANDARD, "pinyin");
+  yes("nihao", "ni3hao3", Modes.RELAXED, "pinyin");
+  no("nihao", "ni3hao3", Modes.STANDARD, "pinyin");
+
+  // latin-diacritic: accents optional in standard, required in strict
+  yes("ete", "été", Modes.STANDARD, "latin-diacritic");
+  no("ete", "été", Modes.STRICT, "latin-diacritic");
+
+  // plain: no marks folded, no cross-system pinyin fallback
+  yes("Ice Cream", "ice cream", Modes.STANDARD, "plain");
+  no("ete", "été", Modes.STANDARD, "plain");
+  no("nihao", "ni3hao3", Modes.STANDARD, "plain");
+
+  // kana: dakuten significant
+  no("か", "が", Modes.STANDARD, "kana");
+  yes("が", "が", Modes.STANDARD, "kana");
 });
 
 test("evaluateInput: dual-mode diacritic evaluation (speed/lenient vs strict)", async () => {
@@ -211,26 +234,27 @@ test("normalizer.js B3. Strict Mode Diacritic Rejection: under Strict Mode, unac
 });
 
 test("normalizer.js B4. Tone Suffix Handling: numerical tone inputs normalize and match targets formatted with visual tone marks", () => {
+  const py = { system: "pinyin" };
   // lao3shi1 matches lǎoshī
   assert.ok(
-    evaluateInput("lao3shi1", "lǎoshī", [], false),
+    evaluateInput("lao3shi1", "lǎoshī", [], py),
     "Numerical tone input 'lao3shi1' must match tone mark target 'lǎoshī'"
   );
   assert.ok(
-    evaluateInput("LAO3SHI1", "lǎoshī", [], false),
+    evaluateInput("LAO3SHI1", "lǎoshī", [], py),
     "Uppercase numerical tone input 'LAO3SHI1' must match 'lǎoshī'"
   );
 
   // Reverse: tone mark input matches numerical target
   assert.ok(
-    evaluateInput("lǎoshī", "lao3shi1", [], false),
+    evaluateInput("lǎoshī", "lao3shi1", [], py),
     "Tone mark input 'lǎoshī' must match numerical target 'lao3shi1'"
   );
 
   // Other pinyin tone conversions
-  assert.ok(evaluateInput("ni3hao3", "nǐhǎo", [], false));
-  assert.ok(evaluateInput("wo3men", "wǒmen", [], false));
-  assert.ok(evaluateInput("zhong1guo2", "zhōngguó", [], false));
+  assert.ok(evaluateInput("ni3hao3", "nǐhǎo", [], py));
+  assert.ok(evaluateInput("wo3men", "wǒmen", [], py));
+  assert.ok(evaluateInput("zhong1guo2", "zhōngguó", [], py));
 });
 
 /* =========================================================================

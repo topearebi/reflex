@@ -1,29 +1,239 @@
 {
+  "format": 2,
   "name": "French · Core verb conjugations",
-  "lang": "fr",
-  "answerLang": "fr",
-  "defaultMode": "standard",
-  "capabilities": { "content": "terms", "script": "romanised", "audio": true, "strictness": "standard" },
+  "fields": [
+    {
+      "id": "cue",
+      "label": "Prompt",
+      "role": "writing",
+      "system": "latin-diacritic",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "form",
+      "label": "Form",
+      "role": "writing",
+      "system": "latin-diacritic",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "meaning",
+      "label": "Meaning",
+      "role": "meaning",
+      "system": "plain",
+      "lang": "en",
+      "required": false
+    }
+  ],
+  "defaultPair": {
+    "prompt": [
+      "cue"
+    ],
+    "target": "form"
+  },
+  "speechField": "form",
   "cards": [
-    {"id": "fr-001", "group": "Auxiliary: Être", "unit": "Présent", "prompt": "être (je)", "subtitle": "to be · present", "answer": "suis"},
-    {"id": "fr-002", "group": "Auxiliary: Être", "unit": "Présent", "prompt": "être (tu)", "subtitle": "to be · present", "answer": "es"},
-    {"id": "fr-003", "group": "Auxiliary: Être", "unit": "Présent", "prompt": "être (il / elle)", "subtitle": "to be · present", "answer": "est"},
-    {"id": "fr-004", "group": "Auxiliary: Être", "unit": "Présent", "prompt": "être (nous)", "subtitle": "to be · present", "answer": "sommes"},
-    {"id": "fr-005", "group": "Auxiliary: Être", "unit": "Présent", "prompt": "être (vous)", "subtitle": "to be · present", "answer": "êtes"},
-    {"id": "fr-006", "group": "Auxiliary: Être", "unit": "Présent", "prompt": "être (ils / elles)", "subtitle": "to be · present", "answer": "sont"},
-    {"id": "fr-007", "group": "Auxiliary: Avoir", "unit": "Présent", "prompt": "avoir (j')", "subtitle": "to have · present", "answer": "ai"},
-    {"id": "fr-008", "group": "Auxiliary: Avoir", "unit": "Présent", "prompt": "avoir (tu)", "subtitle": "to have · present", "answer": "as"},
-    {"id": "fr-009", "group": "Auxiliary: Avoir", "unit": "Présent", "prompt": "avoir (il / elle)", "subtitle": "to have · present", "answer": "a"},
-    {"id": "fr-010", "group": "Auxiliary: Avoir", "unit": "Présent", "prompt": "avoir (nous)", "subtitle": "to have · present", "answer": "avons"},
-    {"id": "fr-011", "group": "Auxiliary: Avoir", "unit": "Présent", "prompt": "avoir (vous)", "subtitle": "to have · present", "answer": "avez"},
-    {"id": "fr-012", "group": "Auxiliary: Avoir", "unit": "Présent", "prompt": "avoir (ils / elles)", "subtitle": "to have · present", "answer": "ont"},
-    {"id": "fr-013", "group": "Regular -er: Parler", "unit": "Présent", "prompt": "parler (je)", "subtitle": "to speak · present", "answer": "parle"},
-    {"id": "fr-014", "group": "Regular -er: Parler", "unit": "Présent", "prompt": "parler (nous)", "subtitle": "to speak · present", "answer": "parlons"},
-    {"id": "fr-015", "group": "Regular -er: Parler", "unit": "Présent", "prompt": "parler (vous)", "subtitle": "to speak · present", "answer": "parlez"},
-    {"id": "fr-016", "group": "Irregular: Faire", "unit": "Présent", "prompt": "faire (je / tu)", "subtitle": "to do / make · present", "answer": "fais"},
-    {"id": "fr-017", "group": "Irregular: Faire", "unit": "Présent", "prompt": "faire (il / elle)", "subtitle": "to do / make · present", "answer": "fait"},
-    {"id": "fr-018", "group": "Irregular: Faire", "unit": "Présent", "prompt": "faire (nous)", "subtitle": "to do / make · present", "answer": "faisons"},
-    {"id": "fr-019", "group": "Irregular: Faire", "unit": "Présent", "prompt": "faire (vous)", "subtitle": "to do / make · present", "answer": "faites"},
-    {"id": "fr-020", "group": "Irregular: Faire", "unit": "Présent", "prompt": "faire (ils / elles)", "subtitle": "to do / make · present", "answer": "font"}
+    {
+      "id": "fr-001",
+      "group": "Auxiliary: Être",
+      "unit": "Présent",
+      "values": {
+        "cue": "être (je)",
+        "form": "suis",
+        "meaning": "to be · present"
+      }
+    },
+    {
+      "id": "fr-002",
+      "group": "Auxiliary: Être",
+      "unit": "Présent",
+      "values": {
+        "cue": "être (tu)",
+        "form": "es",
+        "meaning": "to be · present"
+      }
+    },
+    {
+      "id": "fr-003",
+      "group": "Auxiliary: Être",
+      "unit": "Présent",
+      "values": {
+        "cue": "être (il / elle)",
+        "form": "est",
+        "meaning": "to be · present"
+      }
+    },
+    {
+      "id": "fr-004",
+      "group": "Auxiliary: Être",
+      "unit": "Présent",
+      "values": {
+        "cue": "être (nous)",
+        "form": "sommes",
+        "meaning": "to be · present"
+      }
+    },
+    {
+      "id": "fr-005",
+      "group": "Auxiliary: Être",
+      "unit": "Présent",
+      "values": {
+        "cue": "être (vous)",
+        "form": "êtes",
+        "meaning": "to be · present"
+      }
+    },
+    {
+      "id": "fr-006",
+      "group": "Auxiliary: Être",
+      "unit": "Présent",
+      "values": {
+        "cue": "être (ils / elles)",
+        "form": "sont",
+        "meaning": "to be · present"
+      }
+    },
+    {
+      "id": "fr-007",
+      "group": "Auxiliary: Avoir",
+      "unit": "Présent",
+      "values": {
+        "cue": "avoir (j')",
+        "form": "ai",
+        "meaning": "to have · present"
+      }
+    },
+    {
+      "id": "fr-008",
+      "group": "Auxiliary: Avoir",
+      "unit": "Présent",
+      "values": {
+        "cue": "avoir (tu)",
+        "form": "as",
+        "meaning": "to have · present"
+      }
+    },
+    {
+      "id": "fr-009",
+      "group": "Auxiliary: Avoir",
+      "unit": "Présent",
+      "values": {
+        "cue": "avoir (il / elle)",
+        "form": "a",
+        "meaning": "to have · present"
+      }
+    },
+    {
+      "id": "fr-010",
+      "group": "Auxiliary: Avoir",
+      "unit": "Présent",
+      "values": {
+        "cue": "avoir (nous)",
+        "form": "avons",
+        "meaning": "to have · present"
+      }
+    },
+    {
+      "id": "fr-011",
+      "group": "Auxiliary: Avoir",
+      "unit": "Présent",
+      "values": {
+        "cue": "avoir (vous)",
+        "form": "avez",
+        "meaning": "to have · present"
+      }
+    },
+    {
+      "id": "fr-012",
+      "group": "Auxiliary: Avoir",
+      "unit": "Présent",
+      "values": {
+        "cue": "avoir (ils / elles)",
+        "form": "ont",
+        "meaning": "to have · present"
+      }
+    },
+    {
+      "id": "fr-013",
+      "group": "Regular -er: Parler",
+      "unit": "Présent",
+      "values": {
+        "cue": "parler (je)",
+        "form": "parle",
+        "meaning": "to speak · present"
+      }
+    },
+    {
+      "id": "fr-014",
+      "group": "Regular -er: Parler",
+      "unit": "Présent",
+      "values": {
+        "cue": "parler (nous)",
+        "form": "parlons",
+        "meaning": "to speak · present"
+      }
+    },
+    {
+      "id": "fr-015",
+      "group": "Regular -er: Parler",
+      "unit": "Présent",
+      "values": {
+        "cue": "parler (vous)",
+        "form": "parlez",
+        "meaning": "to speak · present"
+      }
+    },
+    {
+      "id": "fr-016",
+      "group": "Irregular: Faire",
+      "unit": "Présent",
+      "values": {
+        "cue": "faire (je / tu)",
+        "form": "fais",
+        "meaning": "to do / make · present"
+      }
+    },
+    {
+      "id": "fr-017",
+      "group": "Irregular: Faire",
+      "unit": "Présent",
+      "values": {
+        "cue": "faire (il / elle)",
+        "form": "fait",
+        "meaning": "to do / make · present"
+      }
+    },
+    {
+      "id": "fr-018",
+      "group": "Irregular: Faire",
+      "unit": "Présent",
+      "values": {
+        "cue": "faire (nous)",
+        "form": "faisons",
+        "meaning": "to do / make · present"
+      }
+    },
+    {
+      "id": "fr-019",
+      "group": "Irregular: Faire",
+      "unit": "Présent",
+      "values": {
+        "cue": "faire (vous)",
+        "form": "faites",
+        "meaning": "to do / make · present"
+      }
+    },
+    {
+      "id": "fr-020",
+      "group": "Irregular: Faire",
+      "unit": "Présent",
+      "values": {
+        "cue": "faire (ils / elles)",
+        "form": "font",
+        "meaning": "to do / make · present"
+      }
+    }
   ]
 }

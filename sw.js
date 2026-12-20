@@ -11,6 +11,7 @@ const CACHE = CACHE_NAME;
 const CORE = [
   "./",
   "./index.html",
+  "./404.html",
   "./manifest.webmanifest",
   "./css/app.css",
   "./js/app.js",

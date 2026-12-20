@@ -1395,6 +1395,7 @@ class App {
             }
           }
         }
+        if (!field.label || field.label === oldId) field.label = newId;
         field.id = newId;
         this.renderGridHead();
         this.renderDefaultSelects();
@@ -1485,6 +1486,7 @@ class App {
 
     const tr = document.createElement("tr");
     const inputs = new Map();
+    const fieldTds = [];
 
     for (const field of this._deckFields) {
       const td = document.createElement("td");
@@ -1509,7 +1511,7 @@ class App {
       });
       inputs.set(field.id, input);
       td.appendChild(input);
-      tr.appendChild(td);
+      fieldTds.push(td);
     }
 
     const tdUnit = document.createElement("td");
@@ -1534,7 +1536,7 @@ class App {
     });
     tdAction.appendChild(btnDel);
 
-    tr.append(tdUnit, tdAction);
+    tr.append(...fieldTds, tdUnit, tdAction);
     el.deckGridTbody.appendChild(tr);
   }
 

@@ -101,6 +101,18 @@ test("#42 replaceDeck overwrites a custom deck from the editor", () => {
   assert.equal(store.state.customDecks[id].cards[0].values.term, "adiós");
 });
 
+test("#42 accepts survive an editor round trip (create → getDeck → replaceDeck)", () => {
+  const store = new Store();
+  const id = store.createDeck(TWO_FIELD_DECK);
+  const deck = store.getDeck(id);
+  assert.deepEqual(deck.cards[0].accepts, ["hi"]);
+  // What the editor's #deckFromEditor hands back is the deck it read, with the
+  // row values; accepts ride along on the rows.
+  store.replaceDeck(id, deck);
+  assert.deepEqual(store.getDeck(id).cards[0].accepts, ["hi"]);
+  assert.deepEqual(store.state.customDecks[id].cards[0].accepts, ["hi"]);
+});
+
 /* ---------- Export, backup, sync ---------- */
 
 test("#42 deckForExport emits a clean format-2 deck with no runtime keys", () => {

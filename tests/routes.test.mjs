@@ -395,6 +395,27 @@ test("E6. No language inference decides a route or input (#43)", () => {
   assert.ok(!/deck\??\.romanization\b/.test(src), "routes.js must not read deck.romanization");
 });
 
+test("E7. A deck with no writing field gates on the prompt/target fields (#43)", () => {
+  const nativeTarget = {
+    fields: [
+      { id: "en", role: "meaning", system: "plain" },
+      { id: "target", role: "meaning", system: "han" }
+    ],
+    defaultPair: { prompt: ["en"], target: "target" }
+  };
+  assert.equal(deckCapabilities(nativeTarget).script, DeckScript.NATIVE, "a native target with no writing field still needs Native Typing");
+  assert.ok(availableRoutes(nativeTarget).some((r) => r.value === Routes.STRICT_PRODUCTION));
+
+  const latinTarget = {
+    fields: [
+      { id: "en", role: "meaning", system: "plain" },
+      { id: "fr", role: "meaning", system: "latin-diacritic" }
+    ],
+    defaultPair: { prompt: ["en"], target: "fr" }
+  };
+  assert.equal(deckCapabilities(latinTarget).script, DeckScript.ROMANISED);
+});
+
 test("E4. Incompatible Route Switching Resilience: fallback to Speed Sprint on a non-native deck", async () => {
   const cards = createMockCards(3);
   const controller = new RouteController({

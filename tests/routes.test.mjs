@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Routes, RouteController, ROUTE_LABELS, isNativeTypingCompatible, routesForDeck, availableRoutes, deckCapabilities, DeckScript, DeckContent } from "../js/routes.js";
-import { Store, normalizeDeckMeta } from "../js/state.js";
+import { readFileSync } from "node:fs";
+import { Routes, RouteController, ROUTE_LABELS, routesForDeck, availableRoutes, deckCapabilities, DeckScript, DeckContent } from "../js/routes.js";
+import { Store } from "../js/state.js";
+import { isNativeInput } from "../js/normalizer.js";
 import { generateCloze } from "../js/cloze.js";
 
 function createMockCards(count = 8) {
@@ -317,47 +319,57 @@ test("E1. Humanized Route Identifiers: user-facing labels eliminate developer ja
   assert.equal(ROUTE_LABELS[Routes.STRICT_PRODUCTION], "Native Typing");
 });
 
-test("E2. Deck Archetype Compatibility: identifies decks requiring / supporting Native Typing (IME)", () => {
-  // Non-Latin / Ideographic / Pinyin decks -> Compatible
-  assert.equal(isNativeTypingCompatible({ lang: "zh", romanization: "pinyin" }), true, "Chinese HSK should support Native Typing");
-  assert.equal(isNativeTypingCompatible({ lang: "ja", name: "Japanese" }), true, "Japanese Kana/Kanji should support Native Typing");
-  assert.equal(isNativeTypingCompatible({ lang: "ko" }), true, "Korean Hangul should support Native Typing");
-  assert.equal(isNativeTypingCompatible({ lang: "ar" }), true, "Arabic should support Native Typing");
-  assert.equal(isNativeTypingCompatible({ lang: "ru" }), true, "Russian Cyrillic should support Native Typing");
-  assert.equal(isNativeTypingCompatible({ cards: [{ script: "漢字" }] }), true, "Deck with script cards should support Native Typing");
-
-  // Latin / Romanized decks -> Incompatible (no OS composition buffer needed)
-  assert.equal(isNativeTypingCompatible({ lang: "fr", name: "French Verbs" }), false, "French must NOT allow Native Typing (IME)");
-  assert.equal(isNativeTypingCompatible({ lang: "yo", name: "Yoruba Core" }), false, "Yoruba must NOT allow Native Typing (IME)");
-  assert.equal(isNativeTypingCompatible({ lang: "es", name: "Spanish" }), false, "Spanish must NOT allow Native Typing (IME)");
-  assert.equal(isNativeTypingCompatible({ lang: "en", name: "English" }), false, "English must NOT allow Native Typing (IME)");
-  assert.equal(isNativeTypingCompatible(null), false);
+test("E2. Input capability is a property of the system, not the language (#43)", () => {
+  for (const system of ["han", "kana", "zhuyin", "arabic-vocalised", "hebrew-vocalised"]) {
+    assert.equal(isNativeInput(system), true, `${system} needs a composition/layout`);
+  }
+  for (const system of ["plain", "latin-diacritic", "pinyin", "ipa", "sentence", "audio"]) {
+    assert.equal(isNativeInput(system), false, `${system} is typed on a Latin keyboard`);
+  }
 });
 
-test("E3. Mode gating: only the modes a deck can run are offered (#24)", () => {
+test("E3. Mode gating: only the modes a deck's systems allow are offered (#43)", () => {
   const values = (deck) => availableRoutes(deck).map((r) => r.value);
+  const deckOf = (fields) => ({ name: "d", fields, defaultPair: { prompt: [fields[0].id], target: fields[fields.length - 1].id } });
 
-  // Terms, romanised: Speed Sprint and Audio Flashcards only.
-  const french = { lang: "fr", name: "French Top 500" };
+  // Latin writing, meaning target: Speed Sprint and Audio Flashcards only.
+  const french = deckOf([
+    { id: "french", role: "writing", system: "latin-diacritic" },
+    { id: "english", role: "meaning", system: "plain" }
+  ]);
   assert.deepEqual(values(french), [Routes.REFLEX, Routes.SENSORY_FLASH]);
-  assert.ok(!values(french).includes(Routes.STRICT_PRODUCTION), "romanised terms deck must exclude Native Typing");
-  assert.ok(!values(french).includes(Routes.CONTEXT_CLOZE), "terms deck must exclude the cloze modes");
+  assert.ok(!values(french).includes(Routes.STRICT_PRODUCTION), "a Latin deck must exclude Native Typing");
+  assert.ok(!values(french).includes(Routes.CONTEXT_CLOZE), "a terms deck must exclude the cloze modes");
 
-  // Terms, native: adds Native Typing.
-  const chinese = { lang: "zh", romanization: "pinyin", name: "Chinese HSK 1" };
+  // Native writing: adds Native Typing.
+  const chinese = deckOf([
+    { id: "hanzi", role: "writing", system: "han" },
+    { id: "pinyin", role: "phonetic", system: "pinyin" },
+    { id: "english", role: "meaning", system: "plain" }
+  ]);
   assert.deepEqual(values(chinese), [Routes.REFLEX, Routes.SENSORY_FLASH, Routes.STRICT_PRODUCTION]);
 
-  // Sentences, romanised: adds the two cloze modes, no Native Typing.
-  const sentences = { lang: "en", cards: [{ prompt: "The {{c1::quick}} fox" }] };
+  // A sentence field: adds the two cloze modes, no Native Typing.
+  const sentences = deckOf([
+    { id: "sentence", role: "writing", system: "sentence" },
+    { id: "blank", role: "writing", system: "plain" }
+  ]);
   assert.deepEqual(values(sentences), [Routes.REFLEX, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE, Routes.SENSORY_FLASH]);
 
   // Every route is described, available or not.
   assert.equal(routesForDeck(french).length, 5, "all five routes are described, with an available flag");
 });
 
-test("E5. An unavailable family carries a reason, not just absence (#24)", () => {
-  const entries = routesForDeck({ lang: "fr", name: "French" });
-  const byValue = Object.fromEntries(entries.map((r) => [r.value, r]));
+test("E5. An unavailable family carries a reason, not just absence (#43)", () => {
+  const french = {
+    name: "French",
+    fields: [
+      { id: "french", role: "writing", system: "latin-diacritic" },
+      { id: "english", role: "meaning", system: "plain" }
+    ],
+    defaultPair: { prompt: ["french"], target: "english" }
+  };
+  const byValue = Object.fromEntries(routesForDeck(french).map((r) => [r.value, r]));
 
   const clozeLight = byValue[Routes.CONTEXT_CLOZE];
   const clozeGym = byValue[Routes.VARIABLE_CLOZE];
@@ -374,12 +386,13 @@ test("E5. An unavailable family carries a reason, not just absence (#24)", () =>
   assert.equal(byValue[Routes.REFLEX].available, true);
   assert.equal(byValue[Routes.REFLEX].reason, undefined);
   assert.equal(byValue[Routes.SENSORY_FLASH].reason, undefined);
+});
 
-  // The audio flag exists for later; when off, Audio Flashcards is unavailable with a reason.
-  const silent = routesForDeck({ lang: "fr", capabilities: { audio: false } });
-  const sensory = silent.find((r) => r.value === Routes.SENSORY_FLASH);
-  assert.equal(sensory.available, false);
-  assert.equal(typeof sensory.reason, "string");
+test("E6. No language inference decides a route or input (#43)", () => {
+  const src = readFileSync(new URL("../js/routes.js", import.meta.url), "utf8");
+  assert.ok(!src.includes("isNativeTypingCompatible"), "routes.js must not name the legacy inference");
+  assert.ok(!/deck\??\.lang\b/.test(src), "routes.js must not read deck.lang");
+  assert.ok(!/deck\??\.romanization\b/.test(src), "routes.js must not read deck.romanization");
 });
 
 test("E4. Incompatible Route Switching Resilience: fallback to Speed Sprint on a non-native deck", async () => {
@@ -524,87 +537,81 @@ test("F3. Audio Flashcards records no scored miss either (regression #25)", () =
 });
 
 /* =========================================================================
-   G. Deck Capability Descriptor (#23)
+   G. Deck capability from fields and systems (#43)
    ========================================================================= */
 
-test("G1. Undeclared decks infer the capability they have today (#23)", () => {
-  const cases = [
-    { lang: "zh", romanization: "pinyin" },
-    { lang: "ja" },
-    { lang: "fr" },
-    { lang: "yo" },
-    { cards: [{ script: "漢字" }] },
-    null
-  ];
-  for (const deck of cases) {
-    const native = isNativeTypingCompatible(deck);
-    assert.equal(
-      deckCapabilities(deck).script,
-      native ? DeckScript.NATIVE : DeckScript.ROMANISED,
-      `script inference must match isNativeTypingCompatible for ${JSON.stringify(deck)}`
-    );
-    assert.equal(
-      availableRoutes(deck).some((r) => r.value === Routes.STRICT_PRODUCTION),
-      native,
-      `available routes must match isNativeTypingCompatible for ${JSON.stringify(deck)}`
-    );
+test("G1. Built-in decks offer the modes their systems allow (#43)", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../data/manifest.json", import.meta.url)));
+  const expected = {
+    "zh-hsk1": [Routes.REFLEX, Routes.SENSORY_FLASH, Routes.STRICT_PRODUCTION],
+    "zh-radicals": [Routes.REFLEX, Routes.SENSORY_FLASH, Routes.STRICT_PRODUCTION],
+    "fr-top500": [Routes.REFLEX, Routes.SENSORY_FLASH],
+    "fr-verbs": [Routes.REFLEX, Routes.SENSORY_FLASH],
+    "yo-core": [Routes.REFLEX, Routes.SENSORY_FLASH],
+    "bilingual-cloze": [Routes.REFLEX, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE, Routes.SENSORY_FLASH]
+  };
+  for (const entry of manifest.decks) {
+    const deck = JSON.parse(readFileSync(new URL(`../${entry.file}`, import.meta.url)));
+    assert.deepEqual(availableRoutes(deck).map((r) => r.value), expected[entry.id], entry.id);
   }
 });
 
-test("G2. A declared capability wins over inference, and cloze cards infer sentences (#23)", () => {
-  // Declaration overrides the language-based native inference.
-  const declared = { lang: "zh", capabilities: { script: DeckScript.ROMANISED, content: DeckContent.SENTENCES } };
-  const cap = deckCapabilities(declared);
-  assert.equal(cap.script, DeckScript.ROMANISED);
-  assert.equal(cap.content, DeckContent.SENTENCES);
-  assert.ok(!availableRoutes(declared).some((r) => r.value === Routes.STRICT_PRODUCTION), "a romanised declaration drops Native Typing");
+test("G2. deckCapabilities reads fields; a declared capabilities object is ignored (#43)", () => {
+  const terms = {
+    fields: [
+      { id: "a", role: "writing", system: "plain" },
+      { id: "b", role: "meaning", system: "plain" }
+    ],
+    defaultPair: { prompt: ["a"], target: "b" }
+  };
+  assert.equal(deckCapabilities(terms).content, DeckContent.TERMS);
+  assert.equal(deckCapabilities(terms).script, DeckScript.ROMANISED);
 
-  // Content is inferred from cloze cards when undeclared.
-  assert.equal(deckCapabilities({ cards: [{ prompt: "The {{c1::quick}} fox" }] }).content, DeckContent.SENTENCES);
-  assert.equal(deckCapabilities({ cards: [{ id: "x", isCloze: true }] }).content, DeckContent.SENTENCES);
-  assert.equal(deckCapabilities({ cards: [{ prompt: "word", answer: "mot" }] }).content, DeckContent.TERMS);
-  assert.equal(deckCapabilities({ cards: [{ id: "x" }] }).content, DeckContent.TERMS, "a card with no prompt must not throw");
+  const sentences = {
+    fields: [
+      { id: "sentence", role: "writing", system: "sentence" },
+      { id: "blank", role: "writing", system: "plain" }
+    ],
+    defaultPair: { prompt: ["sentence"], target: "blank" }
+  };
+  assert.equal(deckCapabilities(sentences).content, DeckContent.SENTENCES);
 
-  // Defaults when nothing is known.
+  // A stray declared capability is ignored.
+  const declared = { ...terms, capabilities: { content: DeckContent.SENTENCES, script: DeckScript.NATIVE } };
+  assert.equal(deckCapabilities(declared).content, DeckContent.TERMS);
+  assert.equal(deckCapabilities(declared).script, DeckScript.ROMANISED);
+
+  // Defaults when nothing is declared.
   const bare = deckCapabilities({});
   assert.equal(bare.audio, true);
   assert.equal(bare.strictness, "standard");
-
-  // A partial declaration falls back to inference for the missing fields.
-  const partial = deckCapabilities({ lang: "zh", capabilities: { content: DeckContent.TERMS } });
-  assert.equal(partial.script, DeckScript.NATIVE, "a missing script key is inferred");
-  assert.equal(partial.strictness, "standard", "a missing strictness key defaults");
-  assert.equal(partial.audio, true);
+  assert.equal(bare.script, DeckScript.ROMANISED);
+  assert.equal(bare.content, DeckContent.TERMS);
 });
 
-test("G3. normalizeDeckMeta carries a declared capability; undeclared decks infer live (#23)", () => {
-  // Built-in-shaped deck that declares a capability: carried through unchanged.
-  const builtInDeclared = normalizeDeckMeta({
-    name: "Mandarin · HSK 1 vocabulary",
-    lang: "zh-CN",
-    romanization: "pinyin",
-    defaultMode: "standard",
-    capabilities: { content: "terms", script: "native", audio: true, strictness: "standard" },
-    cards: [{ id: "hsk1-001", prompt: "我", answer: "wo3" }]
-  });
-  assert.deepEqual(builtInDeclared.capabilities, { content: "terms", script: "native", audio: true, strictness: "standard" });
-
-  // Undeclared deck: nothing is cached, the capability is inferred live.
-  const undeclared = normalizeDeckMeta({ name: "Old import", lang: "zh-CN", romanization: "pinyin", cards: [{ id: "a", prompt: "我", answer: "wo3" }] });
-  assert.equal(undeclared.capabilities, undefined, "no capability is stored when none is declared");
-  assert.equal(deckCapabilities(undeclared).script, DeckScript.NATIVE);
-
-  // Custom decks through the real Store: undeclared infers live and never goes stale.
+test("G3. Capability follows the deck's fields, live (#43)", () => {
   const store = new Store();
-  const plain = store.getDeck(store.createDeck({ name: "Plain", lang: "fr" }, [{ id: "a", prompt: "un", answer: "one" }]));
-  assert.equal(plain.capabilities, undefined, "an undeclared custom deck caches no capability");
-  assert.equal(deckCapabilities(plain).script, DeckScript.ROMANISED);
-  plain.romanization = "pinyin"; // the deck editor edits fields in place
-  assert.equal(deckCapabilities(plain).script, DeckScript.NATIVE, "an edited deck is re-inferred, not cached");
+  const han = store.getDeck(store.createDeck({
+    name: "Han",
+    fields: [
+      { id: "hanzi", role: "writing", system: "han" },
+      { id: "pinyin", role: "phonetic", system: "pinyin" }
+    ],
+    defaultPair: { prompt: ["hanzi"], target: "pinyin" },
+    speechField: "hanzi",
+    cards: [{ id: "c1", group: "G", unit: "U", values: { hanzi: "我", pinyin: "wo3" } }]
+  }));
+  assert.equal(deckCapabilities(han).script, DeckScript.NATIVE);
 
-  const declaredCustom = store.getDeck(store.createDeck(
-    { name: "Declared", lang: "fr", capabilities: { content: DeckContent.SENTENCES } },
-    [{ id: "b", prompt: "The {{c1::fox}} runs", answer: "fox" }]
-  ));
-  assert.equal(declaredCustom.capabilities.content, DeckContent.SENTENCES);
+  const fr = store.getDeck(store.createDeck({
+    name: "Fr",
+    fields: [
+      { id: "fr", role: "writing", system: "latin-diacritic" },
+      { id: "en", role: "meaning", system: "plain" }
+    ],
+    defaultPair: { prompt: ["fr"], target: "en" },
+    speechField: "fr",
+    cards: [{ id: "c1", group: "G", unit: "U", values: { fr: "un", en: "one" } }]
+  }));
+  assert.equal(deckCapabilities(fr).script, DeckScript.ROMANISED);
 });

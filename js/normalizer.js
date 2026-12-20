@@ -40,21 +40,28 @@ const MARK_SETS = {
 /**
  * The system registry. `tolerant` names the standard-mode key: "fold" drops the
  * listed marks and punctuation; "tonal" parses pinyin tones; null means no
- * tolerant key (exact only, e.g. audio).
+ * tolerant key (exact only, e.g. audio). `input` is "native" when the learner
+ * types the deck's own script with a composition buffer or non-Latin layout
+ * (Native Typing), and "direct" otherwise (the default).
  */
 export const SYSTEMS = Object.freeze({
   plain: { tolerant: "fold", marks: [] },
   "latin-diacritic": { tolerant: "fold", marks: ["latin"] },
-  "arabic-vocalised": { tolerant: "fold", marks: ["arabic"] },
-  "hebrew-vocalised": { tolerant: "fold", marks: ["hebrew"] },
+  "arabic-vocalised": { tolerant: "fold", marks: ["arabic"], input: "native" },
+  "hebrew-vocalised": { tolerant: "fold", marks: ["hebrew"], input: "native" },
   pinyin: { tolerant: "tonal" },
-  han: { tolerant: "fold", marks: [] },
-  kana: { tolerant: "fold", marks: [] },
-  zhuyin: { tolerant: "fold", marks: [] },
+  han: { tolerant: "fold", marks: [], input: "native" },
+  kana: { tolerant: "fold", marks: [], input: "native" },
+  zhuyin: { tolerant: "fold", marks: [], input: "native" },
   ipa: { tolerant: "fold", marks: [] },
   sentence: { tolerant: null },
   audio: { tolerant: null }
 });
+
+/** True when a system is typed with a composition buffer or a non-Latin layout. */
+export function isNativeInput(system) {
+  return SYSTEMS[system]?.input === "native";
+}
 
 /**
  * The grading system for a deck (or a system name passed straight through).

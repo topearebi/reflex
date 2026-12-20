@@ -473,3 +473,24 @@ test("F2. Scored routes still bank the correct answer (control for #25)", () => 
   assert.equal(store.session.streak, 1);
   controller.cancelTimers();
 });
+
+test("F3. Audio Flashcards records no scored miss either (regression #25)", () => {
+  const cards = createMockCards(3);
+  const mockAudio = new MockAudio();
+  const store = new Store();
+
+  const controller = new RouteController({
+    defaultRoute: Routes.SENSORY_FLASH,
+    store,
+    audio: mockAudio,
+    queue: cards
+  });
+
+  controller.mountCard(cards[0]);
+  controller.giveUp("stumble");
+
+  assert.equal(store.session.attempts, 0, "An audio miss must not be scored");
+  assert.equal(store.session.streak, 0, "A miss must not reset a scored streak in the audio route");
+  assert.equal(Object.keys(store.state.progress).length, 0, "A miss must not write mastery progress");
+  controller.cancelTimers();
+});

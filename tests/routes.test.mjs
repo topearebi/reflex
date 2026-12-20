@@ -535,6 +535,7 @@ test("G2. A declared capability wins over inference, and cloze cards infer sente
   assert.equal(deckCapabilities({ cards: [{ prompt: "The {{c1::quick}} fox" }] }).content, DeckContent.SENTENCES);
   assert.equal(deckCapabilities({ cards: [{ id: "x", isCloze: true }] }).content, DeckContent.SENTENCES);
   assert.equal(deckCapabilities({ cards: [{ prompt: "word", answer: "mot" }] }).content, DeckContent.TERMS);
+  assert.equal(deckCapabilities({ cards: [{ id: "x" }] }).content, DeckContent.TERMS, "a card with no prompt must not throw");
 
   // Defaults when nothing is known.
   const bare = deckCapabilities({});
@@ -542,25 +543,34 @@ test("G2. A declared capability wins over inference, and cloze cards infer sente
   assert.equal(bare.strictness, "standard");
 });
 
-test("G3. normalizeDeckMeta carries the capability for built-in-shaped and custom decks (#23)", () => {
-  // Same input shape as the built-in loader (#loadBuiltIns).
-  const builtInShaped = normalizeDeckMeta({
+test("G3. normalizeDeckMeta carries a declared capability; undeclared decks infer live (#23)", () => {
+  // Built-in-shaped deck that declares a capability: carried through unchanged.
+  const builtInDeclared = normalizeDeckMeta({
     name: "Mandarin · HSK 1 vocabulary",
     lang: "zh-CN",
     romanization: "pinyin",
     defaultMode: "standard",
+    capabilities: { content: "terms", script: "native", audio: true, strictness: "standard" },
     cards: [{ id: "hsk1-001", prompt: "我", answer: "wo3" }]
   });
-  assert.deepEqual(builtInShaped.capabilities, { content: "terms", script: "native", audio: true, strictness: "standard" });
+  assert.deepEqual(builtInDeclared.capabilities, { content: "terms", script: "native", audio: true, strictness: "standard" });
 
-  // Custom decks, with and without a declaration, through the real Store.
+  // Undeclared deck: nothing is cached, the capability is inferred live.
+  const undeclared = normalizeDeckMeta({ name: "Old import", lang: "zh-CN", romanization: "pinyin", cards: [{ id: "a", prompt: "我", answer: "wo3" }] });
+  assert.equal(undeclared.capabilities, undefined, "no capability is stored when none is declared");
+  assert.equal(deckCapabilities(undeclared).script, DeckScript.NATIVE);
+
+  // Custom decks through the real Store: undeclared infers live and never goes stale.
   const store = new Store();
   const plain = store.getDeck(store.createDeck({ name: "Plain", lang: "fr" }, [{ id: "a", prompt: "un", answer: "one" }]));
-  assert.equal(plain.capabilities.script, DeckScript.ROMANISED, "an undeclared custom deck infers romanised");
+  assert.equal(plain.capabilities, undefined, "an undeclared custom deck caches no capability");
+  assert.equal(deckCapabilities(plain).script, DeckScript.ROMANISED);
+  plain.romanization = "pinyin"; // the deck editor edits fields in place
+  assert.equal(deckCapabilities(plain).script, DeckScript.NATIVE, "an edited deck is re-inferred, not cached");
 
-  const declared = store.getDeck(store.createDeck(
+  const declaredCustom = store.getDeck(store.createDeck(
     { name: "Declared", lang: "fr", capabilities: { content: DeckContent.SENTENCES } },
     [{ id: "b", prompt: "The {{c1::fox}} runs", answer: "fox" }]
   ));
-  assert.equal(declared.capabilities.content, DeckContent.SENTENCES);
+  assert.equal(declaredCustom.capabilities.content, DeckContent.SENTENCES);
 });

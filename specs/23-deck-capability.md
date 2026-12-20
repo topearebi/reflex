@@ -49,12 +49,14 @@ Foundation for the mode gating and the deck-detail surface. Source: the deck-fir
    }
    ```
    `content` is about the prompt shape (terms = a word/character; sentences = a whole sentence or cloze), not about the mode. `audio` is always `true` today (speech is universal) but is stated so a deck can turn it off later.
-2. **Carry it through meta.** `normalizeDeckMeta` (`js/state.js:225`) validates and passes the field on, so both built-in and custom decks expose `deck.capabilities`. To let inference see cards, custom decks keep the cards out of meta but `createDeck` and `importLegacyDecks` pass `cards` into the inference (see step 4).
+2. **Carry a declared capability through.** `normalizeDeckMeta` (`js/state.js:225`) passes a declared `capabilities` object through unchanged (for built-in and custom decks alike) and stores nothing when none is declared. Nothing is cached, so the descriptor is always current.
 3. **Infer when missing.** Add `deckCapabilities(deck)` (in `js/routes.js`, beside the existing inference) that returns the descriptor using `deck.capabilities` when present and otherwise infers, reproducing today exactly:
    - `script`: `"native"` when `isNativeTypingCompatible(deck)`, else `"romanised"`.
    - `content`: `"sentences"` when the deck already has cloze cards (`hasLegacyCloze(card.prompt) || card.isCloze`) or a sentences flag, else `"terms"`.
    - `audio`: `true`.
    - `strictness`: `deck.defaultMode || "standard"`.
+
+   `deckCapabilities` is called at read time (`routesForDeck`, and later the choosers), so editing a deck's script or cards never leaves a stale descriptor.
 4. **Expose to the choosers, unchanged.** `routesForDeck` reads `deckCapabilities(deck).script` in place of the direct `isNativeTypingCompatible(deck)` call, producing the same list as today. `modesForDeck` may read `.strictness` as its default but must keep today's list. Cloze routes stay offered for every deck (their content-kind gating is #24, not this ticket).
 5. **Declare on built-ins.** Add the `capabilities` block to the six manifest decks: zh-hsk1, zh-radicals (`content: "terms"`, `script: "native"`, `strictness: "standard"`); fr-top500, fr-verbs, yo-core (`content: "terms"`, `script: "romanised"`, `strictness: "standard"`); bilingual-cloze (`content: "sentences"`, `script: "romanised"`, `strictness: "standard"`).
 6. **No behaviour change.** Nothing in the UI reads `content` or `audio` yet; the capability is plumbing for #24/#26/#28.

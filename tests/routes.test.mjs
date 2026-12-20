@@ -541,6 +541,12 @@ test("G2. A declared capability wins over inference, and cloze cards infer sente
   const bare = deckCapabilities({});
   assert.equal(bare.audio, true);
   assert.equal(bare.strictness, "standard");
+
+  // A partial declaration falls back to inference for the missing fields.
+  const partial = deckCapabilities({ lang: "zh", capabilities: { content: DeckContent.TERMS } });
+  assert.equal(partial.script, DeckScript.NATIVE, "a missing script key is inferred");
+  assert.equal(partial.strictness, "standard", "a missing strictness key defaults");
+  assert.equal(partial.audio, true);
 });
 
 test("G3. normalizeDeckMeta carries a declared capability; undeclared decks infer live (#23)", () => {

@@ -107,8 +107,9 @@ Reflex is a client-side, zero-latency progressive web application (PWA) engineer
 ### 2.5 Three-Tier Lookahead Audio Pipeline (`audio.js`)
 * **Decision:** Implemented a resilient cascade architecture:
   - **Tier 1 (Web Audio API):** Pre-fetches and decodes audio into memory for mounted card $N$ and lookahead cards $N+1, N+2, N+3$.
-  - **Tier 2 (SpeechSynthesis API):** Falls back to native speech synthesis if audio URL is absent or fails, mapped by BCP-47 language tag.
+  - **Tier 2 (SpeechSynthesis API):** Falls back to native speech synthesis if audio URL is absent or fails, mapped by BCP-47 language tag. The utterance is always the side being drilled, in the deck's own language: `card.speech` (the original prompt, set by the role engine) or `card.prompt`, with `card.lang` → the controller's speech language (the deck's `lang`) → `card.answerLang`. It never reads the romanisation or the translation, so a `我 → wo3` card says *我*, not *wo3*.
   - **Tier 3 (Graceful Silence):** If speech synthesis errors or language tag is unsupported (`xx-ZZ`), cleanly resolves `{ status: "silence", mode: "fallback" }` without throwing unhandled promise rejections or freezing pacing timers.
+* **When speech plays:** one stored preference (`prefs.audioEnabled`, Settings → Options) drives the controller's autoplay setting (`mount` when on, `mute` when off; persisted across reloads). Typing drills speak only on reveal — never on card mount, where the answer is still unknown — and the Home Hub stops any speech in flight. Audio Flashcards speaks at its own reveal (see 2.10).
 * **Stumble-Recycled Buffer Retention Lifecycle:**
   - When a card is missed or stumbled, it is marked via `audio.retainStumbled(card)`.
   - Normal lookahead queue preloading strictly evicts cards that drop out of the $[N+1, N+2, N+3]$ window to avoid memory leaks.
@@ -158,21 +159,28 @@ Reflex is a client-side, zero-latency progressive web application (PWA) engineer
 * **Cold-Launch Flow:** The app opens directly to the Home Hub (`#homeHub`) with `#stage` hidden. Tapping the Quick Resume Hero card executes a seamless 1-tap transition into active drilling in $<2$ interactions.
 
 ### 2.10 Sensory Mode Polish (Route 4 Audio Flashcards)
+* **One session driver, two roles:** the app's `RecallEngine` deals every card; `RouteController` owns the stage. Each engine `card` event hands the card to `routeController.mountCard(card)` (phase, pacing timer, tap surface), and the route's `advance` event asks the engine for the next card. Without that hand-off the tap surface and pacing timer are inert: the route has no card of its own.
+* **Hands-free loop (the mode's purpose: hand a child the phone):**
+  1. The card lands silently and the pacing bar runs 2.0s (`PACING_COUNTDOWN_MS`).
+  2. The answer is revealed and the word is spoken once.
+  3. When the utterance settles, the next card follows after a 700ms beat (`REVEAL_HOLD_MS`). If sound is muted or unavailable the answer holds for 2.0s (`REVEAL_SILENT_HOLD_MS`) so it can still be read. A 4.0s ceiling (`REVEAL_MAX_MS`) guarantees the stage never strands if speech never settles.
+* **Tap overrides, never blocks:** a tap while answering reveals immediately; a tap while the answer is showing advances immediately and cancels the pending hop. Taps are debounced 200ms. The tap surface covers the whole stage (`inset: 0`), so "Tap anywhere" is true.
+* **Supervision guardrails:** the topbar is `display:none` and `inert`; the only way out is holding the lock glyph 2s; the desktop `Tab` (role flip) and `H` (hint) shortcuts are inert in this route. Leaving the route clears its card, so re-entry speaks one card, not two.
 * **Animation Restart on Card Transition:** Fixed CSS animation freezing on `.pacing-countdown-bar__fill` by forcing DOM reflow (`fill.style.animation = "none"; void fill.offsetWidth; fill.style.animation = "";`) upon every `card-mounted` event.
-* **Tactile Affordance Hint Pill:** Added a visually centered tactile affordance badge (`.sensory-tap-surface__hint`) to `.sensory-tap-surface` with an upward cue arrow (`.sensory-tap-surface__cue`) and a subtle 3s pulsing animation (`@keyframes sensoryHintPulse`), instructing learners: *"Tap anywhere to reveal / advance"*.
+* **Tactile Affordance Hint Pill:** Added a visually centered tactile affordance badge (`.sensory-tap-surface__hint`) to `.sensory-tap-surface` with an upward cue arrow (`.sensory-tap-surface__cue`) and a subtle 3s pulsing animation (`@keyframes sensoryHintPulse`), instructing learners: *"Tap anywhere to reveal / advance"*, switching to *"Tap anywhere to advance"* once revealed.
 
 ### 2.11 PWA Cache Invalidation & Instant Client Claim Lifecycle (`sw.js` & `index.html`)
-* **Cache Versioning (`reflex-v3`):** Cache namespace is `CACHE_NAME = "reflex-v3"` to cleanly decouple from stale browser caches.
+* **Cache Versioning (`reflex-vN`):** Cache namespace is `CACHE_NAME = "reflex-vN"` to cleanly decouple from stale browser caches. The release number `N` is one value shared by the cache name, the three `?v=N` entry points in `index.html` and the registration in `js/app.js`; `tests/integration.test.mjs` fails if they disagree, so a release bumps all of them together.
 * **Immediate Installation & Skip Waiting:** `self.skipWaiting()` is invoked at the onset of the `install` event handler in `sw.js`. This allows the newly fetched service worker to bypass the waiting lifecycle state immediately without requiring the learner to close active tabs.
 * **Instant Client Claiming:** In the `activate` event handler, `await self.clients.claim()` forces active pages under the control of the new worker immediately upon activation.
 * **Stale Cache Eviction:** The `activate` event queries all cache names via `caches.keys()` and asynchronously removes any cache whose key does not strictly match `CACHE_NAME` (`Promise.all(keys.map(k => k !== CACHE_NAME ? caches.delete(k) : null))`).
 * **Pre-Cache Asset List Expansion:** The `CORE` pre-cache bundle was audited and updated to include modern modular scripts and assets: `js/routes.js`, `js/audio.js`, `js/cloze.js`, and `css/app.css`.
-* **Query Parameter Cache-Busting (`?v=3`):** To invalidate external browser HTTP caches and intermediate proxies, cache-busting search parameters were added to the primary entry points in `index.html`:
-  - Stylesheet: `<link rel="stylesheet" href="css/app.css?v=3" />`
-  - Main application module: `<script type="module" src="js/app.js?v=3"></script>`
-  - Service Worker registration: `navigator.serviceWorker.register("./sw.js?v=3")`
-* **Query-Agnostic Cache Matching:** The service worker's `fetch` handler matches cached items via `cache.match(request, { ignoreSearch: true })`, ensuring that requests carrying cache-busting parameters (`css/app.css?v=3`) reliably resolve against pre-cached assets (`./css/app.css`) offline.
-* **Client-Side Lifecycle Handling (`js/app.js`):** In `bindServiceWorker()`, the application registers `./sw.js?v=3` and registers an event listener for `navigator.serviceWorker.addEventListener("controllerchange", ...)`. When an updated service worker claims the client via `clients.claim()`, the app:
+* **Query Parameter Cache-Busting (`?v=N`):** To invalidate external browser HTTP caches and intermediate proxies, cache-busting search parameters were added to the primary entry points in `index.html`:
+  - Stylesheet: `<link rel="stylesheet" href="css/app.css?v=N" />`
+  - Main application module: `<script type="module" src="js/app.js?v=N"></script>`
+  - Service Worker registration: `navigator.serviceWorker.register("./sw.js?v=N")`
+* **Query-Agnostic Cache Matching:** The service worker's `fetch` handler matches cached items via `cache.match(request, { ignoreSearch: true })`, ensuring that requests carrying cache-busting parameters (`css/app.css?v=N`) reliably resolve against pre-cached assets (`./css/app.css`) offline.
+* **Client-Side Lifecycle Handling (`js/app.js`):** In `bindServiceWorker()`, the application registers `./sw.js?v=N` and registers an event listener for `navigator.serviceWorker.addEventListener("controllerchange", ...)`. When an updated service worker claims the client via `clients.claim()`, the app:
   1. Prevents duplicate refresh storms via a `refreshing` boolean guard.
   2. Notifies the learner via a non-disruptive toast notification: *"Reflex updated to latest version."*
   3. Silently updates active data references by re-running `this.store.init()`, `this.renderDeck()`, and `this.renderHomeHub()`, avoiding jarring page reloads or active drill interruptions.
@@ -248,10 +256,12 @@ Reflex is a client-side, zero-latency progressive web application (PWA) engineer
 * **Sub-Two-Tap Path to Value:** Cold launch opens the Home Hub (`#homeHub`) featuring a high-contrast **Quick Resume Hero Card** (`#quickResumeHero`).
   - Tapping the hero immediately resumes the most recently drilled deck and mode in $\le 1$ to 2 taps.
   - Secondary grid provides 1-tap entry into all installed decks.
-  - "Custom Setup" button surfaces the configuration sheet for advanced filtering.
+  - "Units & Modes" button (`#btnOpenPractice`) surfaces the configuration sheet for advanced filtering.
+* **Home is a document, the drill is a frame:** the Home Hub grows and scrolls as a normal page (no nested scroll container, so wheel, PageDown and the browser scrollbar work anywhere); only the drill stage locks to `100dvh`. Above 1024px the hub widens to two columns — resume and quick actions left, the deck library right.
+* **Nothing mounts until Resume:** cold launch renders no card, so no card is spent unseen and nothing is spoken over the deck menu; the first card is dealt when the learner starts.
 
 ### 3.2 Responsive Sizing & Thumb-Zone Ergonomics
-* **Viewport Containment:** Root containers use `100dvh` (dynamic viewport height) and `viewport-fit=cover` to eliminate scroll chaining on mobile browsers.
+* **Viewport Containment:** The drill stage locks to `100dvh` (dynamic viewport height) with `viewport-fit=cover`; the Home Hub is an ordinary scrolling document (see 3.1), so only the stage never scrolls.
 * **Safe-Area Insets:** Anchored interactive controls enforce `padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px))` to prevent collision with iOS home bars.
 * **Keyboard Clearance:** Media query `@media (max-height: 560px)` accommodates simulated 300px software keyboards on 640px displays by collapsing padding, preserving unobstructed line-of-sight to the prompt and input.
 * **WCAG 2.2 Target Sizing:** All touch targets outside full-screen tap mode enforce $\ge 48 \times 48\text{px}$ bounding boxes (`.icon-button`, `.deck-button`, `.reveal-button`, `.hero-card__cta`, `.safety-lock-glyph`).
@@ -263,7 +273,7 @@ Reflex is a client-side, zero-latency progressive web application (PWA) engineer
 | **Answer Row (`.answer-row`)** | Clean input, reveal active | Typing, auto-advances on match | Input clears, `.is-correcting` styling | Hidden in Cloze & Sensory modes |
 | **Inline Cloze (`.cloze-input`)** | Focused inline blank | Typing, auto-advances on match | Clears input, `.is-correcting` styling | Blurred on sheet open |
 | **Safety Lock (`#safetyLockGlyph`)** | Static lock glyph (Route 4) | Radial SVG fills over 2000ms | Releases early: resets to 0% | Hidden in Routes 1, 2, 3, 5 |
-| **Sensory Tap Surface (`#sensoryTapSurface`)** | Centered tactile hint pill | Tap reveals answer; next tap advances | N/A | Hidden in Routes 1, 2, 3, 5 |
+| **Sensory Tap Surface (`#sensoryTapSurface`)** | Centered tactile hint pill | Covers the whole stage; the loop reveals and advances itself, a tap just does it sooner | N/A | Hidden in Routes 1, 2, 3, 5 |
 | **Home Hub (`#homeHub`)** | Visible on cold launch/home | Hidden when drill starts | N/A | Inert during active drill |
 | **Milestone Modal (`#milestoneModal`)** | Hidden dialog | Pops every 15 consecutive clears | N/A | Modal focus trap; Enter/Space clears |
 

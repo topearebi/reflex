@@ -1,0 +1,26 @@
+# Files and folders that are not part of the served app.
+# Workers static assets uploads the repo root; everything here stays off the web.
+.git
+.gitignore
+.wrangler
+node_modules
+.env*
+.impeccable
+.aistudio
+metadata.json
+tests
+specs
+docs
+server.js
+package.json
+package-lock.json
+wrangler.jsonc
+AGENTS.md
+CLAUDE.md
+README.md
+PRODUCT.md
+DESIGN_NOTES.md
+CHANGELOG.md
+theme.config.json
+themes.lock.json
+CNAME

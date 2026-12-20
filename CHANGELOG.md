@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v16 — 2026-12-20
+- Cloudflare Workers static host: `reflex.topearebi.workers.dev` serves the app as a build-free static Worker (`wrangler.jsonc`, `.assetsignore`) with a strict CSP and HSTS via `_headers`. The inline service-worker script and the inline styles are gone (a strict CSP needs neither); a `404.html` serves misses. Deploys via Workers Builds on `main`. GitHub Pages stays at `reflex.topearebi.com` during the soak. (#44)
+
 ## v15 — 2026-12-20
 - Card model v2 slice 4: the modes a deck offers come from its fields and their systems. Each system carries an input capability (`direct` vs `native`), `deckCapabilities` derives content/script from `fields`, and `isNativeTypingCompatible` and its language regexes are gone. The six built-ins offer the same modes as before. (#43)
 

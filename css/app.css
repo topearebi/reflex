@@ -1908,6 +1908,26 @@ body[data-route="sensory-flash"] .topbar,
   flex: 1;
 }
 
+/* ---------- Host cleanup: classes replacing inline styles (#44) ---------- */
+.action-row--spaced { margin-top: 8px; }
+.action-row--spaced-lg { margin-top: 10px; }
+.field--spaced { margin-top: 14px; }
+.field--grow-2 { flex: 2; }
+.field--grow-1-2 { flex: 1.2; }
+
+.not-found {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px;
+}
+.not-found__title { font-size: 1.6rem; margin: 0; }
+.not-found__text { color: var(--muted); margin: 0; }
+
 /* ---------- Reduced motion ---------- */
 /* Placed last so it overrides the base rules. Reduce, don't erase: keep colour,
    opacity, and functional feedback (correct-answer flash, pacing countdown,

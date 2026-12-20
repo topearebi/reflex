@@ -6,7 +6,7 @@ Read order: this file, then the card, then the linked spec.
 
 - **Test command:** `npm test` (`node --test tests/*.test.mjs`). Lint: `npm run lint`.
 - **Preview:** `npm install` once, then `npm run dev` (`node server.js`). Without it, `python3 -m http.server` in the repo root serves the static files.
-- **Staging:** none. `main` deploys the live site at `reflex.topearebi.com` (GitHub Pages). A visible change to the app waits for Tope before the merge.
+- **Staging:** none. The app is served two ways: a Cloudflare Worker with static assets at `reflex.topearebi.workers.dev` (deployed by Workers Builds on push to `main`, `npx wrangler deploy`; config `wrangler.jsonc`, headers `_headers`), and GitHub Pages at `reflex.topearebi.com` (the rollback during the soak). A visible change to the app waits for Tope before the merge.
 - **Release version:** the app, the service worker and the tests share one number (`css/app.css?v=N`, `js/app.js?v=N`, `sw.js?v=N`, `sw.js` `CACHE_NAME = "reflex-vN"`, and the tests that pin them). Bump them together with any asset change, or installed clients keep the cached files.
 - **Production:** promoted by Tope only.
 - **Areas:** `area/ui`, `area/drill`, `area/audio`, `area/data`, `area/build`, `area/docs`.

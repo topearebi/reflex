@@ -276,6 +276,15 @@ export function projectRawCard(card, deck) {
   };
 }
 
+/** Required field ids a card has no value for (format 2). */
+export function missingRequired(fields, card) {
+  if (!Array.isArray(fields) || !card) return [];
+  const values = card.values || {};
+  return fields
+    .filter((f) => f.required && (values[f.id] == null || String(values[f.id]).trim() === ""))
+    .map((f) => f.id);
+}
+
 export function normalizeDeckMeta(raw = {}) {
   const meta = {
     name: String(raw.name || "Untitled deck").trim(),
@@ -388,6 +397,8 @@ export class Store extends EventTarget {
             const meta = normalizeDeckMeta({ ...data, ...entry });
             const cards = (data.cards || [])
               .map((c, i) => {
+                const missing = missingRequired(meta.fields, c);
+                if (missing.length) console.warn(`Deck ${entry.id} card ${c.id} is missing required field(s): ${missing.join(", ")}`);
                 const norm = normalizeCard(projectRawCard(c, meta), `${entry.id}-${i}`);
                 if (norm && c && c.values) norm.values = { ...c.values };
                 return norm;

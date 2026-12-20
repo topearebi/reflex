@@ -99,3 +99,25 @@ test("#41 an active pair that empties the pool reports the empty state", () => {
   assert.equal(engine.card, null);
   assert.equal(engine.phase, "empty");
 });
+
+test("#41 flipping roles on a cloze card re-renders without losing the pair", () => {
+  const cloze = {
+    format: 2,
+    name: "Cloze",
+    fields: [
+      { id: "sentence", label: "Sentence", role: "writing", system: "sentence", lang: "zh-Hans", required: true },
+      { id: "blank", label: "Blank", role: "writing", system: "pinyin", lang: "zh-Latn-pinyin", required: true }
+    ],
+    defaultPair: { prompt: ["sentence"], target: "blank" },
+    speechField: "sentence",
+    cards: [{ id: "z1", group: "G", unit: "U", values: { sentence: "我 是 {{c1::老师}} 。", blank: "lao3shi1" } }]
+  };
+  const engine = new RecallEngine(storeWithDeck(cloze));
+  engine.next();
+  assert.ok(engine.card.isCloze, "a sentence field marks the card as cloze");
+  engine.flipRoles();
+  assert.equal(engine.activePromptRole, "blank");
+  assert.equal(engine.activeTargetRole, "sentence");
+  assert.ok(engine.card.answers.length > 0, "the flipped pair still has a target");
+  assert.equal(engine.phase, "answering");
+});

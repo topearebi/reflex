@@ -252,7 +252,7 @@ export function projectRawCard(card, deck) {
   const prompt = promptIds.map(val).filter(Boolean).join(" ");
   const target = byId(pair.target);
   const answer = val(pair.target);
-  const accepts = target?.accepts || [];
+  const accepts = (Array.isArray(card.accepts) ? card.accepts : target?.accepts) || [];
   const writing = fields.find((f) => f.role === Roles.WRITING && f.id !== pair.target);
   const phonetic = fields.find((f) => f.role === Roles.PHONETIC);
   const meaning = fields.find((f) => f.role === Roles.MEANING);

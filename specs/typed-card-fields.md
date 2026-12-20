@@ -59,7 +59,7 @@ Field metadata lives once at the deck level; cards hold a lean value map. (Named
   "name": "Mandarin · HSK 1",
   "speechField": "simplified",
   "fields": [
-    { "id": "simplified", "label": "Simplified", "role": "writing",  "system": "han",    "lang": "zh-Hans", "accepts": [], "required": true },
+    { "id": "simplified", "label": "Simplified", "role": "writing",  "system": "han",    "lang": "zh-Hans", "required": true },
     { "id": "traditional","label": "Traditional","role": "writing",  "system": "han",    "lang": "zh-Hant", "required": false },
     { "id": "pinyin",     "label": "Pinyin",     "role": "phonetic", "system": "pinyin", "lang": "zh-Latn-pinyin", "required": true },
     { "id": "english",    "label": "English",    "role": "meaning",  "system": "plain",  "lang": "en", "required": true },
@@ -67,7 +67,7 @@ Field metadata lives once at the deck level; cards hold a lean value map. (Named
   ],
   "defaultPair": { "prompt": ["simplified"], "target": "english" },
   "cards": [
-    { "id": "hsk1-001", "group": "Words 1–50", "unit": "1–10",
+    { "id": "hsk1-001", "group": "Words 1–50", "unit": "1–10", "accepts": [],
       "values": { "simplified": "我", "pinyin": "wo3", "english": "I", "example": "我是学生" } }
   ]
 }
@@ -75,7 +75,7 @@ Field metadata lives once at the deck level; cards hold a lean value map. (Named
 
 ### Decisions the review forced (all resolved)
 
-- **Multiple accepted answers.** Each field carries **`accepts: []`** — alternate strings accepted only when that field is the graded target. `answer`/`answers`/`aliases` map onto a field's `values` + `accepts`. Synonyms stay a property of the field being typed.
+- **Multiple accepted answers.** `accepts` is **per card** (`card.accepts: []`), not per field: synonyms differ card by card, so a field-level list would be wrong. `accepts` are honoured only when the card's target field is graded. `answer`/`answers`/`aliases` map onto the target field's `values` + the card's `accepts`.
 - **Cloze / sentences.** Cloze lives on the field that carries the sentence, as **`system: "sentence"`**, whose value is annotated text in the Anki-compatible `{{c1::word::hint}}` form (the format the app already parses). The blank's token is graded by the **paired field's system** (e.g. a Hanzi sentence answered in pinyin uses `pinyin`). A deck offers the cloze routes when it has a `sentence` field — this replaces #24's `content: "sentences"` gate.
 - **The spoken field and the language tag.** Each field carries **`lang`** (BCP-47) and inherits direction from its `system`; the deck names **`speechField`** (defaults to the `writing` role). Grading drops language inference; fonts, RTL and screen readers still need the tag.
 - **`required`.** A card missing a `required: true` field is a **load error surfaced in the editor**, never silently dropped. A card missing a field the active pair needs is **skipped for that mode** (never a blank prompt).

@@ -1,6 +1,6 @@
 # #24: Only offer modes a deck can run, and say why the others are missing
 
-Status: draft · Last verified against: b166e7a
+Status: built · Last verified against: b166e7a
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 

@@ -9,7 +9,7 @@ import { parseTSV, readJSONFile, downloadJSON } from "./importer.js";
 import { GitHubSync } from "./github-sync.js";
 import { AudioController, AutoplaySettings } from "./audio.js";
 import { renderCloze } from "./cloze.js";
-import { Routes, RouteController, ROUTE_LABELS, isNativeTypingCompatible, routesForDeck } from "./routes.js";
+import { Routes, RouteController, ROUTE_LABELS, DeckScript, deckCapabilities, availableRoutes } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
 import { mountAppearance } from "../vendor/ui-themes/js/appearance.js";
 
@@ -554,7 +554,7 @@ class App {
         card.addEventListener("click", () => {
           store.setDeck(id);
           const newDeck = store.currentDeck;
-          if (!isNativeTypingCompatible(newDeck) && this.routeController.activeRoute === Routes.STRICT_PRODUCTION) {
+          if (deckCapabilities(newDeck).script !== DeckScript.NATIVE && this.routeController.activeRoute === Routes.STRICT_PRODUCTION) {
             this.routeController.switchRoute(Routes.REFLEX);
           }
           this.startQuickResume();
@@ -580,7 +580,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=10").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=11").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -847,7 +847,7 @@ class App {
     el.deckSelect?.addEventListener("change", () => {
       this.store.setDeck(el.deckSelect.value);
       const deck = this.store.currentDeck;
-      if (!isNativeTypingCompatible(deck) && this.routeController.activeRoute === Routes.STRICT_PRODUCTION) {
+      if (deckCapabilities(deck).script !== DeckScript.NATIVE && this.routeController.activeRoute === Routes.STRICT_PRODUCTION) {
         this.routeController.switchRoute(Routes.REFLEX);
       }
       this.renderPractice();
@@ -961,7 +961,7 @@ class App {
       );
     }
     if (el.routeSelect) {
-      const allowedRoutes = routesForDeck(deck);
+      const allowedRoutes = availableRoutes(deck);
       const isAllowed = allowedRoutes.some((r) => r.value === this.routeController.activeRoute);
       if (!isAllowed) {
         this.routeController.switchRoute(Routes.REFLEX);

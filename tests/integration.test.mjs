@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v9
+  // 1. Verify cache name in sw.js is updated to reflex-v10
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v9["']/,
-    "sw.js must define CACHE_NAME as reflex-v9"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v10["']/,
+    "sw.js must define CACHE_NAME as reflex-v10"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,18 +143,18 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=9["']/,
-    "index.html must reference css/app.css?v=9"
+    /<link[^>]+href=["']css\/app\.css\?v=10["']/,
+    "index.html must reference css/app.css?v=10"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=9["']/,
-    "index.html must reference js/app.js?v=9"
+    /<script[^>]+src=["']js\/app\.js\?v=10["']/,
+    "index.html must reference js/app.js?v=10"
   );
   assert.match(
     htmlContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=9["']\)/,
-    "index.html must register sw.js with ?v=9 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=10["']\)/,
+    "index.html must register sw.js with ?v=10 query parameter"
   );
 
   // 7. Verify js/app.js handles controllerchange lifecycle updates
@@ -165,8 +165,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=9["']\)/,
-    "js/app.js must register sw.js with ?v=9 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=10["']\)/,
+    "js/app.js must register sw.js with ?v=10 query parameter"
   );
   assert.match(
     appContent,
@@ -177,5 +177,14 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
     appContent.includes("this.toast") && appContent.includes("this.store.init"),
     "js/app.js controllerchange handler must notify UI and refresh active data references"
   );
+});
+
+test("Audio Flashcards HUD reports cards seen, not a score or streak (#25)", () => {
+  const appContent = readFileSync(new URL("../js/app.js", import.meta.url), "utf-8");
+  const hud = appContent.match(/sensoryHudText\.textContent\s*=\s*([^;]+);/);
+  assert.ok(hud, "app.js must set the sensory HUD text");
+  assert.ok(/seen/.test(hud[1]), "The audio HUD must report cards seen");
+  assert.ok(!/streak/.test(hud[1]), "The audio HUD must not show a streak");
+  assert.ok(/this\.sessionCardsSeen\s*\+\+/.test(appContent), "app.js must count cards seen on the audio route");
 });
 

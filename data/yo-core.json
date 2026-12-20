@@ -4,6 +4,7 @@
   "answerLang": "en",
   "romanization": "yoruba-orthographic",
   "defaultMode": "standard",
+  "capabilities": { "content": "terms", "script": "romanised", "audio": true, "strictness": "standard" },
   "cards": [
     {"id": "yo-001", "group": "Greetings & Basics", "unit": "1–10", "prompt": "Báwo", "subtitle": "greeting", "answer": "Hello"},
     {"id": "yo-002", "group": "Greetings & Basics", "unit": "1–10", "prompt": "Bẹ́ẹ̀ni", "subtitle": "", "answer": "Yes"},

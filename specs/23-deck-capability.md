@@ -1,6 +1,6 @@
 # #23: Decks declare what they can run; infer when the field is missing
 
-Status: draft · Last verified against: 0c43f67
+Status: built · Last verified against: 0c43f67
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 
@@ -75,3 +75,8 @@ Foundation for the mode gating and the deck-detail surface. Source: the deck-fir
 1. **Field shape:** one nested `capabilities` object (proposed) versus flat fields (`contentKind`, `scriptKind`, …). Nested keeps one key and is easy to extend.
 2. **Content inference for term decks that also hold cloze cards:** today no deck mixes them; the proposed rule is "sentences if any card is cloze". Confirm that is the intended rule before #24 relies on it.
 3. **Test fixtures:** should the `data/test-*.json` fixtures also declare a capability, or stay undeclared to keep exercising the inference path? Proposed: leave them undeclared, so the inference stays covered.
+
+## Follow-ups
+
+- `js/app.js:557` and `js/app.js:850` still call `isNativeTypingCompatible(deck)` directly to fall back from Native Typing. They agree with the declared capability for every current deck, but #24 (mode gating) should route them through `deckCapabilities` so there is one source of truth.
+

@@ -10,6 +10,7 @@
  */
 
 import { Modes, effectiveMode } from "./normalizer.js";
+import { deckCapabilities } from "./routes.js";
 import { STOP_WORDS } from "./cloze.js";
 
 const STORAGE_KEY = "reflex_v3";
@@ -222,14 +223,17 @@ export function normalizeCard(raw, fallbackId) {
 }
 
 
-function normalizeDeckMeta(raw = {}) {
+export function normalizeDeckMeta(raw = {}) {
   return {
     name: String(raw.name || "Untitled deck").trim(),
     lang: raw.lang || "",
     answerLang: raw.answerLang || "",
     romanization: raw.romanization || "",
     dir: raw.dir || "",
-    defaultMode: raw.defaultMode || Modes.STANDARD
+    defaultMode: raw.defaultMode || Modes.STANDARD,
+    // What the deck can run. Declared when present, inferred otherwise so an
+    // undeclared deck behaves exactly as before (#23).
+    capabilities: deckCapabilities(raw)
   };
 }
 
@@ -579,7 +583,7 @@ export class Store extends EventTarget {
     let id = `my-${base || "deck"}`;
     let n = 2;
     while (this.decksExists(id)) id = `my-${base}-${n++}`;
-    this.state.customDecks[id] = { ...normalizeDeckMeta(meta), cards, updated: Date.now() };
+    this.state.customDecks[id] = { ...normalizeDeckMeta({ ...meta, cards }), cards, updated: Date.now() };
     delete this.state.deletedDecks[id];
     this.state.prefs.decks[id] = { mode: null, units: [...new Set(cards.map(unitKey))] };
     this.save();

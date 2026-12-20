@@ -3,6 +3,7 @@
   "lang": "en",
   "answerLang": "en",
   "defaultMode": "standard",
+  "capabilities": { "content": "sentences", "script": "romanised", "audio": true, "strictness": "standard" },
   "cards": [
     {
       "id": "bilingual-001",

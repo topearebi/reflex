@@ -3,6 +3,7 @@
   "lang": "fr",
   "answerLang": "fr",
   "defaultMode": "standard",
+  "capabilities": { "content": "terms", "script": "romanised", "audio": true, "strictness": "standard" },
   "cards": [
     {"id": "fr-001", "group": "Auxiliary: Être", "unit": "Présent", "prompt": "être (je)", "subtitle": "to be · present", "answer": "suis"},
     {"id": "fr-002", "group": "Auxiliary: Être", "unit": "Présent", "prompt": "être (tu)", "subtitle": "to be · present", "answer": "es"},

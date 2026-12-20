@@ -374,6 +374,12 @@ test("E5. An unavailable family carries a reason, not just absence (#24)", () =>
   assert.equal(byValue[Routes.REFLEX].available, true);
   assert.equal(byValue[Routes.REFLEX].reason, undefined);
   assert.equal(byValue[Routes.SENSORY_FLASH].reason, undefined);
+
+  // The audio flag exists for later; when off, Audio Flashcards is unavailable with a reason.
+  const silent = routesForDeck({ lang: "fr", capabilities: { audio: false } });
+  const sensory = silent.find((r) => r.value === Routes.SENSORY_FLASH);
+  assert.equal(sensory.available, false);
+  assert.equal(typeof sensory.reason, "string");
 });
 
 test("E4. Incompatible Route Switching Resilience: fallback to Speed Sprint on a non-native deck", async () => {

@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=5" />
+  <link rel="stylesheet" href="css/app.css?v=6" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -50,27 +50,29 @@
         <p class="home-error__text">Check your connection and try again.</p>
         <button id="btnRetryDecks" class="primary-button" type="button">Retry</button>
       </div>
-      <div class="home-hub__hero">
-        <article id="quickResumeHero" class="hero-card">
-          <h2 id="heroTitle" class="hero-card__title">Loading your decks…</h2>
-          <p id="heroMeta" class="hero-card__meta"></p>
-          <button id="btnQuickResume" class="hero-card__cta primary-button" type="button" hidden>Resume</button>
-          <p id="heroKbdHint" class="hero-card__kbd" aria-hidden="true" hidden><kbd>↵</kbd> to start</p>
-        </article>
-      </div>
-      <div id="homeIntro" class="home-intro" hidden>
-        <p class="home-intro__text">Type the answer — it advances on its own.</p>
-        <button id="btnDismissIntro" class="chip" type="button">Got it</button>
-      </div>
-      <div class="home-hub__quick-actions">
-        <button id="btnKidMode" class="quick-tile" type="button">
-          <span class="quick-tile__label">Audio Flashcards</span>
-          <span class="quick-tile__hint">Kid mode · tap to play</span>
-        </button>
-        <button id="btnNewDeckHome" class="quick-tile" type="button">
-          <span class="quick-tile__label">+ New deck</span>
-          <span class="quick-tile__hint">Build your own</span>
-        </button>
+      <div class="home-hub__primary">
+        <div class="home-hub__hero">
+          <article id="quickResumeHero" class="hero-card">
+            <h2 id="heroTitle" class="hero-card__title">Loading your decks…</h2>
+            <p id="heroMeta" class="hero-card__meta"></p>
+            <button id="btnQuickResume" class="hero-card__cta primary-button" type="button" hidden>Resume</button>
+            <p id="heroKbdHint" class="hero-card__kbd" aria-hidden="true" hidden><kbd>↵</kbd> to start</p>
+          </article>
+        </div>
+        <div id="homeIntro" class="home-intro" hidden>
+          <p class="home-intro__text">Type the answer — it advances on its own.</p>
+          <button id="btnDismissIntro" class="chip" type="button">Got it</button>
+        </div>
+        <div class="home-hub__quick-actions">
+          <button id="btnKidMode" class="quick-tile" type="button">
+            <span class="quick-tile__label">Audio Flashcards</span>
+            <span class="quick-tile__hint">Kid mode · tap to play</span>
+          </button>
+          <button id="btnNewDeckHome" class="quick-tile" type="button">
+            <span class="quick-tile__label">+ New deck</span>
+            <span class="quick-tile__hint">Build your own</span>
+          </button>
+        </div>
       </div>
       <div class="home-hub__secondary">
         <div class="home-hub__browse-header">
@@ -484,10 +486,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
   <script>
     if ("serviceWorker" in navigator) {
-      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=5").catch(() => {}));
+      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=6").catch(() => {}));
     }
   </script>
 </body>

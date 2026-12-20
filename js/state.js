@@ -278,18 +278,21 @@ function legacyValues(fields, raw = {}) {
   return values;
 }
 
-/** A card's `values`: kept as declared, or read from a legacy card's fixed slots. */
+/** A card's `values`: kept as declared (mapped onto the deck's fields), or read from a legacy card's fixed slots. */
 function cardValuesFor(deck, raw = {}) {
+  const fields = deck.fields || [];
+  const known = new Set(fields.map((f) => f.id));
   if (raw && raw.values && typeof raw.values === "object") {
     const values = {};
     for (const [id, v] of Object.entries(raw.values)) {
       if (v == null) continue;
+      if (known.size && !known.has(id)) continue; // only the deck's own fields
       const s = String(v).normalize("NFC").trim();
       if (s) values[id] = s;
     }
     return values;
   }
-  return legacyValues(deck.fields || [], raw);
+  return legacyValues(fields, raw);
 }
 
 /** Extra accepted answers on a card: `accepts` plus legacy `answers[1..]`/`aliases`. */
@@ -397,8 +400,30 @@ export function normalizeDeckMeta(raw = {}) {
   if (raw.capabilities && typeof raw.capabilities === "object") {
     meta.capabilities = { ...raw.capabilities };
   }
-  if (raw.format != null) meta.format = Number(raw.format);
+  // Everything the app writes is format 2 (#40); a stray format 1 is re-authored.
+  meta.format = raw.format != null ? Number(raw.format) : 2;
   return meta;
+}
+
+/**
+ * Normalises raw cards to lean format-2 cards against a field set: each card is
+ * `{ id, group, unit, values, accepts }`. A legacy raw card is mapped by role;
+ * a `values` card keeps only the ids the field set knows.
+ */
+export function normalizeCards(fields, rawCards = [], fallbackId = "") {
+  return (rawCards || []).map((c, i) => {
+    const id = String(c?.id || `${fallbackId}-${i}`).normalize("NFC");
+    const values = cardValuesFor({ fields }, c);
+    const missing = missingRequired(fields, { values });
+    if (missing.length) console.warn(`Card ${id} is missing required field(s): ${missing.join(", ")}`);
+    return {
+      id,
+      group: String(c?.group || "General").normalize("NFC").trim(),
+      unit: String(c?.unit || "General").normalize("NFC").trim(),
+      values,
+      accepts: cardAcceptsFor(c)
+    };
+  }).filter((c) => Object.keys(c.values).length > 0);
 }
 
 /**
@@ -408,20 +433,34 @@ export function normalizeDeckMeta(raw = {}) {
  */
 export function normalizeDeck(raw = {}, fallbackId = "") {
   const meta = normalizeDeckMeta(raw);
-  const cards = (raw.cards || []).map((c, i) => {
-    const id = String(c?.id || `${fallbackId}-${i}`).normalize("NFC");
-    const values = cardValuesFor(meta, c);
-    const missing = missingRequired(meta.fields, { values });
-    if (missing.length) console.warn(`Deck ${raw.id || fallbackId || meta.name} card ${id} is missing required field(s): ${missing.join(", ")}`);
-    return {
-      id,
-      group: String(c?.group || "General").normalize("NFC").trim(),
-      unit: String(c?.unit || "General").normalize("NFC").trim(),
-      values,
-      accepts: cardAcceptsFor(c)
-    };
-  }).filter((c) => Object.keys(c.values).length > 0);
-  return { ...meta, cards };
+  return { ...meta, cards: normalizeCards(meta.fields, raw.cards, fallbackId || raw.id || "") };
+}
+
+/** A clean `format: 2` deck for export: no runtime keys (id, builtIn, romanization…). */
+export function deckForExport(deck) {
+  if (!deck) return null;
+  return {
+    format: 2,
+    name: deck.name || "Untitled deck",
+    lang: deck.lang || "",
+    fields: (deck.fields || []).map((f) => ({
+      id: f.id,
+      label: f.label || f.id,
+      role: f.role,
+      system: f.system,
+      lang: f.lang || "",
+      required: Boolean(f.required)
+    })),
+    defaultPair: { prompt: [...(deck.defaultPair?.prompt || [])], target: deck.defaultPair?.target },
+    speechField: deck.speechField,
+    cards: (deck.cards || []).map((c) => ({
+      id: c.id,
+      group: c.group || "General",
+      unit: c.unit || "General",
+      values: { ...(c.values || {}) },
+      accepts: [...(c.accepts || [])]
+    }))
+  };
 }
 
 export class Store extends EventTarget {
@@ -558,16 +597,13 @@ export class Store extends EventTarget {
               this.state.progress[`${deckId}::${c.id}`] = { w: c.weight, n: 1, c: 0, t: now };
             }
           } else {
-            const card = normalizeCard(c, `card-${now}-${extras.length}`);
-            if (card) extras.push(card);
+            extras.push(c);
           }
         }
         if (extras.length) this.addCards(deckId, extras, { silent: true });
       } else {
-        const cards = deck.cards.map((c, i) => normalizeCard(c, `card-${now}-${i}`)).filter(Boolean);
         this.state.customDecks[deckId] = {
-          ...normalizeDeckMeta({ ...deck, defaultMode: Modes.STANDARD }),
-          cards,
+          ...normalizeDeck({ ...deck, defaultMode: Modes.STANDARD }, deckId),
           updated: now
         };
       }
@@ -748,19 +784,21 @@ export class Store extends EventTarget {
   /* ---------- editing content ---------- */
 
   addCards(deckId, cards, { silent = false } = {}) {
+    const raw = this.builtIn[deckId] || this.state.customDecks[deckId];
+    if (!raw) return;
+    const fields = normalizeDeck(raw, deckId).fields;
+    const normalized = normalizeCards(fields, cards, `card-${Date.now()}`);
     if (this.builtIn[deckId]) {
-      (this.state.extraCards[deckId] ||= []).push(...cards);
-    } else if (this.state.customDecks[deckId]) {
-      const d = this.state.customDecks[deckId];
-      d.cards.push(...cards);
-      d.updated = Date.now();
+      (this.state.extraCards[deckId] ||= []).push(...normalized);
     } else {
-      return;
+      const d = this.state.customDecks[deckId];
+      d.cards = [...(d.cards || []), ...normalized];
+      d.updated = Date.now();
     }
     // Make new units visible straight away
     const prefs = this.state.prefs.decks[deckId];
     if (prefs && Array.isArray(prefs.units)) {
-      prefs.units = [...new Set([...prefs.units, ...cards.map(unitKey)])];
+      prefs.units = [...new Set([...prefs.units, ...normalized.map(unitKey)])];
     }
     if (!silent) {
       this.save();
@@ -768,17 +806,35 @@ export class Store extends EventTarget {
     }
   }
 
-  createDeck(meta, cards) {
+  /**
+   * Creates a custom deck in `format: 2`. Accepts a full deck (`{ name, fields,
+   * defaultPair, speechField, cards }`) or `(meta, cards)`; a legacy card list is
+   * normalised onto the deck's fields.
+   */
+  createDeck(meta = {}, cards) {
+    const rawCards = Array.isArray(cards) ? cards : (Array.isArray(meta.cards) ? meta.cards : []);
     const base = String(meta.name || "deck").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
     let id = `my-${base || "deck"}`;
     let n = 2;
     while (this.decksExists(id)) id = `my-${base}-${n++}`;
-    this.state.customDecks[id] = { ...normalizeDeckMeta(meta), cards, updated: Date.now() };
+    const deck = normalizeDeck({ ...meta, cards: rawCards }, id);
+    this.state.customDecks[id] = { ...deck, updated: Date.now() };
     delete this.state.deletedDecks[id];
-    this.state.prefs.decks[id] = { mode: null, units: [...new Set(cards.map(unitKey))] };
+    this.state.prefs.decks[id] = { mode: null, units: [...new Set(deck.cards.map(unitKey))] };
     this.save();
     this.setDeck(id);
     return id;
+  }
+
+  /** Overwrites a custom deck's meta and cards from the editor (format 2). */
+  replaceDeck(id, meta = {}, cards) {
+    if (!this.state.customDecks[id]) return false;
+    const rawCards = Array.isArray(cards) ? cards : (Array.isArray(meta.cards) ? meta.cards : this.state.customDecks[id].cards);
+    const deck = normalizeDeck({ ...meta, cards: rawCards }, id);
+    this.state.customDecks[id] = { ...deck, updated: Date.now() };
+    this.save();
+    this.dispatchEvent(new CustomEvent("deck-updated"));
+    return true;
   }
 
   deleteDeck(id) {
@@ -805,7 +861,18 @@ export class Store extends EventTarget {
   /* ---------- backup / sync payload ---------- */
 
   exportData() {
-    const { customDecks, extraCards, deletedDecks, progress, prefs } = this.state;
+    const { deletedDecks, progress, prefs } = this.state;
+    // Custom decks and extra cards are exported in format 2, whatever shape they
+    // are stored in (#42).
+    const customDecks = {};
+    for (const [id, d] of Object.entries(this.state.customDecks)) {
+      customDecks[id] = { ...normalizeDeck(d, id), updated: d.updated || Date.now() };
+    }
+    const extraCards = {};
+    for (const [deckId, cards] of Object.entries(this.state.extraCards)) {
+      const fields = (this.builtIn[deckId] || this.state.customDecks[deckId])?.fields || [];
+      extraCards[deckId] = normalizeCards(fields, cards, `card-${Date.now()}`);
+    }
     return { app: "reflex", schema: 3, exported: new Date().toISOString(), customDecks, extraCards, deletedDecks, progress, prefs };
   }
 
@@ -839,7 +906,7 @@ export class Store extends EventTarget {
       const local = s.customDecks[id];
       const { cards, ...rmeta } = normalizeDeck(remote, id);
       if (!local) {
-        s.customDecks[id] = { ...rmeta, updated: remote.updated || Date.now() };
+        s.customDecks[id] = { ...rmeta, cards, updated: remote.updated || Date.now() };
       } else {
         const ids = new Set(local.cards.map((c) => c.id));
         local.cards.push(...cards.filter((c) => !ids.has(c.id)));
@@ -856,9 +923,9 @@ export class Store extends EventTarget {
     for (const [deckId, cards] of Object.entries(data.extraCards || {})) {
       const local = (s.extraCards[deckId] ||= []);
       const ids = new Set(local.map((c) => c.id));
-      for (const raw of cards || []) {
-        const c = normalizeCard(raw, `card-${Date.now()}`);
-        if (c && !ids.has(c.id)) local.push(c);
+      const fields = (this.builtIn[deckId] || s.customDecks[deckId])?.fields || [];
+      for (const c of normalizeCards(fields, cards, `card-${Date.now()}`)) {
+        if (!ids.has(c.id)) local.push(c);
       }
     }
 

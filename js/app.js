@@ -2,10 +2,10 @@
  * js/app.js — binds the UI to the store and drill engine.
  */
 
-import { Store, unitKey, cardView, roleOptionsFor } from "./state.js";
+import { Store, unitKey, cardView, roleOptionsFor, deckForExport } from "./state.js";
 import { RecallEngine } from "./engine.js";
 import { modesForDeck } from "./normalizer.js";
-import { parseTSV, readJSONFile, downloadJSON } from "./importer.js";
+import { parseTSV, parseDeckTSV, readJSONFile, downloadJSON } from "./importer.js";
 import { GitHubSync } from "./github-sync.js";
 import { AudioController, AutoplaySettings } from "./audio.js";
 import { renderCloze } from "./cloze.js";
@@ -80,7 +80,9 @@ class App {
       themeSelect: $("themeSelect"), colorModeSelect: $("colorModeSelect"), nightThemeSelect: $("nightThemeSelect"),
 
       // Tabular Deck Builder
-      tabularDeckName: $("tabularDeckName"), tabularDeckLang: $("tabularDeckLang"), tabularDeckPinyin: $("tabularDeckPinyin"),
+      tabularDeckName: $("tabularDeckName"), tabularDeckLang: $("tabularDeckLang"), btnDeckFieldAdd: $("btnDeckFieldAdd"),
+      deckFieldsList: $("deckFieldsList"), deckDefaultPrompt: $("deckDefaultPrompt"), deckDefaultTarget: $("deckDefaultTarget"),
+      deckDefaultSpeech: $("deckDefaultSpeech"), deckGridHead: $("deckGridHead"),
       btnGridAddCard: $("btnGridAddCard"), btnGridSplitUnits: $("btnGridSplitUnits"), btnGridPasteTSV: $("btnGridPasteTSV"),
       gridPasteArea: $("gridPasteArea"), gridPasteText: $("gridPasteText"), btnGridApplyPaste: $("btnGridApplyPaste"),
       btnGridCancelPaste: $("btnGridCancelPaste"), deckGridTbody: $("deckGridTbody"),
@@ -580,7 +582,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=13").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=14").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1181,7 +1183,7 @@ class App {
       const deck = this.store.currentDeck;
       if (!deck) return;
       const slug = (deck.name || "deck").toLowerCase().replace(/\s+/g, "-");
-      downloadJSON(deck, `${slug}.json`);
+      downloadJSON(deckForExport(deck), `${slug}.json`);
     });
 
     el.btnEditCards?.addEventListener("click", () => {
@@ -1191,7 +1193,7 @@ class App {
     });
 
     el.btnImport?.addEventListener("click", () => {
-      const { cards, errors } = parseTSV(el.importText.value);
+      const { cards, errors } = parseTSV(el.importText.value, this.store.currentDeck);
       if (!cards.length) {
         this.toast(errors[0] || "Paste some cards first.", true);
         return;
@@ -1316,6 +1318,15 @@ class App {
 
   /* ---------------- Module 4: Tabular Deck Creator & Editor ---------------- */
 
+  /** A fresh format-2 field set for a new deck. */
+  #defaultEditorFields() {
+    return [
+      { id: "term", label: "Term", role: "writing", system: "plain", lang: "", required: true },
+      { id: "meaning", label: "Meaning", role: "meaning", system: "plain", lang: "", required: true },
+      { id: "hint", label: "Hint", role: "context", system: "plain", lang: "", required: false }
+    ];
+  }
+
   openTabularDeckBuilder(deckToEdit = null) {
     const { el } = this;
     if (!el.newDeckModal) return;
@@ -1325,119 +1336,242 @@ class App {
       if (el.newDeckTitle) el.newDeckTitle.textContent = `Edit Deck · ${deckToEdit.name}`;
       if (el.tabularDeckName) el.tabularDeckName.value = deckToEdit.name;
       if (el.tabularDeckLang) el.tabularDeckLang.value = deckToEdit.lang || "";
-      if (el.tabularDeckPinyin) el.tabularDeckPinyin.checked = deckToEdit.romanization === "pinyin";
-      this.renderGridRows((deckToEdit.cards || []).map((c) => cardView(deckToEdit, c)));
+      this._deckFields = (deckToEdit.fields || []).map((f) => ({ ...f }));
+      this._deckPair = deckToEdit.defaultPair
+        ? { prompt: [...(deckToEdit.defaultPair.prompt || [])], target: deckToEdit.defaultPair.target }
+        : null;
+      this._deckSpeech = deckToEdit.speechField || "";
+      this._deckRows = (deckToEdit.cards || []).map((c) => ({
+        id: c.id,
+        values: { ...(c.values || {}) },
+        accepts: [...(c.accepts || [])],
+        unit: c.unit || "1"
+      }));
     } else {
       this._editingDeckId = null;
       if (el.newDeckTitle) el.newDeckTitle.textContent = "Tabular Deck Builder";
       if (el.tabularDeckName) el.tabularDeckName.value = "";
       if (el.tabularDeckLang) el.tabularDeckLang.value = "";
-      if (el.tabularDeckPinyin) el.tabularDeckPinyin.checked = false;
-      this.renderGridRows([{ prompt: "", answer: "", subtitle: "", unit: "1" }]);
+      this._deckFields = this.#defaultEditorFields();
+      this._deckPair = { prompt: ["term"], target: "meaning" };
+      this._deckSpeech = "term";
+      this._deckRows = [{ id: "", values: {}, accepts: [], unit: "1" }];
     }
 
+    this.renderDeckFields();
+    this.renderGridRows();
     if (el.gridPasteArea) el.gridPasteArea.hidden = true;
     el.newDeckModal.showModal();
   }
 
-  renderGridRows(cards = []) {
+  /** Renders the Fields strip: one row per field, plus the default pair selects. */
+  renderDeckFields() {
     const { el } = this;
-    if (!el.deckGridTbody) return;
-    el.deckGridTbody.replaceChildren();
-    for (const card of cards) {
-      this.addGridRow(card);
-    }
+    if (!el.deckFieldsList) return;
+    const ROLE_OPTS = [["writing", "Writing"], ["phonetic", "Phonetic"], ["meaning", "Meaning"], ["audio", "Audio"], ["context", "Context"]];
+    const SYSTEM_OPTS = [
+      ["plain", "Plain"], ["latin-diacritic", "Latin + diacritics"], ["pinyin", "Pinyin"], ["han", "Han"],
+      ["kana", "Kana"], ["zhuyin", "Zhuyin"], ["ipa", "IPA"], ["arabic-vocalised", "Arabic"],
+      ["hebrew-vocalised", "Hebrew"], ["sentence", "Sentence"], ["audio", "Audio"]
+    ];
+    const frag = document.createDocumentFragment();
+    this._deckFields.forEach((field, i) => {
+      const row = document.createElement("div");
+      row.className = "deck-field-row";
+
+      const idInput = document.createElement("input");
+      idInput.type = "text";
+      idInput.className = "grid-input deck-field__id";
+      idInput.value = field.id || "";
+      idInput.placeholder = "field id";
+      idInput.addEventListener("input", () => {
+        const oldId = field.id;
+        const newId = idInput.value.trim();
+        if (newId && newId !== oldId) {
+          for (const r of this._deckRows) {
+            if (r.values && Object.prototype.hasOwnProperty.call(r.values, oldId)) {
+              r.values[newId] = r.values[oldId];
+              delete r.values[oldId];
+            }
+          }
+        }
+        if (!field.label || field.label === oldId) field.label = newId;
+        field.id = newId;
+        this.renderGridHead();
+        this.renderDefaultSelects();
+      });
+
+      const roleSelect = document.createElement("select");
+      roleSelect.className = "deck-field__role";
+      roleSelect.replaceChildren(...ROLE_OPTS.map(([v, l]) => new Option(l, v, false, v === field.role)));
+      roleSelect.addEventListener("change", () => { field.role = roleSelect.value; });
+
+      const systemSelect = document.createElement("select");
+      systemSelect.className = "deck-field__system";
+      systemSelect.replaceChildren(...SYSTEM_OPTS.map(([v, l]) => new Option(l, v, false, v === field.system)));
+      systemSelect.addEventListener("change", () => { field.system = systemSelect.value; });
+
+      const langInput = document.createElement("input");
+      langInput.type = "text";
+      langInput.className = "grid-input deck-field__lang";
+      langInput.value = field.lang || "";
+      langInput.placeholder = "lang";
+      langInput.addEventListener("input", () => { field.lang = langInput.value.trim(); });
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn-delete-row";
+      del.textContent = "✕";
+      del.setAttribute("aria-label", "Remove field");
+      del.addEventListener("click", () => {
+        if (this._deckFields.length <= 1) return;
+        this._deckFields.splice(i, 1);
+        this.renderDeckFields();
+        this.renderGridRows();
+      });
+
+      row.append(idInput, roleSelect, systemSelect, langInput, del);
+      frag.append(row);
+    });
+    el.deckFieldsList.replaceChildren(frag);
+    this.renderDefaultSelects();
   }
 
-  addGridRow(card = { prompt: "", answer: "", subtitle: "", unit: "1" }) {
+  /** Fills the prompt/target/spoken selects from the current fields. */
+  renderDefaultSelects() {
+    const { el } = this;
+    if (!el.deckDefaultPrompt) return;
+    const fields = this._deckFields.filter((f) => f.id);
+    const pair = this._deckPair || {};
+    const promptVal = (pair.prompt && pair.prompt[0]) || fields[0]?.id || "";
+    const targetVal = pair.target || fields[1]?.id || fields[0]?.id || "";
+    const speechVal = this._deckSpeech || fields[0]?.id || "";
+    const setSel = (sel, want) => {
+      sel.replaceChildren(...fields.map((f) => new Option(f.label || f.id, f.id)));
+      sel.value = fields.some((f) => f.id === want) ? want : (fields[0]?.id || "");
+    };
+    setSel(el.deckDefaultPrompt, promptVal);
+    setSel(el.deckDefaultTarget, targetVal);
+    setSel(el.deckDefaultSpeech, speechVal);
+  }
+
+  /** Renders the grid header: one column per field, plus Unit. */
+  renderGridHead() {
+    const { el } = this;
+    if (!el.deckGridHead) return;
+    const cells = this._deckFields.map((f) => {
+      const th = document.createElement("th");
+      th.textContent = (f.label || f.id || "Field").toUpperCase();
+      return th;
+    });
+    const unitTh = document.createElement("th");
+    unitTh.textContent = "UNIT";
+    unitTh.style.width = "10%";
+    const blankTh = document.createElement("th");
+    blankTh.style.width = "5%";
+    el.deckGridHead.replaceChildren(...cells, unitTh, blankTh);
+  }
+
+  renderGridRows() {
+    const { el } = this;
+    if (!el.deckGridTbody) return;
+    this.renderGridHead();
+    el.deckGridTbody.replaceChildren();
+    for (const row of this._deckRows) this.addGridRow(row);
+  }
+
+  addGridRow(row = { values: {}, accepts: [], unit: "1" }) {
     const { el } = this;
     if (!el.deckGridTbody) return;
 
     const tr = document.createElement("tr");
+    const inputs = new Map();
+    const fieldTds = [];
 
-    // 1. Prompt cell with auto-cloze detection
-    const tdPrompt = document.createElement("td");
-    const inputPrompt = document.createElement("input");
-    inputPrompt.type = "text";
-    inputPrompt.className = "grid-input grid-input--prompt";
-    inputPrompt.value = card.prompt || "";
-    inputPrompt.placeholder = "Prompt or cloze sentence";
-    tdPrompt.appendChild(inputPrompt);
+    for (const field of this._deckFields) {
+      const td = document.createElement("td");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "grid-input";
+      input.dataset.field = field.id || "";
+      input.value = (row.values && field.id && row.values[field.id]) || "";
+      input.placeholder = field.label || field.id || "";
+      input.addEventListener("input", () => {
+        if (field.id) row.values[field.id] = input.value;
+        // Auto-fill the target from a cloze prompt, as the old builder did.
+        const pair = this._deckPair || {};
+        if (field.id && pair.target && (pair.prompt || []).includes(field.id)) {
+          const m = input.value.match(/\{\{([^}]+)\}\}/);
+          const targetInput = inputs.get(pair.target);
+          if (m && targetInput && !targetInput.value.trim()) {
+            targetInput.value = m[1].trim();
+            row.values[pair.target] = targetInput.value;
+          }
+        }
+      });
+      inputs.set(field.id, input);
+      td.appendChild(input);
+      fieldTds.push(td);
+    }
 
-    // 2. Answer cell
-    const tdAnswer = document.createElement("td");
-    const inputAnswer = document.createElement("input");
-    inputAnswer.type = "text";
-    inputAnswer.className = "grid-input grid-input--answer";
-    inputAnswer.value = card.answer || (card.answers ? card.answers[0] : "") || "";
-    inputAnswer.placeholder = "Answer";
-    tdAnswer.appendChild(inputAnswer);
-
-    // Auto-Cloze extraction on typing
-    inputPrompt.addEventListener("input", () => {
-      const val = inputPrompt.value;
-      const match = val.match(/\{\{([^}]+)\}\}/);
-      if (match && !inputAnswer.value.trim()) {
-        inputAnswer.value = match[1].trim();
-      }
-    });
-
-    // 3. Hint cell
-    const tdHint = document.createElement("td");
-    const inputHint = document.createElement("input");
-    inputHint.type = "text";
-    inputHint.className = "grid-input grid-input--hint";
-    inputHint.value = card.subtitle || "";
-    inputHint.placeholder = "Hint";
-    tdHint.appendChild(inputHint);
-
-    // 4. Unit cell
     const tdUnit = document.createElement("td");
     const inputUnit = document.createElement("input");
     inputUnit.type = "text";
     inputUnit.className = "grid-input grid-input--unit";
-    inputUnit.value = card.unit || "1";
+    inputUnit.value = row.unit || "1";
     inputUnit.placeholder = "Unit";
+    inputUnit.addEventListener("input", () => { row.unit = inputUnit.value; });
     tdUnit.appendChild(inputUnit);
 
-    // 5. Delete action
     const tdAction = document.createElement("td");
     const btnDel = document.createElement("button");
     btnDel.type = "button";
     btnDel.className = "btn-delete-row";
     btnDel.textContent = "✕";
     btnDel.setAttribute("aria-label", "Delete row");
-    btnDel.addEventListener("click", () => tr.remove());
+    btnDel.addEventListener("click", () => {
+      const idx = this._deckRows.indexOf(row);
+      if (idx !== -1) this._deckRows.splice(idx, 1);
+      tr.remove();
+    });
     tdAction.appendChild(btnDel);
 
-    tr.append(tdPrompt, tdAnswer, tdHint, tdUnit, tdAction);
+    tr.append(...fieldTds, tdUnit, tdAction);
     el.deckGridTbody.appendChild(tr);
   }
 
   bindTabularDeckBuilder() {
     const { el } = this;
-    if (el.tabularDeckLang) {
-      el.tabularDeckLang.replaceChildren(...LANGS.map(([v, l]) => new Option(l, v)));
-      el.tabularDeckLang.addEventListener("change", () => {
-        if (el.tabularDeckPinyin) el.tabularDeckPinyin.checked = el.tabularDeckLang.value === "zh";
+    if (el.tabularDeckLang) el.tabularDeckLang.replaceChildren(...LANGS.map(([v, l]) => new Option(l, v)));
+
+    el.btnDeckFieldAdd?.addEventListener("click", () => {
+      const ids = new Set(this._deckFields.map((f) => f.id));
+      let n = this._deckFields.length + 1;
+      let id = `field${n}`;
+      while (ids.has(id)) id = `field${++n}`;
+      this._deckFields.push({ id, label: id, role: "context", system: "plain", lang: "", required: false });
+      this.renderDeckFields();
+      this.renderGridRows();
+    });
+
+    for (const sel of [el.deckDefaultPrompt, el.deckDefaultTarget, el.deckDefaultSpeech]) {
+      sel?.addEventListener("change", () => {
+        this._deckPair = { prompt: [el.deckDefaultPrompt.value].filter(Boolean), target: el.deckDefaultTarget.value };
+        this._deckSpeech = el.deckDefaultSpeech.value;
       });
     }
 
     el.btnGridAddCard?.addEventListener("click", () => {
-      const lastRow = el.deckGridTbody?.lastElementChild;
-      const lastUnit = lastRow?.querySelector(".grid-input--unit")?.value || "1";
-      this.addGridRow({ prompt: "", answer: "", subtitle: "", unit: lastUnit });
+      const last = this._deckRows[this._deckRows.length - 1];
+      const row = { id: "", values: {}, accepts: [], unit: last?.unit || "1" };
+      this._deckRows.push(row);
+      this.addGridRow(row);
     });
 
     el.btnGridSplitUnits?.addEventListener("click", () => {
-      const rows = el.deckGridTbody?.querySelectorAll("tr") || [];
-      rows.forEach((row, idx) => {
-        const unitInput = row.querySelector(".grid-input--unit");
-        if (unitInput) {
-          unitInput.value = `Unit ${Math.floor(idx / 10) + 1}`;
-        }
-      });
-      this.toast(`Split ${rows.length} rows into batches of 10.`);
+      this._deckRows.forEach((row, idx) => { row.unit = `Unit ${Math.floor(idx / 10) + 1}`; });
+      this.renderGridRows();
+      this.toast(`Split ${this._deckRows.length} rows into batches of 10.`);
     });
 
     el.btnGridPasteTSV?.addEventListener("click", () => {
@@ -1452,80 +1586,82 @@ class App {
     el.btnGridApplyPaste?.addEventListener("click", () => {
       const text = el.gridPasteText?.value.trim() || "";
       if (!text) return;
-      const lines = text.split("\n");
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        const cols = line.split("\t");
-        let prompt = "", answer = "", hint = "", unit = "1";
-        if (cols.length === 2) {
-          [prompt, answer] = cols;
-        } else if (cols.length === 3) {
-          [prompt, answer, hint] = cols;
-        } else if (cols.length === 4) {
-          [prompt, answer, hint, unit] = cols;
-        } else if (cols.length >= 5) {
-          [, unit, prompt, hint, answer] = cols;
-        }
-        this.addGridRow({ prompt: prompt.trim(), answer: answer.trim(), subtitle: hint.trim(), unit: unit.trim() });
+      const parsed = parseDeckTSV(text);
+      if (parsed.hasHeader && parsed.fields.length) {
+        this._deckFields = parsed.fields.map((f) => ({ ...f }));
+        this._deckPair = { prompt: [...(parsed.defaultPair.prompt || [])], target: parsed.defaultPair.target };
+        this._deckSpeech = parsed.speechField;
       }
+      this._deckRows = parsed.cards.length
+        ? parsed.cards.map((c) => ({ id: c.id, values: { ...c.values }, accepts: [...(c.accepts || [])], unit: c.unit || "1" }))
+        : [{ id: "", values: {}, accepts: [], unit: "1" }];
+      this.renderDeckFields();
+      this.renderGridRows();
       if (el.gridPasteText) el.gridPasteText.value = "";
       if (el.gridPasteArea) el.gridPasteArea.hidden = true;
+      if (parsed.errors.length) this.toast(parsed.errors[0], true);
     });
 
     el.btnGridSave?.addEventListener("click", () => {
-      const name = el.tabularDeckName?.value.trim() || "";
-      if (!name) {
-        this.toast("Give the deck a name.", true);
-        el.tabularDeckName?.focus();
-        return;
-      }
-
-      const rows = el.deckGridTbody?.querySelectorAll("tr") || [];
-      const cards = [];
-      rows.forEach((row, i) => {
-        const p = row.querySelector(".grid-input--prompt")?.value.trim() || "";
-        const a = row.querySelector(".grid-input--answer")?.value.trim() || "";
-        const h = row.querySelector(".grid-input--hint")?.value.trim() || "";
-        const u = row.querySelector(".grid-input--unit")?.value.trim() || "1";
-        if (p && a) {
-          cards.push({
-            id: `card-${i + 1}`,
-            group: "General",
-            unit: u,
-            prompt: p,
-            answer: a,
-            answers: [a],
-            subtitle: h,
-            isCloze: p.includes("{{")
-          });
-        }
-      });
-
-      if (cards.length === 0) {
-        this.toast("Add at least one card with a prompt and answer.", true);
-        return;
-      }
-
-      const lang = el.tabularDeckLang?.value || "";
-      const romanization = el.tabularDeckPinyin?.checked ? "pinyin" : "";
-
+      const deck = this.#deckFromEditor();
+      if (!deck) return;
       if (this._editingDeckId && this.store.state.customDecks[this._editingDeckId]) {
-        this.store.state.customDecks[this._editingDeckId].name = name;
-        this.store.state.customDecks[this._editingDeckId].lang = lang;
-        this.store.state.customDecks[this._editingDeckId].romanization = romanization;
-        this.store.state.customDecks[this._editingDeckId].cards = cards;
-        this.store.save();
-        this.store.dispatchEvent(new CustomEvent("deck-updated"));
+        this.store.replaceDeck(this._editingDeckId, deck);
       } else {
-        const deckId = this.store.createDeck({ name, lang, romanization }, cards);
+        const deckId = this.store.createDeck(deck);
         this.store.setDeck(deckId);
       }
-
       el.newDeckModal.close();
-      this.toast(`Saved “${name}” with ${cards.length} cards.`);
+      this.toast(`Saved “${deck.name}” with ${deck.cards.length} cards.`);
       this.renderDeck();
       this.renderHomeHub();
     });
+  }
+
+  /** Assembles a format-2 deck from the editor's fields, defaults and rows. */
+  #deckFromEditor() {
+    const { el } = this;
+    const name = el.tabularDeckName?.value.trim() || "";
+    if (!name) {
+      this.toast("Give the deck a name.", true);
+      el.tabularDeckName?.focus();
+      return null;
+    }
+    const fields = this._deckFields
+      .map((f) => ({
+        id: (f.id || "").trim(),
+        label: (f.label || f.id || "").trim(),
+        role: f.role || "context",
+        system: f.system || "plain",
+        lang: (f.lang || "").trim(),
+        required: Boolean(f.required)
+      }))
+      .filter((f) => f.id);
+    if (!fields.length) {
+      this.toast("Add at least one field.", true);
+      return null;
+    }
+    const ids = new Set(fields.map((f) => f.id));
+    const pair = this._deckPair || {};
+    const prompt = (pair.prompt || []).filter((id) => ids.has(id));
+    const target = ids.has(pair.target) ? pair.target : fields[fields.length - 1].id;
+    const speechField = ids.has(this._deckSpeech) ? this._deckSpeech : fields[0].id;
+    const cards = this._deckRows
+      .map((row, i) => {
+        const values = {};
+        for (const f of fields) {
+          const v = String(row.values?.[f.id] ?? "").trim();
+          if (v) values[f.id] = v;
+        }
+        return { id: row.id || `card-${i + 1}`, group: "General", unit: String(row.unit || "1").trim(), values, accepts: (row.accepts || []).filter(Boolean) };
+      })
+      .filter((c) => Object.keys(c.values).length > 0);
+    if (!cards.length) {
+      this.toast("Add at least one card with a value.", true);
+      return null;
+    }
+    const lang = el.tabularDeckLang?.value || "";
+    return { format: 2, name, lang, fields, defaultPair: { prompt: prompt.length ? prompt : [fields[0].id], target }, speechField, cards };
   }
 
   toast(message, isError = false) {

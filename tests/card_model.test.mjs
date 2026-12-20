@@ -1,7 +1,7 @@
 // Unit tests for the format-2 card model (#40).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeDeckMeta, projectRawCard, normalizeCard, missingRequired } from "../js/state.js";
+import { normalizeDeckMeta, normalizeDeck, projectRawCard, normalizeCard, missingRequired } from "../js/state.js";
 import { evaluateInput, targetSystemFor } from "../js/normalizer.js";
 
 const deck = {
@@ -73,4 +73,23 @@ test("#40 a sentence field's blank is graded by the paired field's system", () =
 test("#40 missing required values are reported, not dropped", () => {
   assert.deepEqual(missingRequired(deck.fields, { id: "bad", values: { hanzi: "我" } }).sort(), ["english", "pinyin"]);
   assert.deepEqual(missingRequired(deck.fields, deck.cards[0]), []);
+});
+
+test("#40 normalizeDeck returns a format 2 deck whose cards carry values and accepts", () => {
+  const d = normalizeDeck(deck, "t");
+  assert.equal(d.format, 2);
+  assert.equal(d.fields.length, 3);
+  assert.equal(d.cards[0].values.pinyin, "wo3");
+  assert.deepEqual(d.cards[0].accepts, ["ni3"]);
+  assert.equal(d.cards[0].prompt, "我", "the projected legacy view is still present for consumers");
+});
+
+test("#40 a card's accepts apply only to the graded target field, not to other fields", () => {
+  const withStrayAccept = normalizeDeckMeta({
+    ...deck,
+    fields: deck.fields.map((f) => (f.id === "english" ? { ...f, accepts: ["stray"] } : f)),
+  });
+  const raw = projectRawCard(deck.cards[0], withStrayAccept);
+  assert.ok(!(raw.aliases || []).includes("stray"), "a non-target field's accepts are ignored");
+  assert.deepEqual(raw.aliases, ["ni3"], "only the target field's card accepts are used");
 });

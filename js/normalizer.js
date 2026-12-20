@@ -182,6 +182,12 @@ export function parsePinyin(str) {
   return res;
 }
 
+/** Pinyin comparison key: letters + tones when required, letters only otherwise. */
+export function tonalKey(str, tonesRequired = true) {
+  const { letters, tones } = parsePinyin(str);
+  return tonesRequired ? `${letters}|${tones.join("")}` : letters;
+}
+
 function strictKey(str) {
   return base(str).replace(RE_SPACES, " ");
 }
@@ -201,8 +207,7 @@ export function answerKey(str, mode, deckOrSystem) {
   if (mode === Modes.STRICT || spec.tolerant === null) {
     res = strictKey(str);
   } else if (spec.tolerant === "tonal") {
-    const { letters, tones } = parsePinyin(str);
-    res = mode === Modes.RELAXED ? letters : `${letters}|${tones.join("")}`;
+    res = tonalKey(str, mode !== Modes.RELAXED);
   } else {
     res = foldKey(str, system);
   }

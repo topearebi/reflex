@@ -253,7 +253,8 @@ export function projectRawCard(card, deck) {
   const target = byId(pair.target);
   const answer = val(pair.target);
   const accepts = (Array.isArray(card.accepts) ? card.accepts : target?.accepts) || [];
-  const writing = fields.find((f) => f.role === Roles.WRITING && f.id !== pair.target);
+  const writing = fields.find((f) => f.role === Roles.WRITING && f.id !== pair.target)
+    || fields.find((f) => f.role === Roles.WRITING);
   const phonetic = fields.find((f) => f.role === Roles.PHONETIC);
   const meaning = fields.find((f) => f.role === Roles.MEANING);
   const context = fields.find((f) => f.role === Roles.CONTEXT);
@@ -312,7 +313,30 @@ export function normalizeDeckMeta(raw = {}) {
   if (raw.capabilities && typeof raw.capabilities === "object") {
     meta.capabilities = { ...raw.capabilities };
   }
+  if (raw.format != null) meta.format = Number(raw.format);
   return meta;
+}
+
+/**
+ * Normalises a whole deck (format 2). Returns the deck meta plus cards, each a
+ * format-2 card (`id`, `group`, `unit`, `values`, `accepts`) that also carries
+ * the projected legacy view current consumers read. The projection is removed
+ * in slice 2 (#38).
+ */
+export function normalizeDeck(raw = {}, fallbackId = "") {
+  const meta = normalizeDeckMeta(raw);
+  const cards = (raw.cards || []).map((c, i) => {
+    const id = c?.id || `${fallbackId}-${i}`;
+    const missing = missingRequired(meta.fields, c);
+    if (missing.length) console.warn(`Deck ${raw.id || fallbackId || meta.name} card ${id} is missing required field(s): ${missing.join(", ")}`);
+    const card = normalizeCard(projectRawCard(c, meta), id);
+    if (card && c && c.values) {
+      card.values = { ...c.values };
+      if (Array.isArray(c.accepts)) card.accepts = [...c.accepts];
+    }
+    return card;
+  }).filter(Boolean);
+  return { ...meta, cards };
 }
 
 export class Store extends EventTarget {
@@ -394,17 +418,8 @@ export class Store extends EventTarget {
             const r = await fetch(entry.file, { cache: "no-cache" });
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const data = await r.json();
-            const meta = normalizeDeckMeta({ ...data, ...entry });
-            const cards = (data.cards || [])
-              .map((c, i) => {
-                const missing = missingRequired(meta.fields, c);
-                if (missing.length) console.warn(`Deck ${entry.id} card ${c.id} is missing required field(s): ${missing.join(", ")}`);
-                const norm = normalizeCard(projectRawCard(c, meta), `${entry.id}-${i}`);
-                if (norm && c && c.values) norm.values = { ...c.values };
-                return norm;
-              })
-              .filter(Boolean);
-            return [entry.id, { ...meta, cards, builtIn: true }];
+            const deck = normalizeDeck({ ...data, ...entry }, entry.id);
+            return [entry.id, { ...deck, builtIn: true }];
           } catch (err) {
             console.warn(`Could not load deck ${entry.file}`, err);
             return null;
@@ -732,14 +747,9 @@ export class Store extends EventTarget {
     for (const [id, remote] of Object.entries(data.customDecks || {})) {
       if (!remote || !Array.isArray(remote.cards)) continue;
       const local = s.customDecks[id];
-      const rmeta = normalizeDeckMeta(remote);
-      const cards = remote.cards.map((c, i) => {
-        const norm = normalizeCard(projectRawCard(c, rmeta), `${id}-${i}`);
-        if (norm && c && c.values) norm.values = { ...c.values };
-        return norm;
-      }).filter(Boolean);
+      const { cards, ...rmeta } = normalizeDeck(remote, id);
       if (!local) {
-        s.customDecks[id] = { ...rmeta, cards, updated: remote.updated || Date.now() };
+        s.customDecks[id] = { ...rmeta, updated: remote.updated || Date.now() };
       } else {
         const ids = new Set(local.cards.map((c) => c.id));
         local.cards.push(...cards.filter((c) => !ids.has(c.id)));

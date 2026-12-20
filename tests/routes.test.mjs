@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Routes, RouteController, ROUTE_LABELS, isNativeTypingCompatible, routesForDeck, deckCapabilities, DeckScript, DeckContent } from "../js/routes.js";
+import { Routes, RouteController, ROUTE_LABELS, isNativeTypingCompatible, routesForDeck, availableRoutes, deckCapabilities, DeckScript, DeckContent } from "../js/routes.js";
 import { Store, normalizeDeckMeta } from "../js/state.js";
 import { generateCloze } from "../js/cloze.js";
 
@@ -334,27 +334,55 @@ test("E2. Deck Archetype Compatibility: identifies decks requiring / supporting 
   assert.equal(isNativeTypingCompatible(null), false);
 });
 
-test("E3. Mode Selection Constraint: routesForDeck constrains available options by deck archetype", () => {
-  const frenchDeck = { lang: "fr", name: "French Top 500" };
-  const frenchRoutes = routesForDeck(frenchDeck);
-  assert.equal(frenchRoutes.length, 4, "Latin decks must have exactly 4 routes (excluding Native Typing)");
-  assert.ok(!frenchRoutes.some((r) => r.value === Routes.STRICT_PRODUCTION), "French deck must exclude Native Typing");
-  assert.deepEqual(
-    frenchRoutes.map((r) => r.label),
-    ["Speed Sprint", "Sentence Cloze", "Grammar Gym", "Audio Flashcards"]
-  );
+test("E3. Mode gating: only the modes a deck can run are offered (#24)", () => {
+  const values = (deck) => availableRoutes(deck).map((r) => r.value);
 
-  const chineseDeck = { lang: "zh", romanization: "pinyin", name: "Chinese HSK 1" };
-  const chineseRoutes = routesForDeck(chineseDeck);
-  assert.equal(chineseRoutes.length, 5, "Chinese deck must have all 5 routes");
-  assert.ok(chineseRoutes.some((r) => r.value === Routes.STRICT_PRODUCTION), "Chinese deck must include Native Typing");
-  assert.deepEqual(
-    chineseRoutes.map((r) => r.label),
-    ["Speed Sprint", "Sentence Cloze", "Grammar Gym", "Audio Flashcards", "Native Typing"]
-  );
+  // Terms, romanised: Speed Sprint and Audio Flashcards only.
+  const french = { lang: "fr", name: "French Top 500" };
+  assert.deepEqual(values(french), [Routes.REFLEX, Routes.SENSORY_FLASH]);
+  assert.ok(!values(french).includes(Routes.STRICT_PRODUCTION), "romanised terms deck must exclude Native Typing");
+  assert.ok(!values(french).includes(Routes.CONTEXT_CLOZE), "terms deck must exclude the cloze modes");
+
+  // Terms, native: adds Native Typing.
+  const chinese = { lang: "zh", romanization: "pinyin", name: "Chinese HSK 1" };
+  assert.deepEqual(values(chinese), [Routes.REFLEX, Routes.SENSORY_FLASH, Routes.STRICT_PRODUCTION]);
+
+  // Sentences, romanised: adds the two cloze modes, no Native Typing.
+  const sentences = { lang: "en", cards: [{ prompt: "The {{c1::quick}} fox" }] };
+  assert.deepEqual(values(sentences), [Routes.REFLEX, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE, Routes.SENSORY_FLASH]);
+
+  // Every route is described, available or not.
+  assert.equal(routesForDeck(french).length, 5, "all five routes are described, with an available flag");
 });
 
-test("E4. Incompatible Route Switching Resilience: fallback to Speed Sprint on Latin deck selection", async () => {
+test("E5. An unavailable family carries a reason, not just absence (#24)", () => {
+  const entries = routesForDeck({ lang: "fr", name: "French" });
+  const byValue = Object.fromEntries(entries.map((r) => [r.value, r]));
+
+  const clozeLight = byValue[Routes.CONTEXT_CLOZE];
+  const clozeGym = byValue[Routes.VARIABLE_CLOZE];
+  assert.equal(clozeLight.available, false);
+  assert.equal(clozeGym.available, false);
+  assert.equal(typeof clozeLight.reason, "string");
+  assert.ok(clozeLight.reason.length > 10, "the cloze reason is a real sentence");
+  assert.equal(clozeLight.reason, clozeGym.reason, "the two cloze routes share one family reason");
+
+  assert.equal(byValue[Routes.STRICT_PRODUCTION].available, false);
+  assert.equal(typeof byValue[Routes.STRICT_PRODUCTION].reason, "string", "Native Typing carries a reason when unavailable");
+
+  // Available routes carry no reason.
+  assert.equal(byValue[Routes.REFLEX].available, true);
+  assert.equal(byValue[Routes.REFLEX].reason, undefined);
+  assert.equal(byValue[Routes.SENSORY_FLASH].reason, undefined);
+
+  // The audio flag exists for later; when off, Audio Flashcards is unavailable with a reason.
+  const silent = routesForDeck({ lang: "fr", capabilities: { audio: false } });
+  const sensory = silent.find((r) => r.value === Routes.SENSORY_FLASH);
+  assert.equal(sensory.available, false);
+  assert.equal(typeof sensory.reason, "string");
+});
+
+test("E4. Incompatible Route Switching Resilience: fallback to Speed Sprint on a non-native deck", async () => {
   const cards = createMockCards(3);
   const controller = new RouteController({
     defaultRoute: Routes.STRICT_PRODUCTION,
@@ -363,9 +391,9 @@ test("E4. Incompatible Route Switching Resilience: fallback to Speed Sprint on L
 
   assert.equal(controller.activeRoute, Routes.STRICT_PRODUCTION);
 
-  // Simulate user switching to French deck while in Strict Production mode
+  // Simulate switching to a French deck while in Native Typing (mirrors app.js).
   const latinDeck = { lang: "fr", name: "French" };
-  if (!isNativeTypingCompatible(latinDeck) && controller.activeRoute === Routes.STRICT_PRODUCTION) {
+  if (deckCapabilities(latinDeck).script !== DeckScript.NATIVE && controller.activeRoute === Routes.STRICT_PRODUCTION) {
     await controller.switchRoute(Routes.REFLEX);
   }
 
@@ -516,9 +544,9 @@ test("G1. Undeclared decks infer the capability they have today (#23)", () => {
       `script inference must match isNativeTypingCompatible for ${JSON.stringify(deck)}`
     );
     assert.equal(
-      routesForDeck(deck).some((r) => r.value === Routes.STRICT_PRODUCTION),
+      availableRoutes(deck).some((r) => r.value === Routes.STRICT_PRODUCTION),
       native,
-      `route list must match isNativeTypingCompatible for ${JSON.stringify(deck)}`
+      `available routes must match isNativeTypingCompatible for ${JSON.stringify(deck)}`
     );
   }
 });
@@ -529,7 +557,7 @@ test("G2. A declared capability wins over inference, and cloze cards infer sente
   const cap = deckCapabilities(declared);
   assert.equal(cap.script, DeckScript.ROMANISED);
   assert.equal(cap.content, DeckContent.SENTENCES);
-  assert.ok(!routesForDeck(declared).some((r) => r.value === Routes.STRICT_PRODUCTION), "a romanised declaration drops Native Typing");
+  assert.ok(!availableRoutes(declared).some((r) => r.value === Routes.STRICT_PRODUCTION), "a romanised declaration drops Native Typing");
 
   // Content is inferred from cloze cards when undeclared.
   assert.equal(deckCapabilities({ cards: [{ prompt: "The {{c1::quick}} fox" }] }).content, DeckContent.SENTENCES);

@@ -78,23 +78,37 @@ function deckHasCloze(deck) {
   return Array.isArray(deck?.cards) && deck.cards.some((c) => c && (c.isCloze || hasLegacyCloze(c.prompt)));
 }
 
+// Reasons for an unavailable family. Data for the practice surface; #28 renders
+// them. One sentence per family; the two cloze routes share one.
+const CLOZE_REASON = "This deck holds single words, so there is no sentence to blank.";
+const NATIVE_REASON = "This deck is written in letters any keyboard can type, so native composition adds nothing.";
+const AUDIO_REASON = "This deck has no audio available.";
+
 /**
- * Returns the permitted pedagogical routes for a given deck.
+ * Every route with its availability for a deck, gated by the deck capability
+ * (#24). An unavailable family carries a `reason`; the practice surface shows
+ * only the available ones (see availableRoutes).
  *
  * @param {object} deck - Deck configuration object
- * @returns {Array<{ value: string, label: string }>}
+ * @returns {Array<{ value: string, label: string, available: boolean, reason?: string }>}
  */
 export function routesForDeck(deck) {
-  const all = [
-    { value: Routes.REFLEX, label: ROUTE_LABELS[Routes.REFLEX] },
-    { value: Routes.CONTEXT_CLOZE, label: ROUTE_LABELS[Routes.CONTEXT_CLOZE] },
-    { value: Routes.VARIABLE_CLOZE, label: ROUTE_LABELS[Routes.VARIABLE_CLOZE] },
-    { value: Routes.SENSORY_FLASH, label: ROUTE_LABELS[Routes.SENSORY_FLASH] }
+  const cap = deckCapabilities(deck);
+  const cloze = cap.content === DeckContent.SENTENCES;
+  const native = cap.script === DeckScript.NATIVE;
+  const audio = cap.audio !== false;
+  return [
+    { value: Routes.REFLEX, label: ROUTE_LABELS[Routes.REFLEX], available: true },
+    { value: Routes.CONTEXT_CLOZE, label: ROUTE_LABELS[Routes.CONTEXT_CLOZE], available: cloze, reason: cloze ? undefined : CLOZE_REASON },
+    { value: Routes.VARIABLE_CLOZE, label: ROUTE_LABELS[Routes.VARIABLE_CLOZE], available: cloze, reason: cloze ? undefined : CLOZE_REASON },
+    { value: Routes.SENSORY_FLASH, label: ROUTE_LABELS[Routes.SENSORY_FLASH], available: audio, reason: audio ? undefined : AUDIO_REASON },
+    { value: Routes.STRICT_PRODUCTION, label: ROUTE_LABELS[Routes.STRICT_PRODUCTION], available: native, reason: native ? undefined : NATIVE_REASON }
   ];
-  if (deckCapabilities(deck).script === DeckScript.NATIVE) {
-    all.push({ value: Routes.STRICT_PRODUCTION, label: ROUTE_LABELS[Routes.STRICT_PRODUCTION] });
-  }
-  return all;
+}
+
+/** The routes a deck can actually run (#24). */
+export function availableRoutes(deck) {
+  return routesForDeck(deck).filter((r) => r.available);
 }
 
 export const HESITATION_THRESHOLD_MS = 3000;

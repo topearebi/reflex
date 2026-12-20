@@ -1336,7 +1336,9 @@ body[data-route="strict-production"] .answer-input.is-composing {
   font-size: clamp(1.4rem, 5vw, 1.85rem);
   font-weight: 700;
   line-height: 1.2;
-  text-wrap: balance;
+  /* Deck names carry units like "HSK 1": fill lines greedily so a balanced split
+     cannot strand the number on the next line. */
+  text-wrap: pretty;
 }
 
 .hero-card__meta {
@@ -1444,7 +1446,10 @@ body[data-route="strict-production"] .answer-input.is-composing {
 .home-intro__text {
   font-size: 0.9rem;
   color: var(--muted);
+  text-wrap: pretty;
 }
+
+.home-intro > .chip { flex: none; white-space: nowrap; }
 
 .home-hub__quick-actions {
   display: grid;

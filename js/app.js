@@ -477,12 +477,12 @@ class App {
     const routeLabel = ROUTE_LABELS[route] || "Speed Sprint";
 
     if (el.heroTitle) {
-      el.heroTitle.textContent = `Resume ${deck?.name || "Drill"}: ${routeLabel}`;
+      el.heroTitle.textContent = deck?.name || "Drill";
     }
     const pool = store.pool();
     const streak = store.session.streak;
     if (el.heroMeta) {
-      el.heroMeta.textContent = `${pool.length} card${pool.length === 1 ? "" : "s"} in queue · ${streak} streak`;
+      el.heroMeta.textContent = `${routeLabel} · ${pool.length} card${pool.length === 1 ? "" : "s"} to go · ${streak} streak`;
     }
     if (el.btnQuickResume) {
       el.btnQuickResume.textContent = `Resume ${routeLabel}`;
@@ -546,7 +546,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=6").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=7").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).

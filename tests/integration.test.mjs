@@ -179,3 +179,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
 });
 
+test("Audio Flashcards HUD reports cards seen, not a score or streak (#25)", () => {
+  const appContent = readFileSync(new URL("../js/app.js", import.meta.url), "utf-8");
+  const body = appContent.slice(appContent.indexOf("  updateStats()"), appContent.indexOf("  applyLanguage("));
+  assert.ok(body.length > 0, "app.js must define updateStats()");
+  const hudLine = body.match(/sensoryHudText\.textContent\s*=\s*([^;]+);/);
+  assert.ok(hudLine, "updateStats must set the sensory HUD text");
+  assert.ok(/sessionCardsSeen/.test(body), "The audio HUD must read the cards-seen counter");
+  assert.ok(!/streak/.test(hudLine[1]), "The audio HUD must not show a streak");
+});
+

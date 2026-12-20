@@ -425,3 +425,51 @@ test("D4. Tap overrides the loop: reveal now, advance now, and no double advance
   assert.deepEqual(advanced, ["card-0"], "The cancelled auto-advance must not fire a second time");
   controller.cancelTimers();
 });
+
+/* =========================================================================
+   F. Exposure Route Scoring (regression #25)
+   ========================================================================= */
+
+test("F1. Audio Flashcards banks no scored result (regression #25)", () => {
+  const cards = createMockCards(3);
+  const mockAudio = new MockAudio();
+  const store = new Store();
+
+  const controller = new RouteController({
+    defaultRoute: Routes.SENSORY_FLASH,
+    store,
+    audio: mockAudio,
+    queue: cards
+  });
+
+  controller.mountCard(cards[0]);
+  controller.handlePacingTimeout();  // reveal via the pacing countdown
+  controller.advanceCard(true, "tap");
+  controller.advanceCard(true, "auto");
+
+  assert.equal(store.session.attempts, 0, "An audio session must not add scored attempts");
+  assert.equal(store.session.correct, 0, "Accuracy must be untouched");
+  assert.equal(store.session.streak, 0, "Best streak must be untouched");
+  assert.equal(Object.keys(store.state.progress).length, 0, "Mastery progress must be untouched");
+  assert.equal(store.stumbleQueue.length, 0, "The audio route must not schedule stumbles");
+  controller.cancelTimers();
+});
+
+test("F2. Scored routes still bank the correct answer (control for #25)", () => {
+  const cards = createMockCards(3);
+  const store = new Store();
+
+  const controller = new RouteController({
+    defaultRoute: Routes.REFLEX,
+    store,
+    queue: cards
+  });
+
+  controller.mountCard(cards[0]);
+  controller.handleInput("answer0"); // final character matches target
+
+  assert.equal(store.session.correct, 1, "Speed Sprint must still bank the correct answer");
+  assert.equal(store.session.attempts, 1);
+  assert.equal(store.session.streak, 1);
+  controller.cancelTimers();
+});

@@ -101,6 +101,7 @@ class App {
 
     this.sessionStartTime = Date.now();
     this.sessionCardsCleared = 0;
+    this.sessionCardsSeen = 0;
     this.activeClozeInput = null;
     this.sessionShowHints = true;
     this._editingDeckId = null;
@@ -254,6 +255,7 @@ class App {
     // Route-changed handler for DOM chrome toggling. Home stays neutral, so the
     // route chrome is only applied while the drill stage is showing.
     this.routeController.addEventListener("route-changed", ({ detail: { route } }) => {
+      if (route === Routes.SENSORY_FLASH) this.sessionCardsSeen = 0;
       if (document.body.dataset.view === "stage") this.applyRouteChrome(route);
     });
 
@@ -631,6 +633,7 @@ class App {
       if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
         // Hand the card to the route so its pacing, tap surface and auto-advance
         // loop drive the audio-first stage.
+        this.sessionCardsSeen++;
         this.routeController.mountCard(card);
       }
 
@@ -780,7 +783,9 @@ class App {
     this.el.statAccuracy.textContent = attempts ? `${Math.round((correct / attempts) * 100)}%` : "–";
     this.el.statPool.textContent = this.store.pool().length;
     if (this.el.sensoryHudText) {
-      this.el.sensoryHudText.textContent = `${streak} streak · ${this.store.pool().length} cards`;
+      // Exposure route: report cards seen, never a score or streak (#25).
+      const seen = this.sessionCardsSeen;
+      this.el.sensoryHudText.textContent = `${seen} seen · ${this.store.pool().length} cards`;
     }
   }
 

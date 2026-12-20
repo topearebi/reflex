@@ -537,11 +537,20 @@ export class RouteController extends EventTarget {
     this.spliceStumble(failedCard, 3);
 
     // Record miss in store and token ledger
-    if (this.store) {
-      this.store.record(failedCard, false);
-    }
+    this.#recordScored(failedCard, false);
 
     this.dispatchEvent(new CustomEvent("stumble", { detail: { card: failedCard, reason } }));
+  }
+
+  /**
+   * Banks a scored result, unless the active route is unscored.
+   *
+   * Audio Flashcards (Sensory Flash) is an exposure mode: its cards must not
+   * move mastery, accuracy or best streak (#25). Exposure bookkeeping is #26.
+   */
+  #recordScored(card, correct) {
+    if (!this.store || this.activeRoute === Routes.SENSORY_FLASH) return;
+    this.store.record(card, correct);
   }
 
   advanceCard(success = true, value = "") {
@@ -559,8 +568,8 @@ export class RouteController extends EventTarget {
       }
     }
 
-    if (this.store && success) {
-      this.store.record(this.activeCard, true);
+    if (success) {
+      this.#recordScored(this.activeCard, true);
     }
 
     const isSpeedMode = this.store?.mode !== Modes.STRICT && this.activeRoute !== Routes.STRICT_PRODUCTION;

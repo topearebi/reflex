@@ -31,6 +31,7 @@ export class AudioController {
       (typeof window !== "undefined" && window.speechSynthesis ? window.speechSynthesis : null);
     this.fetchAudio = options.fetchAudio || this._defaultFetchAudio.bind(this);
     this.autoplaySetting = options.autoplay || options.autoplaySetting || AutoplaySettings.MOUNT;
+    this.speechLang = options.speechLang || "";
 
     this.bufferMap = new Map(); // cardId -> AudioBuffer
     this.lookaheadQueue = []; // array of card IDs currently buffered
@@ -51,6 +52,14 @@ export class AudioController {
 
   getAutoplaySetting() {
     return this.autoplaySetting;
+  }
+
+  /**
+   * Sets the BCP-47 tag used for speech when a card carries no language of its own.
+   * Empty clears it, falling back to the card's answerLang.
+   */
+  setSpeechLang(lang) {
+    this.speechLang = lang || "";
   }
 
   /**
@@ -321,8 +330,10 @@ export class AudioController {
     return new Promise((resolve) => {
       let aborted = false;
       try {
-        const text = card.answer || card.prompt || card.script || "";
-        const lang = card.lang || card.answerLang || "en";
+        // Speak the side being drilled, never the translated answer: for a
+        // "我 -> wo3" card, "wo3" is romanisation, not a word to pronounce.
+        const text = card.speech || card.prompt || card.answer || card.script || "";
+        const lang = card.lang || this.speechLang || card.answerLang || "en";
         const UtteranceClass =
           typeof SpeechSynthesisUtterance !== "undefined"
             ? SpeechSynthesisUtterance

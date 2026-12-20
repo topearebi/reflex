@@ -193,3 +193,38 @@ test("audio.js: audio buffer retention keeps stumble-recycled cards in memory un
   assert.ok(!controller.isBuffered("stumble-card-99"), "stumble-card-99 should be evicted after being cleared");
 });
 
+
+test("audio.js: speech speaks the drilled word, never the translated answer", async () => {
+  const spoken = [];
+  class MockSpeechSynthesis {
+    speak(u) {
+      spoken.push({ text: u.text, lang: u.lang });
+      setTimeout(() => u.onend?.(), 5);
+    }
+    cancel() {}
+  }
+  class MockUtterance {
+    constructor(text) {
+      this.text = text;
+      this.lang = "";
+    }
+  }
+
+  const controller = new AudioController({
+    speechSynthesis: new MockSpeechSynthesis(),
+    SpeechSynthesisUtterance: MockUtterance,
+    autoUnlock: false
+  });
+  controller.setSpeechLang("zh-CN");
+
+  // A card whose answer is romanisation: "wo3" must never be handed to TTS.
+  const withSpeech = { id: "zh-1", prompt: "我", answer: "wo3", answers: ["wo3"], speech: "我" };
+  assert.equal((await controller.playCurrent(withSpeech)).mode, "speech");
+  assert.equal(spoken[0].text, "我");
+  assert.equal(spoken[0].lang, "zh-CN");
+
+  const plain = { id: "zh-2", prompt: "你", answer: "ni3", answers: ["ni3"] };
+  assert.equal((await controller.playCurrent(plain)).mode, "speech");
+  assert.equal(spoken[1].text, "你", "the prompt is spoken when no explicit speech text is set");
+  assert.equal(spoken[1].lang, "zh-CN", "the controller's speech language applies when the card carries none");
+});

@@ -53,6 +53,10 @@ export class RecallEngine extends EventTarget {
       };
     }
     const orig = card._original;
+    // The side worth speaking aloud is the deck's own text, whatever role the
+    // learner is currently drilling (flipping roles must not make TTS read the
+    // romanisation or the translation).
+    card.speech = orig.prompt;
     const pRole = this.activePromptRole || "prompt";
     const tRole = this.activeTargetRole || "answer";
 

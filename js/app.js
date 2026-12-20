@@ -7,7 +7,7 @@ import { RecallEngine } from "./engine.js";
 import { modesForDeck } from "./normalizer.js";
 import { parseTSV, readJSONFile, downloadJSON } from "./importer.js";
 import { GitHubSync } from "./github-sync.js";
-import { AudioController } from "./audio.js";
+import { AudioController, AutoplaySettings } from "./audio.js";
 import { renderCloze } from "./cloze.js";
 import { Routes, RouteController, ROUTE_LABELS, isNativeTypingCompatible, routesForDeck } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
@@ -76,6 +76,7 @@ class App {
       ghToken: $("ghToken"), ghRepo: $("ghRepo"), ghPath: $("ghPath"), btnTestSync: $("btnTestSync"),
       btnSync: $("btnSync"), syncStatus: $("syncStatus"), btnPublishDeck: $("btnPublishDeck"), publishStatus: $("publishStatus"),
       optDefaultHints: $("optDefaultHints"), optDefaultStrictness: $("optDefaultStrictness"),
+      optAudio: $("optAudio"),
       themeSelect: $("themeSelect"), colorModeSelect: $("colorModeSelect"), nightThemeSelect: $("nightThemeSelect"),
 
       // Tabular Deck Builder
@@ -120,11 +121,33 @@ class App {
     this.bindHomeHub();
     this.bindSheets();
     this.bindSettings();
+    this.bindAudio();
     this.bindTabularDeckBuilder();
     this.bindEngine();
     this.bindServiceWorker();
     void this.initAppearance();
     await this.loadDecks();
+  }
+
+  /** Sound is a stored preference; one switch covers the drill and Audio Flashcards. */
+  bindAudio() {
+    this.el.optAudio?.addEventListener("change", () => {
+      this.setAudioEnabled(Boolean(this.el.optAudio.checked));
+    });
+  }
+
+  setAudioEnabled(enabled) {
+    this.store.state.prefs.audioEnabled = enabled;
+    this.store.save();
+    this.applyAudioPref();
+    if (!enabled) this.audio.stopAll();
+  }
+
+  applyAudioPref() {
+    const enabled = this.store.state.prefs.audioEnabled !== false;
+    this.audio.setAutoplaySetting(enabled ? AutoplaySettings.MOUNT : AutoplaySettings.MUTE);
+    this.audio.setSpeechLang(this.store.currentDeck?.lang || "");
+    if (this.el.optAudio) this.el.optAudio.checked = enabled;
   }
 
   /** Mount the shared appearance controls once the engine has its manifest. */
@@ -146,6 +169,7 @@ class App {
   async loadDecks() {
     await this.store.init();
     this.renderDeck();
+    this.applyAudioPref();
     if (this.store.deckIds().length === 0) {
       this.showHomeError();
       return;
@@ -153,7 +177,8 @@ class App {
     this.hideHomeError();
     this.renderHomeHub();
     this.showHomeHub();
-    this.engine.next();
+    // No card is mounted until the learner starts: mounting here would speak the
+    // first card's answer over the deck menu and burn that card unseen.
   }
 
   /* ---------------- stage ---------------- */
@@ -425,6 +450,8 @@ class App {
   }
 
   showHomeHub() {
+    // Nothing may keep speaking over the deck menu.
+    this.audio.stopAll();
     this.renderHomeHub();
     if (this.el.homeHub) {
       this.el.homeHub.hidden = false;
@@ -546,7 +573,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=7").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=8").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -589,13 +616,16 @@ class App {
       el.btnReveal.textContent = "Reveal";
       el.input.placeholder = "Type the answer";
 
-      // Lookahead queue buffering and audio playback
+      // Lookahead queue buffering. Only the audio-first route speaks on mount: in a
+      // typing drill the answer is still unknown, so speech there plays on reveal.
       const pool = store.pool();
       const currentIdx = pool.findIndex((c) => c.id === card.id);
       if (currentIdx !== -1) {
         this.audio.preloadQueue(pool, currentIdx, { stumbleQueue: this.store.stumbleQueue });
       }
-      this.audio.playCurrent(card);
+      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
+        this.audio.playCurrent(card);
+      }
 
       // Dynamic cloze rendering vs standard prompt
       if (card.cloze) {
@@ -696,6 +726,8 @@ class App {
       }
       this.missCount++;
       if (this.missCount <= 3) el.helpLine.textContent = "Type the answer shown to move on.";
+      // The answer is on screen now, so speaking it is reinforcement, not a spoiler.
+      if (failedCard) this.audio.playCurrent(failedCard, "reveal");
     });
 
 
@@ -760,6 +792,7 @@ class App {
   renderDeck() {
     const deck = this.store.currentDeck;
     this.applyLanguage(deck);
+    this.audio.setSpeechLang(deck?.lang || "");
     this.renderDeckButton();
     if (this.el.practice.open) this.renderPractice();
   }
@@ -1057,6 +1090,9 @@ class App {
 
     if (el.optDefaultHints) {
       el.optDefaultHints.checked = store.state.prefs.defaultShowHints !== false;
+    }
+    if (el.optAudio) {
+      el.optAudio.checked = store.state.prefs.audioEnabled !== false;
     }
     if (el.optDefaultStrictness) {
       el.optDefaultStrictness.value = store.state.prefs.defaultStrictness || "standard";

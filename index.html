@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=7" />
+  <link rel="stylesheet" href="css/app.css?v=8" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -380,6 +380,10 @@
               <input id="optDefaultHints" type="checkbox" checked />
               <span>Show hints and subtitles on cards by default</span>
             </label>
+            <label class="field field--check">
+              <input id="optAudio" type="checkbox" checked />
+              <span>Speak cards aloud when the answer is revealed</span>
+            </label>
             <label class="field" style="margin-top: 14px;">
               <span class="field__label">Default strictness</span>
               <select id="optDefaultStrictness">
@@ -486,10 +490,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=7"></script>
+  <script type="module" src="js/app.js?v=8"></script>
   <script>
     if ("serviceWorker" in navigator) {
-      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=7").catch(() => {}));
+      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=8").catch(() => {}));
     }
   </script>
 </body>

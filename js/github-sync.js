@@ -9,6 +9,8 @@
 const CONFIG_KEY = "reflex_github_sync_cfg_v1";
 const LEGACY_CONFIG_KEY = "speedrecall_github_sync_cfg_v1";
 
+import { deckForExport } from "./state.js";
+
 function encodeBase64(str) {
   const bytes = new TextEncoder().encode(str);
   let bin = "";
@@ -165,6 +167,16 @@ export class GitHubSync {
   }
 
   /**
+   * Publishes the deck with `deckId` (default: the current deck) as a clean
+   * `format: 2` file. Wraps publishDeckToRepo so callers need only the id.
+   */
+  async publishDeck(deckId = this.store.currentDeckId) {
+    const deck = this.store.getDeck(deckId);
+    if (!deck) throw new Error("No deck to publish.");
+    return this.publishDeckToRepo(deck, this.config.token, this.config.repo);
+  }
+
+  /**
    * Publishes a deck as data/<deckId>.json and registers it in data/manifest.json
    * on the specified GitHub repository.
    */
@@ -192,23 +204,8 @@ export class GitHubSync {
       deckSha = file.sha;
     }
 
-    // 2. Prepare clean deck JSON without runtime-only fields
-    const rawCards = deck.rawCards || deck.cards || [];
-    const cleanDeck = {
-      name: deck.name,
-      lang: deck.lang || "",
-      answerLang: deck.answerLang || "",
-      romanization: deck.romanization || "",
-      defaultMode: deck.defaultMode || "standard",
-      cards: rawCards.map((c) => ({
-        id: c.id,
-        group: c.group || "General",
-        unit: c.unit || "General",
-        prompt: c.prompt,
-        subtitle: c.subtitle || "",
-        answer: c.answers?.[0] || c.answer || ""
-      }))
-    };
+    // 2. Prepare a clean format-2 deck file (#42)
+    const cleanDeck = deckForExport(deck);
 
     // 3. PUT deck file
     const deckBody = {

@@ -1853,6 +1853,61 @@ body[data-route="sensory-flash"] .topbar,
   background: var(--danger-tint);
 }
 
+/* ---------- Deck builder: fields strip (#42) ---------- */
+.deck-fields {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  background: var(--bg);
+}
+
+.deck-fields__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.deck-fields__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deck-field-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1.4fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.deck-field-row select,
+.deck-field-row input {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: inherit;
+}
+
+.deck-field-row select:focus,
+.deck-field-row input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.deck-defaults {
+  margin-top: 10px;
+}
+
+.deck-defaults .field {
+  flex: 1;
+}
+
 /* ---------- Reduced motion ---------- */
 /* Placed last so it overrides the base rules. Reduce, don't erase: keep colour,
    opacity, and functional feedback (correct-answer flash, pacing countdown,

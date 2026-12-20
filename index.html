@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=13" />
+  <link rel="stylesheet" href="css/app.css?v=14" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -412,13 +412,31 @@
             <input id="tabularDeckName" type="text" placeholder="e.g. French Sentences" />
           </label>
           <label class="field" style="flex: 1.2;">
-            <span class="field__label">Prompt Language</span>
+            <span class="field__label">Language</span>
             <select id="tabularDeckLang"></select>
           </label>
-          <label class="field field--check" style="flex: 1; align-self: flex-end; padding-bottom: 8px;">
-            <input id="tabularDeckPinyin" type="checkbox" />
-            <span>Pinyin tones checking</span>
-          </label>
+        </div>
+
+        <div class="deck-fields">
+          <div class="deck-fields__head">
+            <span class="field__label">Fields</span>
+            <button type="button" id="btnDeckFieldAdd" class="chip">+ Add field</button>
+          </div>
+          <div id="deckFieldsList" class="deck-fields__list"></div>
+          <div class="field-row deck-defaults">
+            <label class="field">
+              <span class="field__label">Prompt field</span>
+              <select id="deckDefaultPrompt"></select>
+            </label>
+            <label class="field">
+              <span class="field__label">Target field</span>
+              <select id="deckDefaultTarget"></select>
+            </label>
+            <label class="field">
+              <span class="field__label">Spoken field</span>
+              <select id="deckDefaultSpeech"></select>
+            </label>
+          </div>
         </div>
 
         <div class="grid-actions-ribbon">
@@ -428,8 +446,8 @@
         </div>
 
         <div id="gridPasteArea" class="grid-paste-area" hidden>
-          <p class="note">Paste tab-separated rows from Anki or spreadsheet (columns: Prompt, Answer, Hint, Unit):</p>
-          <textarea id="gridPasteText" rows="4" placeholder="Prompt [TAB] Answer [TAB] Hint [TAB] Unit"></textarea>
+          <p class="note">Paste tab-separated rows. An optional header row names the fields — <code>id[:role[:system]]</code>, with <code>*</code> marking the prompt field and <code>^</code> the target; a column headed <code>accepts</code> holds <code>|</code>-separated alternates. Without a header the columns are Prompt, Answer, Hint, Unit.</p>
+          <textarea id="gridPasteText" rows="4" placeholder="*term:writing:plain&#9;^meaning:meaning:plain&#9;hint:context:plain"></textarea>
           <div class="action-row" style="margin-top: 8px;">
             <button type="button" id="btnGridApplyPaste" class="primary-button">Populate Grid</button>
             <button type="button" id="btnGridCancelPaste" class="secondary-button">Cancel</button>
@@ -439,13 +457,7 @@
         <div class="deck-grid-container">
           <table class="deck-grid-table">
             <thead>
-              <tr>
-                <th style="width: 42%;">PROMPT / CLOZE SENTENCE</th>
-                <th style="width: 25%;">ANSWER</th>
-                <th style="width: 18%;">HINT / SUBTITLE</th>
-                <th style="width: 10%;">UNIT</th>
-                <th style="width: 5%;"></th>
-              </tr>
+              <tr id="deckGridHead"></tr>
             </thead>
             <tbody id="deckGridTbody"></tbody>
           </table>
@@ -490,10 +502,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=13"></script>
+  <script type="module" src="js/app.js?v=14"></script>
   <script>
     if ("serviceWorker" in navigator) {
-      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=13").catch(() => {}));
+      addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=14").catch(() => {}));
     }
   </script>
 </body>

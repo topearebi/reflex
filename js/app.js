@@ -2,7 +2,7 @@
  * js/app.js — binds the UI to the store and drill engine.
  */
 
-import { Store, unitKey } from "./state.js";
+import { Store, unitKey, cardView, roleOptionsFor } from "./state.js";
 import { RecallEngine } from "./engine.js";
 import { modesForDeck } from "./normalizer.js";
 import { parseTSV, readJSONFile, downloadJSON } from "./importer.js";
@@ -580,7 +580,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=12").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=13").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -972,8 +972,15 @@ class App {
     }
 
     if (el.roleFrontSelect && el.roleBackSelect) {
-      el.roleFrontSelect.value = this.engine.activePromptRole || "script";
-      el.roleBackSelect.value = this.engine.activeTargetRole || "phonetic";
+      // The role matrix lists the deck's own fields (#41); a fieldless deck
+      // falls back to the legacy script/phonetic/gloss trio.
+      const roles = roleOptionsFor(deck);
+      el.roleFrontSelect.replaceChildren(...roles.map((r) => new Option(r.label, r.id)));
+      el.roleBackSelect.replaceChildren(...roles.map((r) => new Option(r.label, r.id)));
+      const promptDefault = this.engine.activePromptRole || deck?.defaultPair?.prompt?.[0] || roles[0]?.id || "";
+      const targetDefault = this.engine.activeTargetRole || deck?.defaultPair?.target || roles[1]?.id || roles[0]?.id || "";
+      el.roleFrontSelect.value = promptDefault;
+      el.roleBackSelect.value = targetDefault;
     }
 
     if (el.sessionShowHints) {
@@ -1035,7 +1042,7 @@ class App {
         const preview = document.createElement("span");
         preview.className = "unit__preview";
         setAttr(preview, "lang", deck?.lang || "");
-        const shown = cards.slice(0, PREVIEW_TOKENS).map((c) => c.prompt);
+        const shown = cards.slice(0, PREVIEW_TOKENS).map((c) => cardView(deck, c).prompt);
         preview.textContent = shown.join(" ") + (cards.length > PREVIEW_TOKENS ? " …" : "");
         const bar = document.createElement("span");
         bar.className = "unit__bar";
@@ -1319,7 +1326,7 @@ class App {
       if (el.tabularDeckName) el.tabularDeckName.value = deckToEdit.name;
       if (el.tabularDeckLang) el.tabularDeckLang.value = deckToEdit.lang || "";
       if (el.tabularDeckPinyin) el.tabularDeckPinyin.checked = deckToEdit.romanization === "pinyin";
-      this.renderGridRows(deckToEdit.cards || []);
+      this.renderGridRows((deckToEdit.cards || []).map((c) => cardView(deckToEdit, c)));
     } else {
       this._editingDeckId = null;
       if (el.newDeckTitle) el.newDeckTitle.textContent = "Tabular Deck Builder";

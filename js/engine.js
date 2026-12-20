@@ -11,6 +11,7 @@
 
 import { evaluateInput, isMatch, Modes } from "./normalizer.js";
 import { hasLegacyCloze, generateCloze } from "./cloze.js";
+import { cardView } from "./state.js";
 
 const ADVANCE_DELAY = 140;
 const CORRECTION_DELAY = 220;
@@ -22,11 +23,17 @@ export class RecallEngine extends EventTarget {
     this.card = null;
     this.phase = "empty";
     this._timer = null;
-    this.activePromptRole = "prompt";
-    this.activeTargetRole = "answer";
+    // Active roles are field ids (format 2); null means "use the deck's defaultPair".
+    this.activePromptRole = null;
+    this.activeTargetRole = null;
 
     const refresh = () => this.#onPoolChange();
-    store.addEventListener("deck-changed", () => this.next());
+    store.addEventListener("deck-changed", () => {
+      // A new deck has its own fields; drop the previous deck's field ids.
+      this.activePromptRole = null;
+      this.activeTargetRole = null;
+      this.next();
+    });
     store.addEventListener("units-changed", refresh);
     store.addEventListener("deck-updated", refresh);
   }
@@ -35,87 +42,85 @@ export class RecallEngine extends EventTarget {
     this.dispatchEvent(new CustomEvent(type, { detail: { card: this.card, phase: this.phase, ...detail } }));
   }
 
+  /** The active prompt field id(s) and target field id, defaulting to the deck. */
+  #activePair() {
+    const deck = this.store?.currentDeck || {};
+    const pair = deck.defaultPair || {};
+    const promptIds = this.activePromptRole
+      ? [this.activePromptRole]
+      : (Array.isArray(pair.prompt) ? pair.prompt : [pair.prompt]).filter(Boolean);
+    const targetId = this.activeTargetRole || pair.target || null;
+    return { promptIds, targetId };
+  }
+
   /**
-   * Applies activePromptRole and activeTargetRole transformations to a card instance.
+   * Resolves a card's runtime view from its field values (format 2), applying the
+   * active prompt/target field ids. A legacy card (no `values`) is passed through.
+   * The stored card is never mutated: the runtime copy carries `_source`.
    */
-  #applyRoles(card) {
+  #applyRoles(sourceCard) {
+    if (!sourceCard) return null;
+    const deck = this.store?.currentDeck || {};
+    const card = cardView(deck, sourceCard);
     if (!card) return null;
-    if (!card._original) {
-      card._original = {
-        prompt: card.prompt,
-        answer: card.answer,
-        answers: card.answers ? [...card.answers] : (card.answer ? [card.answer] : []),
-        subtitle: card.subtitle,
-        script: card.script,
-        phonetic: card.phonetic,
-        gloss: card.gloss,
-        aliases: card.aliases ? [...card.aliases] : []
-      };
+    card._source = sourceCard;
+
+    const fields = Array.isArray(deck.fields) ? deck.fields : [];
+    const values = sourceCard.values;
+    const { promptIds, targetId } = this.#activePair();
+    if (values && fields.length && (this.activePromptRole || this.activeTargetRole)) {
+      const val = (id) => (values[id] != null ? String(values[id]).normalize("NFC").trim() : "");
+      const prompt = promptIds.map(val).filter(Boolean).join(" ");
+      const target = targetId ? val(targetId) : "";
+      if (prompt) card.prompt = prompt;
+      if (target) {
+        const accepts = Array.isArray(sourceCard.accepts) ? sourceCard.accepts : [];
+        card.answer = target;
+        card.answers = [target, ...accepts].filter(Boolean);
+        card.aliases = accepts;
+      }
     }
-    const orig = card._original;
-    // The side worth speaking aloud is the deck's own text, whatever role the
-    // learner is currently drilling (flipping roles must not make TTS read the
-    // romanisation or the translation).
-    card.speech = orig.prompt;
-    const pRole = this.activePromptRole || "prompt";
-    const tRole = this.activeTargetRole || "answer";
-
-    if (pRole === "prompt" && tRole === "answer") {
-      card.prompt = orig.prompt;
-      card.answers = [...orig.answers];
-      card.answer = orig.answers[0] || orig.answer;
-      return card;
-    }
-
-    if (pRole === "answer" && tRole === "prompt") {
-      card.prompt = orig.answers[0] || orig.answer;
-      card.answers = [orig.prompt];
-      card.answer = orig.prompt;
-      return card;
-    }
-
-    const getVal = (role, defaultVal) => {
-      if (role === "script") return orig.script || orig.prompt || defaultVal;
-      if (role === "phonetic") return orig.phonetic || orig.answers[0] || orig.subtitle || defaultVal;
-      if (role === "gloss") return orig.gloss || orig.subtitle || orig.prompt || defaultVal;
-      if (role === "answer") return orig.answers[0] || orig.answer || defaultVal;
-      if (role === "prompt") return orig.prompt || defaultVal;
-      return defaultVal;
-    };
-
-    const promptVal = getVal(pRole, orig.prompt);
-    const targetVal = getVal(tRole, orig.answers[0] || orig.answer);
-
-    card.prompt = promptVal;
-    card.answers = [targetVal];
-    card.answer = targetVal;
+    const targetField = fields.find((f) => f.id === targetId);
+    card._system = targetField?.system;
     return card;
   }
 
   /**
-   * Sets the active prompt and target roles and re-renders current card if present.
+   * Sets the active prompt and target field ids and re-renders the current card.
    */
-  setRoles(promptRole = "prompt", targetRole = "answer") {
-    this.activePromptRole = promptRole;
-    this.activeTargetRole = targetRole;
+  setRoles(promptRole = null, targetRole = null) {
+    this.activePromptRole = promptRole || null;
+    this.activeTargetRole = targetRole || null;
     if (this.card) {
-      this.card = this.#applyRoles(this.card);
+      this.card = this.#applyRoles(this.card._source || this.card);
       this.#emit("card");
     }
   }
 
   /**
-   * Instantly flips Front (prompt) and Back (target) roles and re-renders active card.
+   * Instantly flips the active prompt and target fields and re-renders the card.
    */
   flipRoles() {
-    const prevP = this.activePromptRole || "prompt";
-    const prevT = this.activeTargetRole || "answer";
-    this.activePromptRole = prevT;
-    this.activeTargetRole = prevP;
+    const { promptIds, targetId } = this.#activePair();
+    this.activePromptRole = targetId || null;
+    this.activeTargetRole = promptIds[0] || null;
     if (this.card) {
-      this.card = this.#applyRoles(this.card);
+      this.card = this.#applyRoles(this.card._source || this.card);
       this.#emit("card");
     }
+  }
+
+  /** True when a card has a non-empty value for every field the active pair needs. */
+  #cardHasPair(card) {
+    const deck = this.store?.currentDeck;
+    const fields = Array.isArray(deck?.fields) ? deck.fields : [];
+    if (!card?.values || !fields.length) return true;
+    const { promptIds, targetId } = this.#activePair();
+    const has = (id) => {
+      const v = card.values[id];
+      return v != null && String(v).trim() !== "";
+    };
+    return promptIds.every(has) && (!targetId || has(targetId));
   }
 
   /**
@@ -123,16 +128,16 @@ export class RecallEngine extends EventTarget {
    */
   #prepareCard(sourceCard) {
     if (!sourceCard) return null;
-    const card = { ...sourceCard };
+    const card = this.#applyRoles(sourceCard);
 
     // Dynamically generate cloze structure if prompt contains legacy or sentence markup
-    if (hasLegacyCloze(card.prompt) || card.isCloze) {
+    if (card && (hasLegacyCloze(card.prompt) || card.isCloze)) {
       card.cloze = generateCloze(card, { ledger: this.store.tokenLedger });
       if (card.cloze?.target) {
         card.answers = [card.cloze.target, ...(card.answers || [])];
       }
     }
-    return this.#applyRoles(card);
+    return card;
   }
 
   /** Weighted random pick, never repeating the previous card, prioritizing due stumbles. */
@@ -149,8 +154,9 @@ export class RecallEngine extends EventTarget {
       }
     }
 
-    // 2. Regular roulette pick from selected pool
-    let pool = this.store.pool();
+    // 2. Regular roulette pick from selected pool, skipping cards the active
+    // pair cannot render (a card missing a value the prompt/target needs).
+    let pool = this.store.pool().filter((c) => this.#cardHasPair(c));
     if (pool.length === 0) return null;
     if (pool.length > 1 && this.card) pool = pool.filter((c) => c.id !== this.card.id);
     const now = Date.now();
@@ -179,7 +185,8 @@ export class RecallEngine extends EventTarget {
   #matches(value) {
     return evaluateInput(value, this.card.answers, this.card.aliases, {
       mode: this.store.mode,
-      deck: this.store.currentDeck
+      deck: this.store.currentDeck,
+      system: this.card._system
     });
   }
 

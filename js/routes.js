@@ -41,7 +41,7 @@ export function isNativeTypingCompatible(deck) {
   if (deck.romanization === "pinyin") return true;
   const lang = String(deck.lang || "").toLowerCase();
   if (/^(zh|ja|ko|ar|he|hi|th|ru|el|uk|fa|ur)/.test(lang)) return true;
-  if (Array.isArray(deck.cards) && deck.cards.some((c) => c?.script || isCJK(c?.answer || c?.prompt))) return true;
+  if (Array.isArray(deck.cards) && deck.cards.some((c) => c?.script || isCJK(c?.answer || c?.prompt) || (c?.values && Object.values(c.values).some((v) => isCJK(v))))) return true;
   return false;
 }
 
@@ -75,7 +75,15 @@ export function deckCapabilities(deck) {
 }
 
 function deckHasCloze(deck) {
-  return Array.isArray(deck?.cards) && deck.cards.some((c) => c && (c.isCloze || hasLegacyCloze(c.prompt)));
+  // Format 2 (#41): a `sentence` field is the declared cloze capability.
+  if (Array.isArray(deck?.fields) && deck.fields.some((f) => f.system === "sentence")) return true;
+  // Legacy decks (custom, until slice 3): the old per-card scan, on the stored
+  // slots or on the normalised `values`.
+  return Array.isArray(deck?.cards) && deck.cards.some((c) => c && (
+    c.isCloze ||
+    hasLegacyCloze(c.prompt) ||
+    (c.values && Object.values(c.values).some((v) => hasLegacyCloze(v)))
+  ));
 }
 
 // Reasons for an unavailable family. Data for the practice surface; #28 renders

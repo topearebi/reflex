@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v12
+  // 1. Verify cache name in sw.js is updated to reflex-v13
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v12["']/,
-    "sw.js must define CACHE_NAME as reflex-v12"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v13["']/,
+    "sw.js must define CACHE_NAME as reflex-v13"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,18 +143,18 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=12["']/,
-    "index.html must reference css/app.css?v=12"
+    /<link[^>]+href=["']css\/app\.css\?v=13["']/,
+    "index.html must reference css/app.css?v=13"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=12["']/,
-    "index.html must reference js/app.js?v=12"
+    /<script[^>]+src=["']js\/app\.js\?v=13["']/,
+    "index.html must reference js/app.js?v=13"
   );
   assert.match(
     htmlContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=12["']\)/,
-    "index.html must register sw.js with ?v=12 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=13["']\)/,
+    "index.html must register sw.js with ?v=13 query parameter"
   );
 
   // 7. Verify js/app.js handles controllerchange lifecycle updates
@@ -165,8 +165,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=12["']\)/,
-    "js/app.js must register sw.js with ?v=12 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=13["']\)/,
+    "js/app.js must register sw.js with ?v=13 query parameter"
   );
   assert.match(
     appContent,

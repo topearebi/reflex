@@ -238,43 +238,126 @@ function normaliseFields(raw) {
 }
 
 /**
- * Projects a format-2 card (`values`) onto the legacy raw shape the engine and
- * app still read, so slice 1 changes the data model without touching consumers.
- * Removed in slice 2 (#38). A legacy card (no `values`/`fields`) passes through.
+ * The inferred field set for a deck that declares none (a custom deck from the
+ * current editor, until slice 3 re-authors it in format 2). The ids are the old
+ * fixed role names so a legacy deck's target keeps its grading system.
  */
-export function projectRawCard(card, deck) {
-  if (!card || !card.values || !Array.isArray(deck?.fields) || !deck.fields.length) return card;
-  const fields = deck.fields;
+function legacyFields(raw = {}) {
+  const targetSystem = raw.romanization === "pinyin" ? "pinyin" : "latin-diacritic";
+  const answerLang = String(raw.answerLang || "");
+  return [
+    { id: "script", label: "Target language", role: Roles.WRITING, system: "plain", lang: String(raw.lang || ""), accepts: [], required: false },
+    { id: "phonetic", label: "Phonetic", role: Roles.PHONETIC, system: targetSystem, lang: answerLang, accepts: [], required: false },
+    { id: "gloss", label: "Meaning", role: Roles.MEANING, system: "plain", lang: answerLang, accepts: [], required: false },
+    { id: "subtitle", label: "Hint", role: Roles.CONTEXT, system: "plain", lang: "", accepts: [], required: false }
+  ];
+}
+
+/** Maps a legacy card's fixed slots onto `values` for a deck's declared fields. */
+function legacyValues(fields, raw = {}) {
+  const answers = Array.isArray(raw.answers)
+    ? raw.answers
+    : (raw.answer !== undefined ? [raw.answer] : (raw.phonetic !== undefined ? [raw.phonetic] : []));
+  const str = (v) => (v == null ? "" : String(v).normalize("NFC").trim());
+  const firstAnswer = str(answers[0]);
+  const prompt = str(raw.prompt ?? raw.script ?? raw.phonetic);
+  const byRole = {
+    [Roles.WRITING]: str(raw.script ?? raw.prompt ?? raw.phonetic),
+    [Roles.PHONETIC]: str(raw.phonetic ?? firstAnswer),
+    [Roles.MEANING]: str(raw.gloss ?? raw.subtitle),
+    [Roles.CONTEXT]: str(raw.subtitle ?? raw.gloss)
+  };
+  const values = {};
+  for (const f of fields) {
+    const v = byRole[f.role] || "";
+    if (v) values[f.id] = v;
+  }
+  // The deck's prompt field must carry the prompt even if its role is unusual.
+  const promptField = fields.find((f) => f.id === (Array.isArray(raw.defaultPair?.prompt) ? raw.defaultPair.prompt[0] : raw.defaultPair?.prompt));
+  if (prompt && promptField && !values[promptField.id]) values[promptField.id] = prompt;
+  return values;
+}
+
+/** A card's `values`: kept as declared, or read from a legacy card's fixed slots. */
+function cardValuesFor(deck, raw = {}) {
+  if (raw && raw.values && typeof raw.values === "object") {
+    const values = {};
+    for (const [id, v] of Object.entries(raw.values)) {
+      if (v == null) continue;
+      const s = String(v).normalize("NFC").trim();
+      if (s) values[id] = s;
+    }
+    return values;
+  }
+  return legacyValues(deck.fields || [], raw);
+}
+
+/** Extra accepted answers on a card: `accepts` plus legacy `answers[1..]`/`aliases`. */
+function cardAcceptsFor(raw = {}) {
+  const answers = Array.isArray(raw.answers) ? raw.answers : [];
+  const accepts = Array.isArray(raw.accepts) ? raw.accepts : [];
+  const aliases = Array.isArray(raw.aliases) ? raw.aliases : (raw.alias !== undefined ? [raw.alias] : []);
+  const out = [];
+  for (const a of [...accepts, ...answers.slice(1), ...aliases]) {
+    const s = String(a ?? "").normalize("NFC").trim();
+    if (s && !out.includes(s)) out.push(s);
+  }
+  return out;
+}
+
+/**
+ * The runtime view of a card, resolved from `values` + `fields` (format 2) or
+ * passed through unchanged for a legacy card. The engine, the editor and the
+ * app read prompt/answer/subtitle/script/phonetic/gloss from this, never from
+ * the stored card. Replaces the projection slice 1 stored on the card.
+ */
+export function cardView(deck, card) {
+  if (!card) return null;
+  const fields = Array.isArray(deck?.fields) ? deck.fields : [];
+  const values = card.values;
+  if (!values || !fields.length) return { ...card };
+
+  const val = (id) => (values[id] != null ? String(values[id]).normalize("NFC").trim() : "");
   const byId = (id) => fields.find((f) => f.id === id);
-  const val = (id) => (card.values[id] != null ? String(card.values[id]).normalize("NFC").trim() : "");
+  const byRole = (role, excludeId) => fields.find((f) => f.role === role && f.id !== excludeId) || fields.find((f) => f.role === role);
   const pair = deck.defaultPair || {};
   const promptIds = (Array.isArray(pair.prompt) ? pair.prompt : [pair.prompt]).filter(Boolean);
+  const targetId = pair.target;
   const prompt = promptIds.map(val).filter(Boolean).join(" ");
-  const target = byId(pair.target);
-  const answer = val(pair.target);
-  const accepts = (Array.isArray(card.accepts) ? card.accepts : target?.accepts) || [];
-  const writing = fields.find((f) => f.role === Roles.WRITING && f.id !== pair.target)
-    || fields.find((f) => f.role === Roles.WRITING);
+  const answer = val(targetId);
+  const accepts = Array.isArray(card.accepts) ? card.accepts : [];
+  const writing = byRole(Roles.WRITING, targetId);
   const phonetic = fields.find((f) => f.role === Roles.PHONETIC);
   const meaning = fields.find((f) => f.role === Roles.MEANING);
   const context = fields.find((f) => f.role === Roles.CONTEXT);
   const promptField = byId(promptIds[0]);
+  const speechId = deck.speechField || writing?.id || fields[0]?.id;
+  const speechField = byId(speechId);
   return {
-    id: card.id,
-    group: card.group,
-    unit: card.unit,
-    prompt: prompt || (phonetic ? val(phonetic.id) : answer),
+    ...card,
+    prompt: prompt || answer,
     answer,
     answers: [answer, ...accepts].filter(Boolean),
     aliases: accepts,
-    subtitle: context ? val(context.id) : (meaning ? val(meaning.id) : ""),
+    subtitle: (context ? val(context.id) : "") || (meaning ? val(meaning.id) : ""),
     script: writing ? val(writing.id) || null : null,
     phonetic: phonetic ? val(phonetic.id) : answer,
     gloss: meaning ? val(meaning.id) : "",
-    lang: promptField?.lang || "",
-    audio: null,
-    isCloze: promptField?.system === "sentence" || /\{\{c\d*::/.test(prompt)
+    speech: speechField ? val(speechField.id) || prompt : prompt,
+    lang: speechField?.lang || deck.lang || "",
+    isCloze: Boolean(card.isCloze) || promptField?.system === "sentence" || /\{\{c\d*::/.test(prompt)
   };
+}
+
+/** The prompt/target role options for the role matrix: the deck's own fields. */
+export function roleOptionsFor(deck) {
+  const fields = Array.isArray(deck?.fields) ? deck.fields : [];
+  if (fields.length) return fields.map((f) => ({ id: f.id, label: f.label || f.id }));
+  return [
+    { id: "script", label: "Target language" },
+    { id: "phonetic", label: "Phonetic" },
+    { id: "gloss", label: "Meaning" }
+  ];
 }
 
 /** Required field ids a card has no value for (format 2). */
@@ -287,28 +370,29 @@ export function missingRequired(fields, card) {
 }
 
 export function normalizeDeckMeta(raw = {}) {
+  // Format 2 (#40): the deck declares its fields; a deck that declares none
+  // (a custom deck until slice 3) gets the inferred legacy field set, so every
+  // deck the engine sees carries `fields`/`defaultPair`/`speechField`.
+  const declared = normaliseFields(raw.fields);
+  const fields = declared.length ? declared : legacyFields(raw);
   const meta = {
     name: String(raw.name || "Untitled deck").trim(),
     lang: raw.lang || "",
     answerLang: raw.answerLang || "",
     romanization: raw.romanization || "",
     dir: raw.dir || "",
-    defaultMode: raw.defaultMode || Modes.STANDARD
+    defaultMode: raw.defaultMode || Modes.STANDARD,
+    fields
   };
-  // Format 2 (#40): the deck declares its fields; grading reads the target field.
-  const fields = normaliseFields(raw.fields);
-  if (fields.length) {
-    meta.fields = fields;
-    const target = raw.defaultPair?.target || fields[0].id;
-    const rawPrompt = raw.defaultPair?.prompt;
-    const prompt = (Array.isArray(rawPrompt) ? rawPrompt : [rawPrompt]).filter(Boolean);
-    meta.defaultPair = { prompt: prompt.length ? prompt : [fields[0].id], target };
-    meta.speechField = raw.speechField || fields.find((f) => f.role === Roles.WRITING)?.id || fields[0].id;
-    const speech = fields.find((f) => f.id === meta.speechField);
-    if (speech?.lang) meta.lang = speech.lang;
-    const targetField = fields.find((f) => f.id === meta.defaultPair.target);
-    if (targetField?.lang) meta.answerLang = targetField.lang;
-  }
+  const target = raw.defaultPair?.target || (declared.length ? declared[0].id : "phonetic");
+  const rawPrompt = raw.defaultPair?.prompt;
+  const prompt = (Array.isArray(rawPrompt) ? rawPrompt : [rawPrompt]).filter(Boolean);
+  meta.defaultPair = { prompt: prompt.length ? prompt : [declared.length ? declared[0].id : "script"], target };
+  meta.speechField = raw.speechField || fields.find((f) => f.role === Roles.WRITING)?.id || fields[0].id;
+  const speech = fields.find((f) => f.id === meta.speechField);
+  if (speech?.lang) meta.lang = speech.lang;
+  const targetField = fields.find((f) => f.id === meta.defaultPair.target);
+  if (targetField?.lang) meta.answerLang = targetField.lang;
   // Carry a declared capability through (#23); a deck that declares none is inferred live.
   if (raw.capabilities && typeof raw.capabilities === "object") {
     meta.capabilities = { ...raw.capabilities };
@@ -318,24 +402,25 @@ export function normalizeDeckMeta(raw = {}) {
 }
 
 /**
- * Normalises a whole deck (format 2). Returns the deck meta plus cards, each a
- * format-2 card (`id`, `group`, `unit`, `values`, `accepts`) that also carries
- * the projected legacy view current consumers read. The projection is removed
- * in slice 2 (#38).
+ * Normalises a whole deck to format 2: the deck meta plus cards that carry only
+ * `{ id, group, unit, values, accepts }`. A legacy raw card is mapped onto the
+ * deck's fields; the projected legacy view slice 1 stored is gone (#41).
  */
 export function normalizeDeck(raw = {}, fallbackId = "") {
   const meta = normalizeDeckMeta(raw);
   const cards = (raw.cards || []).map((c, i) => {
-    const id = c?.id || `${fallbackId}-${i}`;
-    const missing = missingRequired(meta.fields, c);
+    const id = String(c?.id || `${fallbackId}-${i}`).normalize("NFC");
+    const values = cardValuesFor(meta, c);
+    const missing = missingRequired(meta.fields, { values });
     if (missing.length) console.warn(`Deck ${raw.id || fallbackId || meta.name} card ${id} is missing required field(s): ${missing.join(", ")}`);
-    const card = normalizeCard(projectRawCard(c, meta), id);
-    if (card && c && c.values) {
-      card.values = { ...c.values };
-      if (Array.isArray(c.accepts)) card.accepts = [...c.accepts];
-    }
-    return card;
-  }).filter(Boolean);
+    return {
+      id,
+      group: String(c?.group || "General").normalize("NFC").trim(),
+      unit: String(c?.unit || "General").normalize("NFC").trim(),
+      values,
+      accepts: cardAcceptsFor(c)
+    };
+  }).filter((c) => Object.keys(c.values).length > 0);
   return { ...meta, cards };
 }
 
@@ -505,9 +590,14 @@ export class Store extends EventTarget {
     let deck = null;
     if (this.builtIn[id]) {
       const extra = this.state.extraCards[id] || [];
-      deck = { id, ...this.builtIn[id], cards: [...this.builtIn[id].cards, ...extra] };
+      const base = this.builtIn[id];
+      // A built-in deck is already format 2; extra cards (editor/import) are
+      // legacy and get mapped onto the same fields by normalizeDeck.
+      deck = { ...normalizeDeck({ ...base, cards: [...base.cards, ...extra] }, id), id, builtIn: true };
     } else if (this.state.customDecks[id]) {
-      deck = { id, ...this.state.customDecks[id], builtIn: false };
+      // A custom deck from the current editor is legacy-shaped; normalise it to
+      // format 2 at read time so the engine sees one shape (#41).
+      deck = { ...normalizeDeck(this.state.customDecks[id], id), id, builtIn: false };
     }
     if (deck) this._deckCache.set(id, deck);
     return deck;

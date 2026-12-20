@@ -1,9 +1,9 @@
 # Typed Card Fields & System-Driven Grading
 
-Status: draft (pre-spike) · Last verified against: 95daf52
-Epic: (to be opened) · Spike: (to be opened)
+Status: locked by spike #39 (2026-12-20) · Last verified against: 07aa14f
+Epic: #38 · Spike: #39 (answered)
 Subsumes / reframes: #23 (deck capabilities), #24 (mode gating), #30 (grading strictness)
-Author of the first draft: Tope (reflex#30 comment, 2026-12-20); reworked by OpenCode (deepseek/deepseek-v4.1-flash) after the review below.
+Author of the first draft: Tope (reflex#30 comment, 2026-12-20); reworked and locked by OpenCode (deepseek/deepseek-v4.1-flash).
 
 ## 1. Problem
 
@@ -17,13 +17,37 @@ Effects: a deck cannot hold two scripts (Simplified + Traditional), two phonetic
 
 ## 2. Three decoupled axes
 
-Every field separates three concerns:
-
 1. **Identity** — a deck-local key (`simplified`, `pinyin`, `ipa`, `english`, `example`). Lets a deck hold several fields of the same role.
-2. **Role** — a small controlled vocabulary: `writing | phonetic | meaning | audio | context`. Used for layout, reveal order and default pairings. **Never** used to pick grading rules.
-3. **System** — a named ruleset that drives rendering and grading: `han`, `pinyin`, `zhuyin`, `kana`, `latin`, `latin-diacritic`, `ipa`, `plain`, `sentence`, `audio`. Drives normalisation, lenient matching, typography/direction and input compatibility.
+2. **Role** — a small controlled vocabulary. **Locked list (spike #39):**
 
-The engine never inspects `deck.lang` to decide structure or grading.
+   | Role | Structural job |
+   |---|---|
+   | `writing` | the target language as written (script) |
+   | `phonetic` | a reading aid (romanisation, IPA, Zhuyin) |
+   | `meaning` | translation / gloss |
+   | `audio` | a spoken clip |
+   | `context` | supporting text: example sentence, hint/subtitle, note |
+
+   Used for layout, reveal order and default pairings. **Never** used to pick grading rules.
+3. **System** — a named ruleset on the field that drives **rendering and grading**. **Locked registry (spike #39):**
+
+   | System | Typical use | Tolerance axis |
+   |---|---|---|
+   | `plain` | English/gloss, any literal text | none |
+   | `latin-diacritic` | French, Yorùbá, Spanish (Latin + diacritics) | marks optional |
+   | `pinyin` | Mandarin romanisation | tones optional |
+   | `han` | CJK ideographs | none |
+   | `kana` | Japanese kana | none (dakuten significant) |
+   | `zhuyin` | Bopomofo | none |
+   | `ipa` | phonetic transcription | none |
+   | `arabic-vocalised` | Arabic with harakat | vowel marks optional |
+   | `hebrew-vocalised` | Hebrew with niqqud | vowel marks optional |
+   | `sentence` | a sentence/cloze prompt field | rendering only; grading uses the paired field's system |
+   | `audio` | spoken clip | none |
+
+   **Default when omitted:** `plain`.
+
+The engine never inspects `deck.lang` to decide structure or grading. (`lang` stays on the field for fonts, RTL and screen readers — see §3 and `PRODUCT.md:63`.)
 
 ## 3. Target schema (`format: 2`)
 
@@ -39,7 +63,7 @@ Field metadata lives once at the deck level; cards hold a lean value map. (Named
     { "id": "traditional","label": "Traditional","role": "writing",  "system": "han",    "lang": "zh-Hant", "required": false },
     { "id": "pinyin",     "label": "Pinyin",     "role": "phonetic", "system": "pinyin", "lang": "zh-Latn-pinyin", "required": true },
     { "id": "english",    "label": "English",    "role": "meaning",  "system": "plain",  "lang": "en", "required": true },
-    { "id": "example",    "label": "Example",    "role": "context",  "system": "han", "required": false }
+    { "id": "example",    "label": "Example",    "role": "context",  "system": "sentence", "required": false }
   ],
   "defaultPair": { "prompt": ["simplified"], "target": "english" },
   "cards": [
@@ -49,65 +73,88 @@ Field metadata lives once at the deck level; cards hold a lean value map. (Named
 }
 ```
 
-### Decisions the review forced (all resolved here)
+### Decisions the review forced (all resolved)
 
-- **Multiple accepted answers.** The matcher runs on `answers[]` + `aliases[]` (`js/normalizer.js:214-255`). Each field carries **`accepts: []`** — alternate strings accepted only when that field is the graded target. `answer`/`answers`/`aliases` map onto a field's `values` + `accepts`. Synonyms stay a property of the field being typed, not of the card.
-- **Cloze / sentences.** Add **`system: "sentence"`** (and `"cloze"` as a rendering rule within it): a writing/context field whose value is annotated with a blank (legacy `{{c1::…}}` or a token marker). A deck offers the cloze routes when it has a cloze-capable field — this replaces #24's `content: "sentences"` gate.
-- **The spoken field and the language tag.** Each field carries **`lang`** (BCP-47) and inherits direction from its `system`; the deck names **`speechField`** (defaults to the `writing` role). Grading drops language inference, but fonts, RTL and screen readers still need the tag (`PRODUCT.md:63`).
-- **`required`.** A card missing a `required: true` field is a **load error surfaced in the editor**, not silently dropped. A card missing a field the active pair needs is **skipped for that mode** (never a blank prompt).
+- **Multiple accepted answers.** Each field carries **`accepts: []`** — alternate strings accepted only when that field is the graded target. `answer`/`answers`/`aliases` map onto a field's `values` + `accepts`. Synonyms stay a property of the field being typed.
+- **Cloze / sentences.** Cloze lives on the field that carries the sentence, as **`system: "sentence"`**, whose value is annotated text in the Anki-compatible `{{c1::word::hint}}` form (the format the app already parses). The blank's token is graded by the **paired field's system** (e.g. a Hanzi sentence answered in pinyin uses `pinyin`). A deck offers the cloze routes when it has a `sentence` field — this replaces #24's `content: "sentences"` gate.
+- **The spoken field and the language tag.** Each field carries **`lang`** (BCP-47) and inherits direction from its `system`; the deck names **`speechField`** (defaults to the `writing` role). Grading drops language inference; fonts, RTL and screen readers still need the tag.
+- **`required`.** A card missing a `required: true` field is a **load error surfaced in the editor**, never silently dropped. A card missing a field the active pair needs is **skipped for that mode** (never a blank prompt).
 - **Card-level attributes.** `group`/`unit` stay card attributes (they drive `unitKey`, `js/state.js:27`, and progress grouping), not fields.
+- **`defaultPair` shape** (open Q3): kept as `prompt` **array** + scalar `target`, so combined prompts (`["simplified","audio"]`) need no later engine change.
 
-## 4. Grading and strictness (#30 reframed)
+## 4. Grading and strictness
 
-- **The system defines what strictness means.** `pinyin`: `relaxed` = tone-insensitive, `strict` = exact tone marks/numbers. `latin-diacritic`: `relaxed` = accent-folded. `plain`/`han`: no tolerance axis.
-- **The session selects the level** (`relaxed | standard | strict`), passed to the target field's system; the control is hidden when the target system has no tolerance axis.
-- This is the home for #30: no global default, no deck-level toggle, no "pinyin tones checking" checkbox.
+Grading asks the **target field's system** for a comparison key. Three named keys replace the current mix of `latinKey`/`parsePinyin`/`strictKey` (`js/normalizer.js:77-153`):
+
+- **`strictKey(s)`** — NFC, lowercase, whitespace collapsed. Exact as written.
+- **`foldKey(s, marks)`** — NFC/lowercase, ligatures folded (`œ→oe`, `æ→ae`, `ß→ss`), NFD, **remove the system's optional marks**, NFC, then drop punctuation/symbols/whitespace. Today's `latinKey`.
+- **`tonalKey(s, tonesRequired)`** — `parsePinyin`: letters + tone sequence (numbers or marks; neutral tone 5 optional; `ü/ǖ…` and `u:` → `v`).
+
+**Levels.** Every textual system offers **`standard`** and **`strict`** (`strictKey`); `pinyin` additionally offers **`relaxed`**. A system with one level only (`audio`) hides the control.
+
+**Tolerant key per system** (what `standard` folds). Each row preserves behaviour asserted today in `tests/normalizer.test.mjs`:
+
+| System | `standard` tolerant key | optional marks | extra level |
+|---|---|---|---|
+| `plain` | `foldKey` | none | – |
+| `latin-diacritic` | `foldKey` | Latin diacritics | – |
+| `arabic-vocalised` | `foldKey` | harakat | – |
+| `hebrew-vocalised` | `foldKey` | niqqud | – |
+| `pinyin` | `tonalKey` (tones required) | – | **`relaxed`** = `tonalKey` (tones off) |
+| `han` · `kana` · `zhuyin` · `ipa` | `foldKey` | none | – |
+| `sentence` | grading follows the paired field's system | | |
+| `audio` | non-typed; no key | | |
+
+Notes:
+- `han`/`kana`/`zhuyin`/`ipa` fold no marks, so `standard` and `strict` differ only on punctuation/spacing — matching today, where kana dakuten stay significant (`tests/normalizer.test.mjs:58-61`) and Arabic harakat fold (`:63-65`).
+- `plain` and `latin-diacritic` differ only in the mark set; both stay forgiving of punctuation/spacing (today's `latinKey`).
+- **Removed on purpose:** the current cross-system fallbacks in `evaluateSingle` (`js/normalizer.js:187-197`) — the `latinKey` fallback that makes diacritics optional on *every* deck, and the digit-triggered pinyin fallback that fires on any deck. They are subsumed by declaring the field's system, so a target is graded by exactly one system. Every current behaviour (pinyin tones/marks, FR/YO diacritics, RTL vowel marks, strict dakuten, cloze) is preserved by the row above.
+- **The session selects the level**, passed to the target system; the control is hidden when the system offers one level. This is #30's home: no global default, no per-deck toggle, no "pinyin tones checking" checkbox.
+- Matching stays synchronous (`PRODUCT.md:55`).
 
 ## 5. Cloud layer (Cloudflare Workers)
 
-Decisions: rework Reflex **in place**; move the host to **Cloudflare Workers** and drop the GitHub-only path. Reuses the house pattern (`wiki/topics/cloudflare-workers`), which Readover and Rally already follow: **the app stays a build-free, offline-first PWA, and the Worker is an optional reach layer, never required to use the app offline.**
+Decisions: rework Reflex **in place**; host moves to **Cloudflare Workers**; drop the GitHub-only path. Reuses the house pattern (`wiki/topics/cloudflare-workers`): **the app stays a build-free, offline-first PWA, and the Worker is an optional reach layer, never required to use the app offline.**
 
 | Need | Service | Note |
 |---|---|---|
 | Host the static PWA | Workers static assets | One Worker, same origin; CSP/HSTS via `_headers`; replaces GitHub Pages |
-| Media fields (image/audio) | R2 | The new model wants media fields; today `card.audio` is a **data URI in JSON** (bloated decks/sync/cache). R2 + a signed-upload path is the fix |
-| Decks + progress, cross-device | D1 | Optional cloud sync without a per-user GitHub token; the local copy stays the source of truth offline |
+| Media fields (image/audio) | R2 | Kills the current data-URI-in-JSON bloat; signed uploads |
+| Decks + progress, cross-device | D1 | Optional cloud sync without a per-user GitHub token; local copy stays the source of truth offline |
 | Small config/flags | KV | Optional |
 | Abuse protection | Turnstile + rate limits | On public forms / upload |
 
-- **Local-first, server optional.** Decks and progress live locally; cloud sync and media are opt-in. This keeps the "works offline, no login wall" principle (`PRODUCT.md:22`) even after the backend exists; the positioning line is edited to say the cloud is optional.
-- **Removes the GitHub-only restriction.** GitHub export can stay as an *option*, but no longer the only sync path.
-- **No migration.** The app is unreleased, so v1→v2 projection and cross-client sync compatibility are dropped; the six built-ins and the test decks are re-authored in `format: 2`.
-- **D1/R2 jurisdiction EU at creation** (cannot change later).
-- **New obligations once accounts/storage ship:** privacy notice, account export and deletion, backups, breach handling. Keep them behind the phase that introduces accounts.
+- **Local-first, server optional.** Decks and progress live locally; cloud sync and media are opt-in, keeping the offline/no-login-wall principle (`PRODUCT.md:22`) with the positioning line edited to say the cloud is optional.
+- **Removes the GitHub-only restriction.** GitHub export can stay as an option, but not the only path.
+- **D1/R2 jurisdiction EU at creation** (cannot be changed later).
+- **New obligations once accounts/storage ship:** privacy notice, account export and deletion, backups, breach handling — behind the accounts phase.
+- **Sequencing (spike #39 decision):** the model slices 1–4 land **on GitHub Pages first** (the host move is orthogonal, and the model is the product-critical part). The platform phase runs after: **phase 1 static Workers host → phase 2 D1 cloud sync → phase 3 R2 media**. Media fields (roles `audio`/`context` with clips) depend on phase 3, so they are not in slices 1–4.
 
 ## 6. Backwards compatibility
 
-None required. `format` is stamped `2` on everything written. Any stray `format: 1` (an old export from a dev device) is re-imported by re-authoring, not adapted. This deletes section 5 of the original draft and the sync-across-clients blocker.
+None required. `format` is stamped `2` on everything written. Any stray `format: 1` dev export is re-imported by re-authoring, not adapted. This deletes section 5 of the original draft and the sync-across-clients blocker.
 
 ## 7. Impact on existing backlog
 
-- **#23 (capabilities):** subsumed — faces, typing support, audio support and strictness applicability are derived from `fields` + `system`.
-- **#24 (mode gating):** reframed — drop `isNativeTypingCompatible` and the language regexes; gate by the target field's system (input compatibility, cloze capability).
-- **#30 (strictness):** reframed — grading rules live on the system; the data change is "the deck's fields declare their systems".
-- **#23/#24 are already merged and live** (v11). They stand as the interim model; the rework replaces them, so mark them **subsumed** on the board rather than building on top.
+- **#23 (capabilities):** subsumed — faces, typing support, audio support and strictness applicability derive from `fields` + `system`.
+- **#24 (mode gating):** reframed — drop `isNativeTypingCompatible` and the language regexes; gate by the target field's system (input compatibility, cloze capability of a `sentence` field).
+- **#30 (strictness):** reframed — grading rules live on the system (§4).
+- **#23/#24 are merged and live** (v10/v11) as the interim model; the rework replaces them, so they are marked **subsumed** rather than built on.
 
 ## 8. Slices (each a card, built and checkable in a week)
 
-1. **Schema + normaliser (local only).** `format: 2` types, `normaliseDeck`/`normaliseCard` for v2, re-author the six built-ins + test decks, `accepts`, cloze, `required`. Matching reaches per-field systems; existing behaviour preserved.
+1. **Schema + normaliser (local only).** `format: 2` types; `normaliseDeck`/`normaliseCard` for v2; re-author the six built-ins + test decks; `accepts`, `sentence`-cloze, `required`; per-system keys from §4. Existing behaviour preserved.
 2. **Engine roles from fields.** Replace fixed slots with field IDs; `defaultPair`, implicit reveal, `speechField`, paired-card skipping.
 3. **Editor + import/export** in `format: 2` (header→id/role/system mapping for TSV).
 4. **Modes from systems.** Replace #24's gating with system-derived routes/input compatibility.
-5. **Cloud phase 1 — host on Workers** (static assets, same origin, CSP/HSTS); GitHub Pages retired for production.
-6. **Cloud phase 2 — optional cloud sync** (D1, account or device-key; no GitHub token required).
+5. **Cloud phase 1 — host on Workers** (static assets, same origin, CSP/HSTS).
+6. **Cloud phase 2 — optional cloud sync** (D1; no GitHub token required).
 7. **Cloud phase 3 — media fields** (R2 signed upload; cards reference keys, not data URIs).
 
-Slices 1–4 are the model; 5–7 are the platform. 1–4 can land on GitHub Pages first and the move is independent.
+Slices 1–4 are the model (GitHub Pages); 5–7 are the platform.
 
-## 9. Open questions (for the spike)
+## 9. Open questions
 
-1. **Role enum and system registry** — lock the initial lists and the default fallback (`plain`).
-2. **Anonymous vs optional accounts** for cloud sync, and where identity is needed (sync only, or sharing too).
-3. **`defaultPair` shape** — `prompt` array + scalar `target` (proposed), or both arrays.
-4. **Workers host now or after slices 1–4** — the model can land on Pages first; the move is orthogonal.
-5. **Cloze representation** — annotated `{{c1::}}` text vs a token list in the field value.
+Resolved by spike #39: role enum and system registry locked (§2); the per-system grading matrix locked (§4); the Workers-host sequencing decided (§5); `defaultPair` shape kept (§3); cloze kept as annotated `{{c1::}}` text (§3).
+
+Still open (do not block slices 1–4): **sync identity** — anonymous device-key vs optional accounts — decided at platform phase 2.

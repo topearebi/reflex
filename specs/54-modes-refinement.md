@@ -1,6 +1,6 @@
 # #54: Refine the modes so each one is clear and distinct
 
-Status: **design decided (2026-12-21) — three modes with options; ready to build**. Card #54, epic #33. Decisions: `docs/decisions/0007-runs-are-infinite.md`, `docs/decisions/0008-modes-two-axes.md`.
+Status: **merged 2026-12-21 · Last verified against: 91632e6 (main, v29)**. Card #54, epic #33. Decisions: `docs/decisions/0007-runs-are-infinite.md`, `docs/decisions/0008-modes-two-axes.md`.
 
 The modes are made distinct with **two axes**: a **mode** (the mechanic) and a **run** (Zen, endless and silent, or Sprint, a gated set of the user's chosen size). The mode set is **three modes** — **Recall** (no variant; the Card sides control picks the face and Recall follows the typed field), **Cloze** (blank: the deck's word / the least practised) and **Audio Flashcards** (see "Mode set" below).
 

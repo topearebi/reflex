@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v34 — 2026-12-21
+- Console Index on the celebration and the toast (#62, epic #58). The sprint-complete sheet (`#milestoneModal`) now reads as a console readout: its three values (cards, pace, max streak) are big **monospace numerals in `--accent`**, held in a hairline instrument cluster, with the labels as tracked micro-labels; the copy ("Sprint complete", "New sprint") is unchanged. The **toast stays quiet**: it gains only identity-consistent monospace and tabular numerals, keeping its muted bar and the `--status-err` error variant. Everyday text is unchanged; colour, type and geometry are `ui-themes` tokens only. Version v33 → v34.
+
 ## v33 — 2026-12-21
 - Console Index on deck authoring (#61, epic #58). The full-screen authoring view (`#authorView`, #50) now wears the #16 identity: the deck setup, the fields strip and the card grid sit under **chapter-headed sections** (tracked uppercase + hairline), the view and its section tab carry a **`--category-*` tint for the deck's language** (a bottom edge on the authoring bar and the tab swatch), grid numerals (the Unit column, the field count) are **monospace**, and focused cells take the accent. The card grid stays the point of the view with its free height and ≥44px targets; every element id, the fields strip, TSV paste, media cells and save/fork behaviour are unchanged. Version v32 → v33.
 

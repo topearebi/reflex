@@ -75,6 +75,20 @@ test("#61: the deck authoring view wears the Console Index identity", () => {
   }
 });
 
+test("#62: the celebration is a console readout and the toast stays quiet", () => {
+  // Big monospace numerals in an instrument cluster.
+  assert.match(css, /\.milestone-stat__value \{[\s\S]*?font-family: var\(--font-mono\)[\s\S]*?color: var\(--accent\)/, "milestone values are big monospace numbers in accent");
+  assert.match(css, /\.milestone-stats \{[\s\S]*?gap: 1px[\s\S]*?border: 1px solid var\(--border\)/, "the readout is a hairline cluster");
+  // The toast stays quiet: mono only, error still the status colour.
+  assert.match(css, /\.toast \{\n  font-family: var\(--font-mono\)/, "the toast uses monospace");
+  assert.match(css, /\.toast\.error \{\n  background: var\(--danger\)/, "the error toast keeps the status colour");
+  // Copy and ids unchanged.
+  assert.match(html, /<h2 id="milestoneTitle">Sprint complete<\/h2>/, "the celebration copy is unchanged");
+  for (const id of ["milestoneModal", "milestoneCards", "milestonePace", "milestoneStreak", "btnNextSet", "toast"]) {
+    assert.ok(html.includes(`id="${id}"`), `#${id} is kept`);
+  }
+});
+
 test("#60: Settings and Manage wear the Console Index identity", () => {
   // Chapter heads carry a category tab on Manage → Decks (#60).
   assert.match(html, /id="manageCategoryTab" class="ci-tab"/, "Manage → Decks has a category tab");

@@ -107,3 +107,23 @@ test.describe("@ui @build Console Index: deck authoring", () => {
     await page.screenshot({ path: `${SHOTS}/61-author-desktop.png` });
   });
 });
+
+test.describe("@ui @build Console Index: celebration and toast", () => {
+  test("@ui the sprint-complete sheet is a monospace console readout (#62)", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.getElementById("milestoneModal").showModal());
+    await expect(page.locator("#milestoneModal")).toBeVisible();
+
+    const fonts = await page.locator(".milestone-stat__value").evaluateAll(
+      (els) => els.map((el) => getComputedStyle(el).fontFamily.toLowerCase())
+    );
+    expect(fonts.length).toBe(3);
+    expect(fonts.every((f) => f.includes("mono"))).toBe(true);
+    await expect(page.locator("#milestoneTitle")).toHaveText("Sprint complete");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `${SHOTS}/62-milestone-phone.png` });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.screenshot({ path: `${SHOTS}/62-milestone-desktop.png` });
+  });
+});

@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v31 — 2026-12-21
+- Console Index on the practice surface (#59, epic #58). The deck-detail / mode-chooser (`#practiceModal`, #28) now wears the #16 identity. Its header is a **console block**: a tracked-uppercase eyebrow, the deck title as a display heading in the deck's own script, and a monospace **meter readout** (mastery, cards, exposure). The mode cards became **channel rows** carrying a `--category-*` tick for the deck's language and monospace tag labels, and the unit list became **wide numbered rows** under numbered chapter heads. Colour, type and geometry are `ui-themes` tokens only; every element id and behaviour is unchanged (the single strictness control, the role matrix, the unit toggles and Start/Kid launches). Version v29 → v31 (Home takes v30).
+
 ## v29 — 2026-12-21
 - Modes are refined and runs are infinite (#54; #36 answered). The practice surface offers **three modes with options** instead of five overlapping ones: **Recall** (no variant — the **Card sides** control picks Front/Back, and Recall types the field chosen as Back, using IME + Enter when that field needs composing), **Cloze** (blank: **the deck's word** or **the least practised**), and **Audio Flashcards**. Native Typing is now Recall driven by Card sides; Grammar Gym is Cloze's least-practised blank. Each mode runs **Zen** (endless and fully silent — the default) or **Sprint** (gated, with a user-chosen size: 10 / 20 / 50 / all); only a gated sprint ends with the summary sheet ("Sprint complete"), and the every-15-correct "Sprint Cleared!" celebration is gone. The engine also keeps a **day-scoped count of cards seen** and deals a card less the more it repeats that day, so repeated short sprints spread over the pool. Version v28 → v29.
 

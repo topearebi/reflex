@@ -50,6 +50,26 @@ function deckModeHint(deck) {
 const PREVIEW_TOKENS = 10;
 const $ = (id) => document.getElementById(id);
 
+/**
+ * The `--category-*` token for a deck's language (#58, the #16 Console Index
+ * identity). The four built-in groups match the #16 mockups (Chinese 1, French 4,
+ * Yoruba 3, English 6); other languages get a stable slot. Must stay in step with
+ * Home's mapping so a language reads the same colour on every surface.
+ */
+const LANG_CATEGORY = {
+  zh: 1, fr: 4, yo: 3, en: 6,
+  es: 2, ar: 5, ja: 2, de: 4, it: 3, pt: 1,
+  ru: 5, hi: 3, ko: 2, nl: 4, el: 6, he: 5,
+  pl: 1, sw: 3, tr: 5, uk: 1, vi: 2
+};
+
+/** The category CSS value for a language code, e.g. `var(--category-1)`. */
+function categoryForLang(lang) {
+  const base = String(lang || "").split("-")[0].toLowerCase();
+  const n = LANG_CATEGORY[base] || 5;
+  return `var(--category-${n})`;
+}
+
 /** Maps a deck language code (`zh-CN`, `yo`, `fr`) to a readable name. */
 function languageName(lang) {
   const base = String(lang || "").split("-")[0].toLowerCase();
@@ -87,7 +107,7 @@ class App {
       newDeckTitle: $("newDeckTitle"),
       modeSelect: $("modeSelect"), routeList: $("routeList"), routeAbsent: $("routeAbsent"), unitList: $("unitList"),
       runZen: $("runZen"), runSprint: $("runSprint"), sprintSize: $("sprintSize"), sprintSizeField: $("sprintSizeField"),
-      deckDetailName: $("deckDetailName"), deckDetailMeta: $("deckDetailMeta"),
+      deckDetailName: $("deckDetailName"), deckDetailMeta: $("deckDetailMeta"), deckMeters: $("deckMeters"),
       roleFrontSelect: $("roleFrontSelect"), roleBackSelect: $("roleBackSelect"), btnRoleSwapModal: $("btnRoleSwapModal"),
       sessionShowHints: $("sessionShowHints"),
       sensoryTapSurface: $("sensoryTapSurface"), safetyLockGlyph: $("safetyLockGlyph"), pacingBar: $("pacingBar"),
@@ -761,7 +781,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=29").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=31").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1203,7 +1223,12 @@ class App {
     const deck = store.currentDeck;
 
     // The surface is about the current deck (#28): name, language, size, mastery.
-    if (el.deckDetailName) el.deckDetailName.textContent = deck?.name || "No deck";
+    // The header is a console block (#58): eyebrow, the title in the deck's own
+    // script, and a monospace meter readout.
+    if (el.deckDetailName) {
+      el.deckDetailName.textContent = deck?.name || "No deck";
+      setAttr(el.deckDetailName, "lang", deck?.lang || "");
+    }
     if (el.deckDetailMeta) {
       const cards = deck?.cards?.length || 0;
       const mastery = deck ? Math.round(store.unitMastery(deck.cards) * 100) : 0;
@@ -1211,6 +1236,9 @@ class App {
         ? `${languageName(deck.lang)} · ${cards} card${cards === 1 ? "" : "s"} · ${mastery}% known`
         : "";
     }
+    const consoleHead = el.deckDetailName?.closest(".deck-detail-head");
+    if (consoleHead) consoleHead.style.setProperty("--c", categoryForLang(deck?.lang));
+    this.#renderDeckMeters(deck);
 
     if (el.modeSelect) {
       el.modeSelect.replaceChildren(
@@ -1248,6 +1276,43 @@ class App {
     this.renderUnits();
   }
 
+  /** One cell of the monospace meter readout (#58). */
+  #meter(label, value, small = "") {
+    const cell = document.createElement("div");
+    cell.className = "ci-meter";
+    const k = document.createElement("span");
+    k.className = "ci-meter__k";
+    k.textContent = label;
+    const v = document.createElement("span");
+    v.className = "ci-meter__v";
+    v.textContent = value;
+    if (small) {
+      const s = document.createElement("small");
+      s.textContent = small;
+      v.append(s);
+    }
+    cell.append(k, v);
+    return cell;
+  }
+
+  /**
+   * The console's instrument cluster on the practice surface (#58): mastery,
+   * cards and exposure. Decorative duplicates of values announced elsewhere, so
+   * the container is aria-hidden.
+   */
+  #renderDeckMeters(deck) {
+    const el = this.el.deckMeters;
+    if (!el) return;
+    const cards = deck?.cards || [];
+    const mastery = deck ? Math.round(this.store.unitMastery(cards) * 100) : 0;
+    const exposure = deck ? this.store.exposureOf(cards) : { seen: 0, total: 0 };
+    el.replaceChildren(
+      this.#meter("Mastery", String(mastery), "%"),
+      this.#meter("Cards", String(cards.length)),
+      this.#meter("Exposure", String(exposure.seen), `/${exposure.total}`)
+    );
+  }
+
   /**
    * The three modes (#54) as cards. A mode with variants (Recall, Cloze) shows
    * its options as radios inside the card; an unavailable option is disabled
@@ -1279,6 +1344,8 @@ class App {
       const card = document.createElement("div");
       card.className = `mode-card${anyAvailable ? "" : " mode-card--disabled"}`;
       card.dataset.mode = mode.id;
+      // A channel row carries the deck's language colour (#58).
+      card.style.setProperty("--c", categoryForLang(deck?.lang));
 
       const body = document.createElement("span");
       body.className = "mode-card__body";
@@ -1348,16 +1415,27 @@ class App {
     const deck = store.currentDeck;
     const frag = document.createDocumentFragment();
 
+    let groupIndex = 0;
     for (const [group, units] of Object.entries(store.hierarchy())) {
       const keys = Object.values(units).map((cards) => unitKey(cards[0]));
       const allOn = keys.every((k) => selected.has(k));
+      const groupCards = Object.values(units).reduce((n, cards) => n + cards.length, 0);
 
       const section = document.createElement("section");
       section.className = "unit-group";
+      // A numbered chapter head (#58), matching Home's wide numbered blocks.
       const head = document.createElement("div");
-      head.className = "unit-group__head";
+      head.className = "unit-group__head ci-chapter";
+      const num = document.createElement("span");
+      num.className = "ci-chapter__num";
+      num.textContent = String(++groupIndex).padStart(2, "0");
+      num.setAttribute("aria-hidden", "true");
       const title = document.createElement("h4");
+      title.className = "ci-chapter__name";
       title.textContent = group;
+      const groupCount = document.createElement("span");
+      groupCount.className = "ci-chapter__count";
+      groupCount.textContent = `${groupCards} card${groupCards === 1 ? "" : "s"}`;
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "chip";
@@ -1367,10 +1445,11 @@ class App {
         store.toggleUnits(keys, !allOn);
         this.renderUnits();
       });
-      head.append(title, toggle);
+      head.append(num, title, groupCount, toggle);
 
       const grid = document.createElement("div");
       grid.className = "unit-grid";
+      let unitIndex = 0;
       for (const [unit, cards] of Object.entries(units)) {
         const key = unitKey(cards[0]);
         const on = selected.has(key);
@@ -1381,6 +1460,10 @@ class App {
         tile.setAttribute("aria-pressed", String(on));
         tile.style.setProperty("--mastery", mastery.toFixed(2));
 
+        const unitNum = document.createElement("span");
+        unitNum.className = "unit__num";
+        unitNum.textContent = String(++unitIndex).padStart(2, "0");
+        unitNum.setAttribute("aria-hidden", "true");
         const name = document.createElement("span");
         name.className = "unit__name";
         name.textContent = unit;
@@ -1396,7 +1479,7 @@ class App {
         bar.className = "unit__bar";
         bar.setAttribute("aria-hidden", "true");
 
-        tile.append(name, count, preview, bar);
+        tile.append(unitNum, name, count, preview, bar);
         tile.addEventListener("click", () => {
           const now = tile.getAttribute("aria-pressed") !== "true";
           tile.setAttribute("aria-pressed", String(now));

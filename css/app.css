@@ -2219,6 +2219,189 @@ body[data-view="author"] .topbar { display: none; }
 .not-found__title { font-size: 1.6rem; margin: 0; }
 .not-found__text { color: var(--muted); margin: 0; }
 
+/* ---------- Console Index identity (#58): Home's world, extended off Home ----------
+   The #16 "Console Index" vocabulary — tracked-uppercase eyebrow, display title,
+   a monospace meter readout, category ticks and hairline chapter heads — reused
+   on the app's other surfaces. Colour, type and geometry are ui-themes tokens
+   only; the identity is expressed through layout, type scale and token roles. */
+
+.ci-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.ci-title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* A category swatch: the colour of the deck's language group. */
+.ci-tab {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c, var(--accent));
+}
+
+/* Monospace meter readout: the console's instrument cluster. */
+.ci-meters {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.ci-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 12px;
+  background: var(--surface);
+}
+.ci-meter__k {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.ci-meter__v {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.ci-meter__v small { font-size: 0.75rem; font-weight: 600; color: var(--dim); }
+
+/* Chapter heads: tracked uppercase + hairline rule, plus an optional category tab.
+   Scoped to the sheets and the authoring view so Home keeps its own headings. */
+.sheet .section-title,
+.author .section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Numbered chapter rows: a monospace number, a tracked name, a mono count. */
+.ci-chapter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.ci-chapter__num {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dim);
+}
+.ci-chapter__name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ci-chapter__count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--dim);
+}
+
+/* Practice surface (#59): the deck header is a console block with an accent edge. */
+.deck-detail-head.ci-console {
+  position: relative;
+  gap: 5px;
+  padding-left: 14px;
+}
+.deck-detail-head.ci-console::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px 0;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.deck-detail-head.ci-console .deck-detail-head__name {
+  font-size: clamp(1.3rem, 5.5vw, 1.7rem);
+}
+#deckMeters { margin-top: 8px; }
+
+/* Practice surface (#59): mode cards become channel rows with a category tick. */
+.sheet .mode-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 10px;
+}
+.sheet .mode-card::before {
+  content: "";
+  grid-row: 1 / -1;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--c, var(--accent));
+}
+.sheet .mode-card__label { font-size: 1rem; font-weight: 700; }
+.sheet .mode-card__tag { font-family: var(--font-mono); font-size: 0.75rem; }
+
+/* Practice surface (#59): the unit list becomes wide numbered rows. */
+.sheet .unit-grid { grid-template-columns: 1fr; gap: 6px; }
+.sheet .unit {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "num name count"
+    "num prev prev";
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 3px;
+  min-height: 56px;
+  padding: 10px 12px 12px;
+  border-width: 1px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.unit__num {
+  grid-area: num;
+  align-self: start;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dim);
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--subtle);
+}
+.sheet .unit[aria-pressed="true"] .unit__num { background: var(--accent); color: var(--accent-ink); }
+.sheet .unit[aria-pressed="true"]::before { content: none; }
+.sheet .unit__name { grid-area: name; padding-right: 0; }
+.sheet .unit__count {
+  grid-area: count;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sheet .unit__preview { grid-area: prev; -webkit-line-clamp: 1; }
+.sheet .unit-group__head { margin-bottom: 8px; }
+.sheet .unit-group__head h4 { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; }
+.sheet .unit-group__head .ci-chapter__name { font-size: 0.75rem; }
+
 /* ---------- Reduced motion ---------- */
 /* Placed last so it overrides the base rules. Reduce, don't erase: keep colour,
    opacity, and functional feedback (correct-answer flash, pacing countdown,

@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=29" />
+  <link rel="stylesheet" href="css/app.css?v=31" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -231,9 +231,11 @@
       </header>
 
       <div class="sheet__body">
-        <div class="deck-detail-head">
-          <h3 id="deckDetailName" class="deck-detail-head__name">…</h3>
+        <div class="deck-detail-head ci-console">
+          <p class="ci-eyebrow">Current deck</p>
+          <h3 id="deckDetailName" class="deck-detail-head__name ci-title">…</h3>
           <p id="deckDetailMeta" class="deck-detail-head__meta"></p>
+          <div id="deckMeters" class="ci-meters" aria-hidden="true"></div>
         </div>
 
         <div class="field-group">
@@ -563,6 +565,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=29"></script>
+  <script type="module" src="js/app.js?v=31"></script>
 </body>
 </html>

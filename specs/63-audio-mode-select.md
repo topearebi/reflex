@@ -1,6 +1,6 @@
 # #63: The Audio Flashcards card cannot be selected
 
-Status: draft · Last verified against: 63db663 (main, v35)
+Status: built 2026-12-21 · Last verified against: `opencode/63-audio-mode-select` (v36)
 
 The practice setup surface offers three mode cards (Recall, Cloze, Audio
 Flashcards). Two of them — Recall and Audio Flashcards — have no variant
@@ -92,3 +92,26 @@ Three ways to give the no-option card a click target:
 ## Open questions
 
 None.
+
+## Build (2026-12-21, branch `opencode/63-audio-mode-select`, v36)
+
+`renderModeCards` (`js/app.js`) now creates the card element as
+`document.createElement(anyAvailable && !mode.optionLabel ? "label" : "div")`, so
+the two no-variant modes (Recall, Audio Flashcards) are a `<label>` again and the
+whole card selects them, while the Cloze card keeps its `<div>` and its
+`<label class="mode-opt">` chips. Nothing else changed: `MODES`, the route
+values, the `change` listener and the CSS are untouched. Version v35 → v36 across
+`index.html`, `js/app.js`, `sw.js` and the version-pin tests, plus a
+`CHANGELOG.md` entry.
+
+Tests: `tests/browser/modes.spec.mjs` gains a `#63` block — clicking the Audio
+card on Mandarin · HSK 1 vocabulary and French · Top 500 words at 390x844 and
+1280x720, Recall re-selected after another mode, the radio stays focusable and
+arrow keys still move the group, and starting with Audio selected opens the stage
+(`body[data-route="sensory-flash"]`); a Cloze-chip test guards the unchanged path.
+The failing-first run failed 5 of the 7 new tests on v35; after the fix
+`npm test` is 278 pass, `npm run test:browser` is 53 pass (single worker) and
+`npm run lint` is clean.
+
+Left on the branch for Tope's test: this is a visible change to a live app that
+deploys on push, so it is not merged.

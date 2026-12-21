@@ -5,11 +5,8 @@ Status: **built on `opencode/16-bolder-home` (v30, pushed, unmerged) — awaitin
 Chosen: **D · Console Index** (round 2, below) — Impulse's current-deck console
 (the zero-Enter auto-advance display + meter row + Start/Resume) as the first
 **wide** block, with Index's **table-of-contents** navigation and **wide chapter
-blocks**; `#stage` untouched. Still open before/at build (defaults proposed):
-the hero demo as a **loop vs a static `我 → wo3` frame** (default: loop, static
-under reduced motion), **keep language `--category-*` colour-coding** (default:
-keep), **keep the meter row** (default: keep), and **console micro-copy**
-(default: the existing "Current deck" / "Resume Recall").
+blocks**; `#stage` untouched. The build defaults were Tope's proposed ones (see
+Resolved defaults below).
 
 ## Build — D · Console Index (2026-12-21, v30)
 
@@ -33,10 +30,12 @@ replaced by the Console Index styles), version v29 → v30.
   console micro-copy "Current deck" / "Resume Recall" (the CTA keeps #27's
   `Start`/`Resume` + mode-label logic).
 - **Tests:** `tests/home_identity.test.mjs` (8, source/structure), extended
-  `tests/browser/smoke.spec.mjs` (console, meters with seeded mastery, contents,
-  chapters, counts, phone order, contents-Enter focus, reduced motion), version
-  pins bumped in `tests/integration.test.mjs` and the pin tests.
-  `npm test` 269 pass, `npm run test:browser` 36 pass single-worker, lint clean.
+  `tests/browser/smoke.spec.mjs` (console, meters with seeded mastery, contents
+  list/focus by Enter and click, chapters, counts, phone order, deck-switch
+  meters, reduced motion), version pins bumped in `tests/integration.test.mjs`
+  and the pin tests. `npm test` 269 pass, `npm run test:browser` 38 pass
+  single-worker (two unrelated timing flakes pass on retry: the #29 lock hold and
+  the #51 tabs), lint clean.
 - **Review (2026-12-21, claude-sonnet-5-5): CHANGES NEEDED → fixed.** Round 1
   fixes: the console leads on phone (console, quick actions, contents, library —
   now also the DOM order, so tab/reader order matches); both grid items are
@@ -51,6 +50,14 @@ replaced by the Console Index styles), version v29 → v30.
   semantic duration, not a UI transition; Tope chose a looping demo — static
   under reduced motion; the hover/focus pause is a courtesy, not a WCAG 2.2.2
   claim); trimming the options spec (it is the design record).
+- **Re-review (2026-12-21, claude-sonnet-5-5): APPROVE.** Low findings fixed: the
+  decision record no longer claims WCAG 2.2.2 for the hover pause; the desktop
+  rail is height-capped and scrolls; the contents label keeps its `lang` only for
+  a real native name; the spec's stale "not a build spec" note and open questions
+  are gone. Added a mouse-click contents test and a deck-switch meters assertion.
+  Untested leftovers reported to Tope: empty/single-deck at both widths, a
+  non-zero streak meter, a mixed-language current deck, many-language rail
+  scrolling, and contrast (tokens not verifiable from the diff).
 - Screenshots: `/tmp/opencode/shots/16-build-{phone,desktop}.png` and
   `16-build-theme-{monograph,earthy-forest,flowery,magic}.png`.
 
@@ -65,11 +72,6 @@ learner picks. A distinctive Reflex palette, if wanted, is a **`ui-themes` theme
 proposal** (a separate repository/board: fill `THEME-SHEET.md`, add
 `themes/<id>/tokens.css` + `theme.json` + `BRIEF.md`, run `validate.js`, add the
 id to `registry.json`) — not part of this card.
-
-> This is a **design-options** document, not a build spec. It gives #16 a name,
-> an identity idea and a rendering to choose from. The build spec is written
-> after Tope picks an option and the card moves to In Progress (repo rule:
-> `specs/<issue>-<slug>.md`).
 
 ## Context
 

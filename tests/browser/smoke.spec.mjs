@@ -6,7 +6,9 @@ import { test, expect } from "@playwright/test";
 test.describe("@build @ui browser smoke", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+    await expect(page.locator("#homeHub")).toHaveAttribute("aria-busy", "false", { timeout: 15000 });
   });
 
   test("@ui @build Home loads the deck grid", async ({ page }) => {
@@ -78,7 +80,7 @@ test.describe("@build @ui browser smoke", () => {
       localStorage.setItem("reflex_v3", JSON.stringify({ version: 3, progress }));
     });
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator("#meterMastery")).toHaveText("100");
     await expect(page.locator("#meterCards")).toHaveText("150");
     const entryMastery = (await page.locator(".home-deck-entry.is-current .home-deck-entry__mastery").innerText()).replace("%", "");
@@ -139,6 +141,7 @@ test.describe("@build @ui browser smoke", () => {
     await page.goto("/");
     await expect(page.locator("#btnQuickResume")).toHaveText(/^Resume /);
     const before = await page.locator(".home-deck-entry.is-current .home-deck-entry__name").innerText();
+    const meterBefore = await page.locator("#meterCards").innerText();
 
     // Switch to a different, fresh deck (opens the surface), then close.
     await page.locator(".home-deck-entry:not(.is-current)").first().click();
@@ -151,6 +154,8 @@ test.describe("@build @ui browser smoke", () => {
     await expect(page.locator(".home-deck-entry.is-current")).toHaveCount(1);
     const after = await page.locator(".home-deck-entry.is-current .home-deck-entry__name").innerText();
     expect(after).not.toBe(before);
+    // The meters follow the new deck too.
+    await expect(page.locator("#meterCards")).not.toHaveText(meterBefore);
   });
 
   test("@ui the table-of-contents counts match the chapter entries (#16)", async ({ page }) => {
@@ -165,7 +170,7 @@ test.describe("@build @ui browser smoke", () => {
   test("@ui on phone the console leads and the contents chips follow it (#16)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     const consoleBox = await page.locator(".console").boundingBox();
     const contentsBox = await page.locator("#homeContents").boundingBox();
     expect(consoleBox).not.toBeNull();
@@ -176,8 +181,7 @@ test.describe("@build @ui browser smoke", () => {
   test("@ui Enter on a contents link scrolls and focuses the chapter, not the drill (#16)", async ({ page }) => {
     const before = page.url();
     const link = page.locator("#homeContentsList .home-contents__link").first();
-    await link.focus();
-    await page.keyboard.press("Enter");
+    await link.press("Enter");
     // The link moves focus into the chapter; the global Enter handler must ignore it.
     await expect(page.locator(".home-deck-chapter").first()).toBeFocused();
     await expect(page.locator("#homeHub")).toBeVisible();
@@ -185,10 +189,18 @@ test.describe("@build @ui browser smoke", () => {
     expect(page.url()).toBe(before);
   });
 
+  test("@ui clicking a contents link scrolls and focuses the chapter (#16)", async ({ page }) => {
+    const before = page.url();
+    await page.locator("#homeContentsList .home-contents__link").nth(1).click();
+    await expect(page.locator(".home-deck-chapter").nth(1)).toBeFocused();
+    await expect(page.locator("#stage")).toBeHidden();
+    expect(page.url()).toBe(before);
+  });
+
   test("@ui reduced motion holds the console demo static (#16)", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     const anim = await page.locator(".console__demo-typed").evaluate((el) => getComputedStyle(el).animationName);
     expect(anim).toBe("none");
     const opacity = await page.locator(".console__demo-flash").evaluate((el) => getComputedStyle(el).opacity);

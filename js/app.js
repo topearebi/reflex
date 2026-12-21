@@ -871,8 +871,11 @@ class App {
 
     const label = document.createElement("span");
     label.className = "home-contents__name";
-    label.textContent = nativeLanguageName(code) || group.lang;
-    if (code) label.setAttribute("lang", code);
+    const native = nativeLanguageName(code);
+    label.textContent = native || group.lang;
+    // Only tag the label with the deck's language when the label is its native
+    // name; a fallback group name is English (review #16).
+    if (code && native) label.setAttribute("lang", code);
 
     const count = document.createElement("span");
     count.className = "home-contents__count";

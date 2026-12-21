@@ -1749,7 +1749,7 @@ body[data-route="strict-production"] .answer-input.is-composing {
   .console__meters { grid-template-columns: 1fr; }
   .home-hub__quick-actions { grid-column: 2; grid-row: 2; }
   .home-hub__library { grid-column: 2; grid-row: 3; }
-  .home-contents { grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 24px; }
+  .home-contents { grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; }
   .home-contents__label {
     display: block;
     margin-bottom: 12px;

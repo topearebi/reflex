@@ -52,9 +52,9 @@ Resolved at build (Tope's stated defaults, 2026-12-21; built as v30 on
 `opencode/16-bolder-home`):
 
 - The hero demo is a **loop**, collapsing to a **static** `我 → wo3` frame under
-  `prefers-reduced-motion` (the loop pauses on hover/focus for WCAG 2.2.2; its
-  `3.8s`/`1s` timings are the demo's own duration, kept literal — not a UI
-  transition).
+  `prefers-reduced-motion` (the loop pauses on hover/focus as a **courtesy, not a
+  WCAG 2.2.2 control**; its `3.8s`/`1s` timings are the demo's own duration, kept
+  literal — not a UI transition).
 - **Language colour-coding** via `--category-*` is kept (a stable token per
   language, from the `LANGS` order).
 - The **meter row** is kept (mastery % / cards / streak, monospace, `aria-hidden`).

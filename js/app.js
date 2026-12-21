@@ -234,7 +234,7 @@ class App {
 
     input.addEventListener("input", () => {
       this.routeController.handleInput(input.value);
-      // #54: the Script direction commits on Enter, so never auto-advance mid-IME.
+      // #54: the Reverse direction commits on Enter, so never auto-advance mid-IME.
       if (this.routeController.activeRoute !== Routes.STRICT_PRODUCTION) {
         this.engine.input(input.value);
       }
@@ -579,7 +579,7 @@ class App {
     this.sessionStartTime = Date.now();
   }
 
-  /** Sets the prompt/target fields for a route (#54): the Script direction shows
+  /** Sets the prompt/target fields for a route (#54): the Reverse direction shows
    *  the deck's reading and types its script; every other route uses the deck's
    *  default pair. */
   applyDirection(route) {

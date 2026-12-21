@@ -49,8 +49,9 @@ export const ROUTE_TAG_LABELS = Object.freeze({
 /**
  * The three modes the practice surface offers (#54), each an interaction with
  * optional variants. A mode's options map onto the routes: Recall is Answer or
- * Script, Cloze is the deck's word or the least practised, Audio Flashcards has no
- * variant. `optionLabel` is the heading for the variant control, or null.
+ * Reverse (reverse shows the reading and types the deck's script), Cloze is the
+ * deck's word or the least-practised token, Audio Flashcards has no variant.
+ * `optionLabel` is the heading for the variant control, or null.
  */
 export const MODES = Object.freeze([
   {
@@ -60,8 +61,8 @@ export const MODES = Object.freeze([
     tag: "scored",
     optionLabel: "Direction",
     options: [
-      { id: "answer", label: "Answer", route: Routes.REFLEX, script: false },
-      { id: "script", label: "Script", route: Routes.STRICT_PRODUCTION, script: true }
+      { id: "answer", label: "Answer", route: Routes.REFLEX },
+      { id: "reverse", label: "Reverse", route: Routes.STRICT_PRODUCTION }
     ]
   },
   {
@@ -71,8 +72,8 @@ export const MODES = Object.freeze([
     tag: "scored",
     optionLabel: "Blank",
     options: [
-      { id: "word", label: "Deck's word", route: Routes.CONTEXT_CLOZE, script: false },
-      { id: "least", label: "Least practised", route: Routes.VARIABLE_CLOZE, script: false }
+      { id: "word", label: "Deck's word", route: Routes.CONTEXT_CLOZE },
+      { id: "least", label: "Least practised", route: Routes.VARIABLE_CLOZE }
     ]
   },
   {
@@ -81,7 +82,7 @@ export const MODES = Object.freeze([
     blurb: "Hands-free: hear and see the card; not scored.",
     tag: "exposure",
     optionLabel: null,
-    options: [{ id: "listen", label: "", route: Routes.SENSORY_FLASH, script: false }]
+    options: [{ id: "listen", label: "", route: Routes.SENSORY_FLASH }]
   }
 ]);
 

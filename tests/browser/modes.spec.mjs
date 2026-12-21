@@ -19,10 +19,10 @@ test.describe("@ui modes and runs (#54)", () => {
     await expect(modes.nth(1)).toContainText("Cloze");
     await expect(modes.nth(2)).toContainText("Audio Flashcards");
 
-    // Recall: Answer / Script; Cloze: Deck's word / Least practised.
+    // Recall: Answer / Reverse; Cloze: Deck's word / Least practised.
     await expect(modes.nth(0).locator(".mode-opt")).toHaveCount(2);
     await expect(modes.nth(0)).toContainText("Answer");
-    await expect(modes.nth(0)).toContainText("Script");
+    await expect(modes.nth(0)).toContainText("Reverse");
     await expect(modes.nth(1)).toContainText("Deck's word");
     await expect(modes.nth(1)).toContainText("Least practised");
     // Audio Flashcards has no variant control.
@@ -54,13 +54,13 @@ test.describe("@ui modes and runs (#54)", () => {
     await expect(page.locator("#sprintSize")).toHaveValue("20");
   });
 
-  test("@ui the Script direction shows the reading and targets the script", async ({ page }) => {
-    // The current (Mandarin) deck: Script shows the pinyin reading and the
+  test("@ui the Reverse direction shows the reading and targets the script", async ({ page }) => {
+    // The current (Mandarin) deck: Reverse shows the pinyin reading and the
     // typed target is the hanzi script.
     await page.locator(".home-deck-card").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.locator("#routeList .mode-card", { hasText: "Recall" })
-      .locator(".mode-opt", { hasText: "Script" })
+      .locator(".mode-opt", { hasText: "Reverse" })
       .click();
     await page.locator("#btnStart").click();
     await expect(page.locator("#stage")).toBeVisible();

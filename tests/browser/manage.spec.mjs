@@ -123,4 +123,16 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator("#newDeckTitle")).toHaveText(`Edit Deck · ${deckName}`);
     await expect(page.locator("#tabularDeckName")).toHaveValue(deckName);
   });
+
+  test("@ui the deck surface opens Manage too (#31 decision 1)", async ({ page }) => {
+    await page.locator(".home-deck-card").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+
+    await expect(page.locator("#btnManageDeck")).toBeVisible();
+    await page.locator("#btnManageDeck").click();
+    await expect(page.locator("#manageModal")).toBeVisible();
+    await expect(page.locator("#practiceModal")).toBeHidden();
+    await expect(page.locator("#panelDecks")).toBeVisible();
+    await expect(page.locator("#deckSummaryName")).not.toHaveText("Loading…");
+  });
 });

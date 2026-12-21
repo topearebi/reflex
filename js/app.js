@@ -89,7 +89,7 @@ class App {
       sessionShowHints: $("sessionShowHints"),
       sensoryTapSurface: $("sensoryTapSurface"), safetyLockGlyph: $("safetyLockGlyph"), pacingBar: $("pacingBar"),
       sensoryHud: $("sensoryHud"), sensoryHudText: $("sensoryHudText"),
-      btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnKidStart: $("btnKidStart"), btnDeleteDeck: $("btnDeleteDeck"), btnEditCardsDeck: $("btnEditCardsDeck"),
+      btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnKidStart: $("btnKidStart"), btnDeleteDeck: $("btnDeleteDeck"), btnEditCardsDeck: $("btnEditCardsDeck"), btnManageDeck: $("btnManageDeck"),
 
       // Manage / Library (#31): the heavy sections moved out of Settings.
       tabDecks: $("tabDecks"), tabBackup: $("tabBackup"), tabSync: $("tabSync"), tabCloud: $("tabCloud"),
@@ -969,9 +969,15 @@ class App {
     el.btnPractice?.addEventListener("click", () => this.openPractice());
     el.btnSettings?.addEventListener("click", () => open(el.settings, () => this.renderSettings()));
 
-    // Manage / Library (#31): opened from Settings and holding the heavy sections.
+    // Manage / Library (#31): opened from Settings and from the deck surface,
+    // and holding the heavy sections.
     el.btnOpenManage?.addEventListener("click", () => {
       if (el.settings?.open) el.settings.close();
+      open(el.manage, () => this.renderManage());
+    });
+
+    el.btnManageDeck?.addEventListener("click", () => {
+      if (el.practice?.open) el.practice.close();
       open(el.manage, () => this.renderManage());
     });
 

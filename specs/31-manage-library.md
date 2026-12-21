@@ -173,20 +173,22 @@ smoke over each Manage section.
 ## Build (2026-12-21, branch `opencode/31-manage-library`, v25, unmerged)
 
 Implemented as decided: a `#manageModal` sheet with four sub-tabs (Decks, Backup,
-GitHub Sync, Cloud Sync) reached from Settings (`#btnOpenManage`) and holding the
-moved panels with their ids intact; `#settingsModal` reduced to the Preferences
-panel plus the Library entry; an "Edit cards" action (`#btnEditCardsDeck`) on the
-`#practiceModal` surface that opens `openTabularDeckBuilder(currentDeck)`;
-`#deckSummaryCard` kept in Manage with `% known` dropped. The el map, `bindSettings`
-and the renderers carried over; `switchSettingsTab` became `switchManageTab` (four
-tabs), `renderSettings()` now renders preferences only, and a new `renderManage()`
+GitHub Sync, Cloud Sync) reached from Settings (`#btnOpenManage`) and from the
+deck surface (`#btnManageDeck`), holding the moved panels with their ids intact;
+`#settingsModal` reduced to the Preferences panel plus the Library entry; an
+"Edit cards" action (`#btnEditCardsDeck`) on the `#practiceModal` surface that
+opens `openTabularDeckBuilder(currentDeck)`; `#deckSummaryCard` kept in Manage
+with `% known` dropped. The el map, `bindSettings` and the renderers carried
+over; `switchSettingsTab` became `switchManageTab` (four tabs),
+`renderSettings()` now renders preferences only, and a new `renderManage()`
 renders the heavy sections. The toast host chain gained `el.manage` so toasts
 still show above the open sheet. Version v24 → v25.
 
-- Unit: `npm test` 235 pass (was 227; `tests/manage_library.test.mjs` adds 8).
-- Browser: `npm run test:browser` 15 pass (was 9; `tests/browser/manage.spec.mjs`
-  adds 6 for the Manage entry, the four moved panels, the sub-tab ARIA sync +
-  Escape, a deck switch and backup download, and both Edit cards entry points).
+- Unit: `npm test` 236 pass (was 227; `tests/manage_library.test.mjs` adds 9).
+- Browser: `npm run test:browser` 16 pass (was 9; `tests/browser/manage.spec.mjs`
+  adds 7 for the Manage entry from Settings and from the deck, the four moved
+  panels, the sub-tab ARIA sync + Escape, a deck switch and backup download, and
+  both Edit cards entry points).
 - Screenshots: `/tmp/opencode/shots/31-manage-{decks,backup,github,cloud}-phone.png`,
   `31-manage-desktop.png`, `31-settings-phone.png`, `31-surface-editcards-phone.png`.
 - Visible change: left on the branch for Tope's test, not merged.

@@ -115,6 +115,21 @@ test("#31 deck authoring moves onto the deck, not the Settings tab", () => {
   assert.ok(html.includes('id="newDeckModal"'), "the single deck builder must stay");
 });
 
+test("#31 Manage is reached from Settings and from the deck", () => {
+  // Decision 1: the Manage sheet opens from both entry points.
+  assert.ok(practice.includes('id="btnManageDeck"'), "the deck surface must carry a Manage entry");
+  assert.match(
+    app,
+    /el\.btnManageDeck\?\.addEventListener[\s\S]{0,240}open\(el\.manage, \(\) => this\.renderManage\(\)\)/,
+    "the deck surface's Manage action must open the Manage sheet"
+  );
+  assert.match(
+    app,
+    /el\.btnOpenManage\?\.addEventListener[\s\S]{0,240}open\(el\.manage, \(\) => this\.renderManage\(\)\)/,
+    "the Settings entry must open the Manage sheet"
+  );
+});
+
 test("#31 the deck-summary card stays in Manage without % known", () => {
   assert.ok(manage.includes('id="deckSummaryCard"'), "the deck summary must stay in Manage");
   assert.ok(!manage.includes("% known"), "the Manage deck summary must not show % known");

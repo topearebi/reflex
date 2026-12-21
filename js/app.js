@@ -886,7 +886,12 @@ class App {
 
     engine.addEventListener("pool", () => this.updateStats());
     store.addEventListener("stats-changed", () => this.updateStats());
-    store.addEventListener("deck-changed", () => this.renderDeck());
+    store.addEventListener("deck-changed", () => {
+      this.renderDeck();
+      // Home shows the deck walls and the Start/Resume hero, so a deck switch
+      // must refresh them live (#27).
+      if (document.body.dataset.view === "home") this.renderHomeHub();
+    });
     store.addEventListener("deck-updated", () => this.renderDeck());
     store.addEventListener("units-changed", () => this.renderDeckButton());
     store.addEventListener("save-failed", () => this.toast("Storage is full or blocked — progress may not be saved.", true));

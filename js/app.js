@@ -84,7 +84,7 @@ class App {
       cloudStatus: $("cloudStatus"), cloudKey: $("cloudKey"), cloudKeyField: $("cloudKeyField"),
       cloudKeyActions: $("cloudKeyActions"), btnCloudCopy: $("btnCloudCopy"),
       cloudKeyInput: $("cloudKeyInput"), btnCloudConnect: $("btnCloudConnect"),
-      optDefaultHints: $("optDefaultHints"), optDefaultStrictness: $("optDefaultStrictness"),
+      optDefaultHints: $("optDefaultHints"),
       optAudio: $("optAudio"),
       themeSelect: $("themeSelect"), colorModeSelect: $("colorModeSelect"), nightThemeSelect: $("nightThemeSelect"),
 
@@ -592,7 +592,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=19").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=20").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1131,9 +1131,6 @@ class App {
     if (el.optAudio) {
       el.optAudio.checked = store.state.prefs.audioEnabled !== false;
     }
-    if (el.optDefaultStrictness) {
-      el.optDefaultStrictness.value = store.state.prefs.defaultStrictness || "standard";
-    }
   }
 
   renderSettingsDecks() {
@@ -1512,11 +1509,6 @@ class App {
     // Panel E: Options
     el.optDefaultHints?.addEventListener("change", () => {
       this.store.state.prefs.defaultShowHints = el.optDefaultHints.checked;
-      this.store.save();
-    });
-
-    el.optDefaultStrictness?.addEventListener("change", () => {
-      this.store.state.prefs.defaultStrictness = el.optDefaultStrictness.value;
       this.store.save();
     });
   }

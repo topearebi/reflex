@@ -204,7 +204,6 @@ Reflex is a client-side, zero-latency progressive web application (PWA) engineer
   - Static Publishing: Direct deck publication to GitHub Pages `data/` directory and `manifest.json`.
 * **Panel D (Options):**
   - Global default for semantic hint masking (`optDefaultHints`).
-  - Global default strictness for tone and diacritic checking (`optDefaultStrictness`).
 
 ### 2.13 Module 2: Practice Setup Modal & Bidirectional Role Matrix (`#practiceModal`)
 * **Cognitive Micro-Chunking (DJT Kana Style):**

@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v20
+  // 1. Verify cache name in sw.js is updated to reflex-v21
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v20["']/,
-    "sw.js must define CACHE_NAME as reflex-v20"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v21["']/,
+    "sw.js must define CACHE_NAME as reflex-v21"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,13 +143,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=20["']/,
-    "index.html must reference css/app.css?v=20"
+    /<link[^>]+href=["']css\/app\.css\?v=21["']/,
+    "index.html must reference css/app.css?v=21"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=20["']/,
-    "index.html must reference js/app.js?v=20"
+    /<script[^>]+src=["']js\/app\.js\?v=21["']/,
+    "index.html must reference js/app.js?v=21"
   );
   assert.ok(
     !/navigator\.serviceWorker\.register/.test(htmlContent),
@@ -164,8 +164,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=20["']\)/,
-    "js/app.js must register sw.js with ?v=20 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=21["']\)/,
+    "js/app.js must register sw.js with ?v=21 query parameter"
   );
   assert.match(
     appContent,
@@ -187,14 +187,45 @@ test("Audio Flashcards HUD reports cards seen, not a score or streak (#25)", () 
   assert.ok(/this\.sessionCardsSeen\s*\+\+/.test(appContent), "app.js must count cards seen on the audio route");
 });
 
-test("Practice chooser lists only available routes (#24)", () => {
+test("Practice chooser lists only available routes (#24, #28)", () => {
   const appContent = readFileSync(new URL("../js/app.js", import.meta.url), "utf-8");
   assert.match(
     appContent,
-    /const allowedRoutes = availableRoutes\(deck\)/,
-    "renderPractice must gate the chooser through availableRoutes"
+    /routesForDeck\(deck\)/,
+    "the mode chooser must be gated through routesForDeck"
   );
+  assert.match(appContent, /\.filter\(\(r\) => r\.available\)/, "only available routes are selectable");
   assert.ok(!appContent.includes("isNativeTypingCompatible"), "app.js must use the capability descriptor, not the legacy inference");
+});
+
+test("Deck-detail surface: no deck switcher, mode cards, home entry (#28)", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
+  const appContent = readFileSync(new URL("../js/app.js", import.meta.url), "utf-8");
+  // The in-surface deck switcher and the old route select are gone.
+  assert.ok(!html.includes("deckSelect"), "index.html must not contain the deck switcher");
+  assert.ok(!html.includes("routeSelect"), "index.html must not contain the old route select");
+  assert.match(html, /id="routeList"/, "index.html must contain the mode-card list #routeList");
+  assert.ok(!appContent.includes("deckSelect") && !appContent.includes("routeSelect"), "js/app.js must not reference the removed controls");
+  // Mode cards render a description and a scored/exposure tag per route.
+  assert.match(appContent, /ROUTE_BLURBS\[r\.value\]/, "the surface must look up ROUTE_BLURBS per route");
+  assert.match(appContent, /ROUTE_TAG_LABELS\[blurb\.tag\]/, "the surface must render the scoring tag");
+  // The cards are native radios (keyboard arrow navigation) wired to switchRoute.
+  assert.match(appContent, /input\.type = "radio"/, "mode cards must be radio inputs");
+  assert.match(appContent, /el\.routeList\?\.addEventListener\("change"/, "the radiogroup must switch route on change");
+  // Strictness stays the single control, listing modesForDeck.
+  assert.match(appContent, /modesForDeck\(deck\)/, "the strictness control must list modesForDeck");
+  // A deck change falls back when the active route is unavailable.
+  assert.match(appContent, /routes\.some\(\(r\) => r\.available && r\.value === this\.routeController\.activeRoute\)/, "an unavailable active route must fall back");
+  // Absent families render their reason, grouped by reason (the two cloze routes share one).
+  assert.match(appContent, /const byReason = new Map\(\)/, "absent families must be grouped by reason");
+  assert.match(appContent, /text\.textContent = reason/, "absent cards must show their reason");
+  // A home deck card opens the surface, not a drill; the hero keeps quick resume.
+  assert.match(appContent, /store\.setDeck\(id\);\s*this\.openPractice\(\);/s, "a home deck card must open the practice surface");
+  assert.match(appContent, /el\.quickResumeHero\.addEventListener\("click"/, "the hero quick resume must stay");
+  assert.match(appContent, /el\.btnQuickResume\.addEventListener\("click"/, "the quick-resume button must stay wired");
+  // Topbar affordance: modes/setup, not a dropdown chevron.
+  assert.ok(!html.includes('class="chev"'), "the topbar button must not keep the dropdown chevron");
+  assert.match(html, /deck-button__icon/, "the topbar button must use the modes/setup icon");
 });
 
 

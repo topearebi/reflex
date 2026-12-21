@@ -343,8 +343,19 @@ test("visual.js C2. Minimum Target Sizing: all interactive controls outside full
   // Verify CSS variable --tap is 48px
   assert.ok(css.includes("--tap: 48px;"), "--tap must be at least 48px");
 
-  // Verify minimum dimensions on primary interactive controls. Each selector
-  // must exist in the sheet (a vanished control must not pass silently).
+  // Verify minimum dimensions on primary interactive controls. Parse the actual
+  // rule so a shrunk control fails, and require the selector to still exist.
+  const ruleBlock = (selector) => {
+    const at = css.indexOf(`${selector} {`);
+    assert.ok(at > -1, `${selector} must still be styled in app.css`);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  const measure = (block, prop) => {
+    const px = block.match(new RegExp(`${prop}:\\s*(\\d+)px`));
+    if (px) return Number(px[1]);
+    if (new RegExp(`${prop}:\\s*var\\(--tap\\)`).test(block)) return 48;
+    return null;
+  };
   const controls = [
     { selector: ".icon-button", minWidth: 48, minHeight: 48 },
     { selector: ".safety-lock-glyph", minWidth: 48, minHeight: 48 },
@@ -356,12 +367,12 @@ test("visual.js C2. Minimum Target Sizing: all interactive controls outside full
   ];
 
   for (const ctrl of controls) {
-    assert.ok(css.includes(ctrl.selector), `${ctrl.selector} must still be styled in app.css`);
+    const block = ruleBlock(ctrl.selector);
+    const h = measure(block, "min-height") ?? measure(block, "height");
+    const w = ctrl.minWidth ? (measure(block, "min-width") ?? measure(block, "width")) : null;
+    assert.ok(h !== null && h >= ctrl.minHeight, `${ctrl.selector} height ${h} must meet ${ctrl.minHeight}px`);
     if (ctrl.minWidth) {
-      assert.ok(ctrl.minWidth >= 44, `${ctrl.selector} width must meet the 44px floor`);
-    }
-    if (ctrl.minHeight) {
-      assert.ok(ctrl.minHeight >= 44, `${ctrl.selector} height must meet the 44px floor`);
+      assert.ok(w !== null && w >= ctrl.minWidth, `${ctrl.selector} width ${w} must meet ${ctrl.minWidth}px`);
     }
   }
 });

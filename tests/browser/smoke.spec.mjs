@@ -68,14 +68,21 @@ test.describe("@build @ui browser smoke", () => {
     // The demo is decorative; the value meters duplicate announced readouts.
     await expect(page.locator(".console__demo")).toHaveAttribute("aria-hidden", "true");
     await expect(page.locator(".console__meters")).toHaveAttribute("aria-hidden", "true");
-    // The meters are filled by JS from real values, and agree with the reads on
-    // the same screen (not just the HTML's starting "0").
-    const cards = Number(await page.locator("#meterCards").innerText());
-    expect(cards).toBeGreaterThan(0);
-    await expect(page.locator("#heroMeta")).toContainText(`${cards} card`);
-    const mastery = await page.locator("#meterMastery").innerText();
+    // The meters are filled by JS from real values, not just the HTML's "0".
+    // Seed full mastery on the default deck and assert the computed readouts.
+    await page.addInitScript(() => {
+      const progress = {};
+      for (let i = 1; i <= 150; i++) {
+        progress[`zh-hsk1::hsk1-${String(i).padStart(3, "0")}`] = { w: 0.2, n: 5, c: 5, t: Date.now() };
+      }
+      localStorage.setItem("reflex_v3", JSON.stringify({ version: 3, progress }));
+    });
+    await page.goto("/");
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator("#meterMastery")).toHaveText("100");
+    await expect(page.locator("#meterCards")).toHaveText("150");
     const entryMastery = (await page.locator(".home-deck-entry.is-current .home-deck-entry__mastery").innerText()).replace("%", "");
-    expect(mastery).toBe(entryMastery);
+    expect(entryMastery).toBe("100");
     const streak = await page.locator("#meterStreak").innerText();
     await expect(page.locator("#heroMeta")).toContainText(`${streak} streak`);
   });
@@ -166,15 +173,26 @@ test.describe("@build @ui browser smoke", () => {
     expect(consoleBox.y).toBeLessThan(contentsBox.y);
   });
 
-  test("@ui Enter on a contents link scrolls, not starts the drill (#16)", async ({ page }) => {
+  test("@ui Enter on a contents link scrolls and focuses the chapter, not the drill (#16)", async ({ page }) => {
     const before = page.url();
     const link = page.locator("#homeContentsList .home-contents__link").first();
     await link.focus();
     await page.keyboard.press("Enter");
-    // The link navigates in-page; the global Enter handler must ignore it.
+    // The link moves focus into the chapter; the global Enter handler must ignore it.
+    await expect(page.locator(".home-deck-chapter").first()).toBeFocused();
     await expect(page.locator("#homeHub")).toBeVisible();
     await expect(page.locator("#stage")).toBeHidden();
     expect(page.url()).toBe(before);
+  });
+
+  test("@ui reduced motion holds the console demo static (#16)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    const anim = await page.locator(".console__demo-typed").evaluate((el) => getComputedStyle(el).animationName);
+    expect(anim).toBe("none");
+    const opacity = await page.locator(".console__demo-flash").evaluate((el) => getComputedStyle(el).opacity);
+    expect(Number(opacity)).toBe(1);
   });
 
   test("@ui Enter starts the drill from Home (#27 keyboard resume)", async ({ page }) => {

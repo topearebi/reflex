@@ -89,6 +89,4 @@ test("#16 motion is CSS-only, confined to the console, and static under reduced 
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.console__demo-typed \{ width: 3ch; animation: none; \}/, "typing stops under reduced motion");
   assert.match(reduced, /\.console__demo-flash \{ opacity: 1; animation: none; \}/, "the cue is static under reduced motion");
-  // No raw motion values leaked outside a token: the duration is a literal by design.
-  assert.doesNotMatch(css, /animation: homeDemoType [^;]*var\(--motion/, "the loop is not token-scaled into a strobe");
 });

@@ -33,21 +33,24 @@ replaced by the Console Index styles), version v29 → v30.
   console micro-copy "Current deck" / "Resume Recall" (the CTA keeps #27's
   `Start`/`Resume` + mode-label logic).
 - **Tests:** `tests/home_identity.test.mjs` (8, source/structure), extended
-  `tests/browser/smoke.spec.mjs` (console, meters, contents, chapters, counts,
-  phone order, contents-Enter, states), version pins bumped in
-  `tests/integration.test.mjs` and the pin tests. `npm test` 269 pass,
-  `npm run test:browser` 36 pass single-worker, lint clean.
-- **Review (2026-12-21, claude-sonnet-5-5): CHANGES NEEDED → fixed.** The console
-  now leads on phone (the contents chips follow the quick actions); both grid
-  items are pinned to row 1 so a hidden contents nav cannot shift the desktop
-  layout and the empty state keeps its width; an entry's `aria-label` now carries
-  its modes and mastery; the target-size test guards the real selectors
-  (`.console__cta`, `.home-contents__link`) and fails if one is gone; a contents
-  link scrolls instead of changing the hash; the redundant first-run intro (now
-  duplicated by the console caption) is removed; the tick/tab/kbd radii use
-  `--radius-sm`; the demo pauses on hover/focus (WCAG 2.2.2). **The loop timing
-  (`3.8s`/`1s`) stays literal** — it is the demo's semantic duration, not a UI
-  transition, and Tope chose a looping demo (static under reduced motion).
+  `tests/browser/smoke.spec.mjs` (console, meters with seeded mastery, contents,
+  chapters, counts, phone order, contents-Enter focus, reduced motion), version
+  pins bumped in `tests/integration.test.mjs` and the pin tests.
+  `npm test` 269 pass, `npm run test:browser` 36 pass single-worker, lint clean.
+- **Review (2026-12-21, claude-sonnet-5-5): CHANGES NEEDED → fixed.** Round 1
+  fixes: the console leads on phone (console, quick actions, contents, library —
+  now also the DOM order, so tab/reader order matches); both grid items are
+  pinned to row 1 so a hidden contents nav cannot shift the desktop layout and
+  the empty state keeps its width; an entry's `aria-label` carries its modes and
+  mastery; `tests/visual.test.mjs` parses each control's real `min-height`;
+  radii use `--radius-sm`; the redundant first-run intro is removed. Round 2
+  fixes: a contents link scrolls to and **focuses** its chapter
+  (`tabindex="-1"`); `aria-current` sits on the link; the meters use one set
+  (Cards = the deck's card count, matching Mastery's denominator). **Declined,
+  with reasons:** the demo's literal `3.8s`/`1s` loop timings (the demo's own
+  semantic duration, not a UI transition; Tope chose a looping demo — static
+  under reduced motion; the hover/focus pause is a courtesy, not a WCAG 2.2.2
+  claim); trimming the options spec (it is the design record).
 - Screenshots: `/tmp/opencode/shots/16-build-{phone,desktop}.png` and
   `16-build-theme-{monograph,earthy-forest,flowery,magic}.png`.
 

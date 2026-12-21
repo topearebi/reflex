@@ -1373,20 +1373,18 @@ body[data-route="strict-production"] .answer-input.is-composing {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 16px 0 calc(8px + env(safe-area-inset-bottom, 0px)); /* .app supplies the rest */
+  padding: 16px 0 8px; /* .app already supplies the 16px plus the safe-area bottom */
 }
 
+/* Phone: the content wrapper dissolves so its children (console, quick actions,
+   contents nav, library) are flex items in DOM order. Desktop restores it as a
+   grid placement (below). */
 .home-hub__content {
-  display: contents; /* phone: its children are ordered with the contents nav */
+  display: contents;
 }
-
-/* Phone order: the console leads, then the quick actions, then the library nav
-   and the chapters (review #16, defect 1). The contents nav is moved down. */
-.home-contents { min-width: 0; order: 3; }
-.home-hub__quick-actions { order: 2; }
-.home-hub__library { order: 4; }
 
 /* Contents navigation: a horizontal chip row on phone, a sticky rail on desktop */
+.home-contents { min-width: 0; }
 .home-contents__label { display: none; }
 .home-contents__list {
   list-style: none;
@@ -1531,8 +1529,9 @@ body[data-route="strict-production"] .answer-input.is-composing {
 @keyframes homeDemoFlash { 0%, 42% { opacity: 0; } 46%, 78% { opacity: 1; } 88%, 100% { opacity: 0; } }
 .console__demo-cap { font-size: 0.8rem; color: var(--dim); }
 
-/* WCAG 2.2.2 courtesy: the decorative loop pauses while the console is hovered
-   or focused. Tope chose the loop; it is static under reduced motion (below). */
+/* The decorative loop pauses while the console is hovered or focused. This is a
+   courtesy, not a WCAG 2.2.2 claim: Tope chose a looping demo and it is static
+   under reduced motion (below). */
 .console:hover .console__demo-typed,
 .console:focus-within .console__demo-typed,
 .console:hover .console__demo-field::after,
@@ -1742,19 +1741,15 @@ body[data-route="strict-production"] .answer-input.is-composing {
     max-width: var(--max);
   }
 
-  /* Restore the content column as a stack, and pin both items to the first grid
-     row so a hidden contents nav cannot pull the content into the rail and the
-     rail cannot drop below the content (review #16, defects 1 and 2). */
-  .home-hub__content {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
-    grid-column: 2;
-    grid-row: 1;
-    order: 0;
-  }
-  .home-contents { grid-column: 1; grid-row: 1; order: 0; position: sticky; top: 24px; }
+  /* The content wrapper stays dissolved; its children are placed on the grid:
+     the rail in column 1, the console / quick actions / library stacked in
+     column 2. Explicit rows keep the placement independent of a hidden nav and
+     let the rail span the full content height for sticky (review #16). */
+  .console { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 20px; align-items: start; }
+  .console__meters { grid-template-columns: 1fr; }
+  .home-hub__quick-actions { grid-column: 2; grid-row: 2; }
+  .home-hub__library { grid-column: 2; grid-row: 3; }
+  .home-contents { grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 24px; }
   .home-contents__label {
     display: block;
     margin-bottom: 12px;
@@ -1777,10 +1772,6 @@ body[data-route="strict-production"] .answer-input.is-composing {
   .home-contents__link:hover { background: var(--subtle); }
   .home-contents__item.is-on .home-contents__link { background: var(--accent-tint); }
   .home-contents__count { margin-left: auto; }
-
-  /* Desktop: the console's meters run down its right side (instrument cluster). */
-  .console { display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 20px; align-items: start; }
-  .console__meters { grid-template-columns: 1fr; }
 }
 
 .home-error {

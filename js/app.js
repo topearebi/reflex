@@ -657,9 +657,11 @@ class App {
     }
     if (el.heroKbdHint) el.heroKbdHint.hidden = false;
 
-    // Instrument meter row (#16) — aria-hidden duplicates of values announced elsewhere.
+    // Instrument meter row (#16) — aria-hidden duplicates of values announced
+    // elsewhere. Mastery and Cards both describe the current deck's whole card
+    // set, the same set the chapter entries use (review #16).
     if (el.meterMastery) el.meterMastery.textContent = String(Math.round(store.unitMastery(deck?.cards || []) * 100));
-    if (el.meterCards) el.meterCards.textContent = String(pool.length);
+    if (el.meterCards) el.meterCards.textContent = String(deck?.cards?.length || 0);
     if (el.meterStreak) el.meterStreak.textContent = String(streak);
 
     if (el.homeHub) el.homeHub.setAttribute("aria-busy", "false");
@@ -716,6 +718,7 @@ class App {
     const section = document.createElement("section");
     section.className = "home-deck-chapter";
     section.id = `home-chapter-${index + 1}`;
+    section.tabIndex = -1; // focus target for a contents link (review #16)
     section.setAttribute("aria-label", group.lang);
     section.style.setProperty("--c", `var(${categoryForLang(code)})`);
 
@@ -836,19 +839,29 @@ class App {
     const isOn = group.members.some((m) => m.id === currentId);
     const li = document.createElement("li");
     li.className = "home-contents__item";
-    if (isOn) {
-      li.classList.add("is-on");
-      li.setAttribute("aria-current", "true");
-    }
+    if (isOn) li.classList.add("is-on");
     const link = document.createElement("a");
     link.className = "home-contents__link";
+    if (isOn) link.setAttribute("aria-current", "true");
     link.href = `#home-chapter-${index + 1}`;
-    // Scroll to the chapter instead of pushing a history entry / hash change
-    // (review #16, defect 7). The href keeps the link keyboard-reachable.
+    // Scroll to and focus the chapter instead of pushing a history entry / hash
+    // change. Activation is handled explicitly so the global Enter-to-start
+    // handler never sees it (review #16). The href keeps the link reachable.
+    const go = () => {
+      const chapter = document.getElementById(`home-chapter-${index + 1}`);
+      if (!chapter) return;
+      if (chapter.scrollIntoView) chapter.scrollIntoView({ block: "start" });
+      if (chapter.focus) chapter.focus({ preventScroll: true });
+    };
     link.addEventListener("click", (e) => {
       e.preventDefault();
-      const chapter = document.getElementById(`home-chapter-${index + 1}`);
-      if (chapter?.scrollIntoView) chapter.scrollIntoView({ block: "start" });
+      go();
+    });
+    link.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopPropagation();
+      go();
     });
 
     const tick = document.createElement("span");

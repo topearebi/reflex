@@ -1,0 +1,242 @@
+# #16: Bolder homepage redesign — options and mockups
+
+Status: options drawn, awaiting Tope's choice (card stays in Backlog; a mock must
+be approved before this meets Ready). No app change made. Last checked against
+`main` `91632e6` (v29).
+
+> This is a **design-options** document, not a build spec. It gives #16 a name,
+> an identity idea and a rendering to choose from. The build spec is written
+> after Tope picks an option and the card moves to In Progress (repo rule:
+> `specs/<issue>-<slug>.md`).
+
+## Context
+
+Home is the only Reflex surface without its own identity. The card's problem
+statement is exact: *"Home reads like a generic dashboard, not Reflex."* #27
+(v24) has already shipped the **structure** Home needs — the deck wall grouped by
+language, the current-deck mark, Start/Resume from progress, and keyboard resume
+(`docs/decisions/0003-deck-first-home.md`). #16 layers a **visual identity** on
+that structure; it does not re-plan the structure and must not touch the drill
+(`#stage`, the engine, the routes).
+
+The constraints that shape every option:
+
+- **Build-free static PWA.** Vanilla ES modules, no framework, no build step, no
+  new dependencies.
+- **Reuse the hub `ui-themes` tokens — no raw colours.** Reflex ships four
+  themes (Monograph default, Earthy Forest, Flowery, Magic) that a learner can
+  switch at any time, in day or night. So the homepage identity has to be
+  expressed through *layout, type scale, motion and token roles* (accent,
+  `--category-1…6`, status ink), not a fixed palette. The identity must survive
+  all four themes; the mockups prove it (see the theme proofs below).
+- **Keep #27's outcomes:** grouping by language, each card showing mastery and
+  the modes it runs, the current deck marked, Start vs Resume from progress, and
+  Enter-to-start on Home.
+- **12px text floor, mobile-first, WCAG AA contrast, ≥44–48px targets.**
+
+The **identity idea** all three take from the product: Reflex's whole promise is
+the *instant, zero-Enter advance* ("type the answer — it advances on its own"),
+across *many scripts*. That is the material a generic dashboard cannot use. Each
+option makes a different, defensible bet on where the boldness comes from:
+**motion**, **typography**, or **density**.
+
+Rendering note: the mockups are throwaway static HTML (kept outside the repo at
+`/tmp/opencode/mocks16/`, never committed) rendered in headless Chromium at
+390×844 and 1280×720, in the Monograph theme unless stated. They use the vendored
+`ui-themes` tokens directly.
+
+---
+
+## Option A — **Impulse**  *(recommended)*
+
+**The homepage as a reflex instrument — the first viewport performs the product.**
+
+| | |
+|---|---|
+| Mockups | `/tmp/opencode/shots/16-impulse-phone.png`, `16-impulse-desktop.png` (full-page: `…-phone-full.png`, `…-desktop-full.png`) |
+| Library full text | `#homeHub`; hero `#quickResumeHero` → a "console"; quick tiles; `.home-hub__browse-header`; `.home-deck-groups` |
+
+**Identity idea.** Home is a *speed instrument*: a labelled console of readouts
+around one big signal. The hero stops being a card and becomes a **panel that
+demonstrates the mechanic** — a mock card (`我 → wo3`) that auto-advances on a
+loop, with a live **ADVANCE** flash and the caption *"Type the answer — it
+advances on its own. No Enter."* The CTA is the physical start control beneath
+it.
+
+- **Typography:** instrument labelling — tracked uppercase micro-labels, and
+  monospace (`--font-mono`) for every numeral (mastery %, counts, streak). The
+  deck title is the one display-weight element, in the deck's own script
+  (`lang` attributes) so Mandarin reads as Mandarin.
+- **Colour:** restrained. Neutral ground; the theme **`--accent` is the single
+  signal** (the CTAs, the current deck, the demo caret). **Each language group is
+  colour-coded with a `--category-1…6` token**, drawn from the role the token
+  system already exists for.
+- **Layout:** single vertical console on phone (hero → instrument meters →
+  quick actions → language channel strip → wall); two columns ≥1024px, library
+  right, exactly as #27 laid out.
+- **Motion (the signature):** the hero's auto-advance loop, echoing the product's
+  own 150ms lateral nudge; mastery bars fill; the current deck's panel carries a
+  4px accent edge. Collapses to a static final frame under `prefers-reduced-motion`.
+
+**Rationale.** It answers "reads like a generic dashboard" most directly: a
+visitor leaving after one viewport remembers *a card that typed itself and
+advanced* — the product, not a mood. It fits principle #1 (Speed above all) and
+the brief's "built on speed and keyboard use", and it is the smallest lift on
+#27's structure (the wall is untouched; only the hero and the strip are new).
+
+**Exactly what changes on Home (`#stage` untouched):**
+1. `#quickResumeHero` → a **console panel**: eyebrow "Current deck", display
+   deck title, the auto-advance demo strip, the caption, the Start/Resume CTA
+   (unchanged label logic), and the `↵ to start` hint.
+2. A new **instrument meter row** under the hero: mastery %, card count, streak
+   (monospace, `aria-hidden` duplicates of values already announced elsewhere).
+3. A new **language channel strip** above the wall: All + one chip per group
+   (native name + `--category-*` tick); the selected chip uses `--accent`.
+4. The wall keeps #27 exactly: `.home-deck-group` sections, `.home-deck-card`
+   with mastery, compact mode hint, `aria-current` + Current badge. Each group
+   and card gains a `--category-*` accent edge and a monospace mastery figure.
+5. Quick tiles (Kid mode, + New deck) and the browse header stay.
+
+**Risk / cost.** The hero loop is real motion and JS-free CSS only; the meter row
+is decorative and must stay `aria-hidden`. Both are confined to the hero so the
+wall stays scannable.
+
+---
+
+## Option B — **Index**  *(the distinctive brand bet)*
+
+**The homepage as a language index — the scripts are the hero material.**
+
+| | |
+|---|---|
+| Mockups | `/tmp/opencode/shots/16-index-phone.png`, `16-index-desktop.png` (full: `…-full.png`) |
+
+**Identity idea.** Reflex is a library of scripts, so Home is set like a
+**reference book's index**. The first viewport is a masthead — *"Six decks, many
+scripts."* — over a **specimen band** that renders the same idea across scripts
+(`我 wǒ "I" · fenêtre · olùkọ́ · Elève`). The deck wall becomes **numbered
+chapters**: each language is a chapter with a large heading, its native name,
+its deck count, and a faint oversized script watermark; the decks are **index
+entries** — name, mode line, dotted leader, mastery figure.
+
+- **Typography:** the boldness is type scale and specimen. A heavy sans display
+  for the masthead and chapter names, the deck's own script at specimen size,
+  monospace numerals for the index figures.
+- **Colour:** ink and hairline rules; **`--category-*` as the chapter's edge
+  tab**; `--accent` reserved for the current marker and the Resume action.
+- **Layout:** contents rail (desktop only) + chapter column; single column,
+  contents hidden, on phone.
+- **Motion:** quiet and book-like — chapter rules sweep in, the watermark sits
+  still. Deliberately the calmest of the three.
+
+**Rationale.** It is the move a dashboard cannot make: it uses the *scripts
+themselves* — the reason someone installs Reflex — as the identity, and it
+flatters the curator/scholar and multi-script promise. Strongest "own the brand"
+answer, weakest "feel the speed" answer.
+
+**Exactly what changes on Home (`#stage` untouched):**
+1. A new **masthead + specimen band** replaces the hero card's prominence (the
+   specimen band is illustrative; the real deck content is the wall).
+2. The **Resume entry** becomes an index row: `▸` the current deck title, its
+   meta line, and the Resume button (Start/Resume label logic unchanged), with
+   the `↵ to start` hint beneath.
+3. The wall becomes **chapters**: `.home-deck-group` restyled with a number,
+   native name, deck count, watermark, and `.home-deck-card` restyled as an
+   index entry with dotted leader and mastery figure; `aria-current` + Current
+   mark preserved.
+4. A **contents rail** (desktop) mirrors the language groups.
+
+---
+
+## Option C — **Bench**  *(the practical, dense bet)*
+
+**The homepage as a maker's tool rack — decks are tools you grab.**
+
+| | |
+|---|---|
+| Mockups | `/tmp/opencode/shots/16-bench-phone.png`, `16-bench-desktop.png` (full: `…-full.png`) |
+
+**Identity idea.** Home is a **workbench**: a sticky language rail, a single bold
+**grab tile** at the top (the current deck's representative glyph 我 in a
+category-tinted block, name, meta, Resume), and the wall as a **dense board of
+tiles** — each tile anchored by a big script glyph, the deck name, a big
+monospace mastery numeral and the mode list.
+
+- **Typography:** display glyphs in the deck's script as the tile anchor;
+  monospace figures; compact labels.
+- **Colour:** committed. `--accent` on the grab tile and the current tile;
+  `--category-*` **washes** behind each tile's glyph.
+- **Layout:** app-shell — topbar tools (Kid, New, Settings), grab tile, sticky
+  rail, tile board (2-up phone, up to 4-up desktop).
+- **Motion:** snappy — tiles lift on hover/press, rail indicator slides, the
+  glyph micro-flips.
+
+**Rationale.** Reflex is about owning and curating decks fast; the home should be
+a workshop you reach into, not a page you read. The most "app" of the three and
+the densest at a glance.
+
+**Exactly what changes on Home (`#stage` untouched):**
+1. The topbar gains **Kid / New / Settings tool buttons** (Home only).
+2. A new **grab tile** replaces the hero: current deck glyph (category-tinted),
+   name, meta, Start/Resume CTA (label logic unchanged), `↵ to start`.
+3. A new **sticky language rail** (native names + counts + `--category-*` ticks).
+4. The wall becomes a **tile board** grouped by language; each `.home-deck-card`
+   becomes a tile with glyph, mastery numeral, modes and a category wash;
+   `aria-current` + Current mark preserved.
+5. Quick tiles are absorbed into the topbar tools.
+
+---
+
+## Recommendation
+
+**Option A — Impulse.** It fixes the stated problem ("a generic dashboard") in
+the first viewport by making the product's one un-copyable behaviour — the
+instant, zero-Enter advance — visible, and it does it with the least risk to
+#27's structure: the wall is unchanged, the motion is CSS-only and confined to
+the hero, and the whole identity rides on theme tokens so it holds in all four
+themes.
+
+- **Choose B** if the priority is a distinctive *brand* and a quieter, scholarly
+  feel over a demonstration of speed. B is the strongest "own the scripts" story.
+- **Choose C** if the priority is density and a fast, app-like browse, and the
+  six-deck content looks fine as tiles (note: with only two decks per language,
+  the desktop tile board leaves visible empty columns — a content-scarcity, not
+  a design, artifact).
+- **Mix** is possible (e.g. A's hero + B's chapter wall), but the options are
+  written as coherent wholes on purpose; a mix should be its own decision.
+
+## Theme proofs (Option A)
+
+The same Impulse home under each shipped theme, showing the identity is
+token-driven and survives the theme switch (mobile):
+
+- `/tmp/opencode/shots/16-theme-monograph.png` (default, day)
+- `/tmp/opencode/shots/16-theme-earthy-forest.png` (day)
+- `/tmp/opencode/shots/16-theme-flowery.png` (day)
+- `/tmp/opencode/shots/16-theme-magic.png` (night)
+
+## Open questions for Tope
+
+1. **Which option?** (A recommended; B or C acceptable; or ask for a mix.)
+2. **A's hero demo:** keep the looping auto-advance demo, or show a *single*
+   static `我 → wo3` frame with the caption? (Motion budget and "no gamification"
+   judgement.)
+3. **Language colour-coding** (A/C use `--category-*` per language): keep, or
+   keep languages neutral and let `--accent` alone carry colour?
+4. **Meter row** (A): three readouts, or fold the numbers into the hero meta
+   line only?
+5. **Option B's specimen band:** is illustrative content (not real deck data)
+   acceptable on Home, or must every glyph shown come from an installed deck?
+6. **Naming/tone:** does the plain "Resume" / "Current deck" copy stay, or should
+   the chosen identity ship its own micro-copy (A leans "instrument": e.g.
+   "Ready", "Signal")?
+
+## Constraints (from the repo, unchanged)
+
+- No new dependencies; no build step.
+- No raw colours, font families, radii or easings — `ui-themes` tokens only
+  (`tests/theme.test.mjs`).
+- Keep the 12px text floor (`#17`), ≥44–48px targets (`tests/visual.test.mjs`).
+- Preserve #27's outcomes and Enter-to-start on Home.
+- `#stage` and the drill are untouched.
+- Visible change: it **waits for Tope** before any merge (`AGENTS.md`).

@@ -57,3 +57,24 @@ test("#59: element ids and behaviour are unchanged", () => {
   // The drill is untouched.
   assert.ok(!css.includes(".sheet .stage"), "no practice-surface rule reaches the drill stage");
 });
+
+test("#60: Settings and Manage wear the Console Index identity", () => {
+  // Chapter heads carry a category tab on Manage → Decks (#60).
+  assert.match(html, /id="manageCategoryTab" class="ci-tab"/, "Manage → Decks has a category tab");
+  assert.match(app, /el\.manageCategoryTab\.style\.setProperty\("--c", categoryForLang\(deck\?\.lang\)\)/, "the tab tints to the deck's language");
+  // Section titles are chapter heads (tracked uppercase + hairline).
+  assert.match(css, /\.sheet \.section-title,\n\.author \.section-title \{[\s\S]*?border-top: 1px solid var\(--border\)/, "section titles get a hairline");
+  // The deck summary is a console readout.
+  assert.match(html, /id="deckSummaryCard" class="deck-summary-card ci-console"/, "the deck summary is a console readout");
+  assert.match(html, /id="deckSummaryMeters" class="ci-meters"/, "the readout carries a meter row");
+  assert.match(app, /el\.deckSummaryMeters\.replaceChildren\(/, "renderSettingsDecks fills the readout");
+  assert.match(app, /el\.deckSummaryMeters\.replaceChildren\([\s\S]*?#meter\("Cards"[\s\S]*?#meter\("Units"/, "the readout meters cards and units");
+  // The tab rail is a ToC-style segment with the accent signal.
+  assert.match(css, /\.sheet \.tab-button\.is-active,[\s\S]*?background: var\(--accent-soft\) !important;[\s\S]*?color: var\(--accent\) !important/, "the active tab is the accent signal");
+  // Numeric values are monospace.
+  assert.match(css, /\.metric-card__value \{ font-family: var\(--font-mono\)/, "metric values are monospace");
+  // The tab bar keeps all four tabs and their 44px height (#51).
+  for (const id of ["tabDecks", "tabBackup", "tabSync", "tabCloud", "panelDecks", "panelBackup", "panelSync", "panelCloud", "deckSummaryName", "deckSummaryOrigin", "deckSummaryMetrics", "backupDeckCount", "backupTotalCards", "backupPracticedCount"]) {
+    assert.ok(html.includes(`id="${id}"`), `#${id} is kept`);
+  }
+});

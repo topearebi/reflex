@@ -2402,6 +2402,22 @@ body[data-view="author"] .topbar { display: none; }
 .sheet .unit-group__head h4 { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; }
 .sheet .unit-group__head .ci-chapter__name { font-size: 0.75rem; }
 
+/* Settings & Manage (#60): the deck summary is a console readout, the tab bar a
+   ToC-style segmented rail, and numeric values are monospace. */
+.deck-summary-card.ci-console { display: flex; flex-direction: column; gap: 8px; }
+.deck-summary-card.ci-console .deck-summary-card__head { align-items: flex-start; margin-bottom: 0; }
+.deck-summary-card__id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.deck-summary-card__title.ci-title { font-size: 1.15rem; }
+#deckSummaryMeters { margin-top: 2px; }
+.metric-card__value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.sheet .tab-button { font-family: var(--font-mono); }
+.sheet .tab-button.is-active,
+.sheet .tab-button[aria-selected="true"] {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
 /* ---------- Reduced motion ---------- */
 /* Placed last so it overrides the base rules. Reduce, don't erase: keep colour,
    opacity, and functional feedback (correct-answer flash, pacing countdown,

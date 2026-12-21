@@ -165,9 +165,9 @@ test("#31 the Manage dialog is a labelled tab pattern with Escape to close", () 
   assert.match(app, /this\.el\.manage\?\.open/, "toasts must host inside the open Manage sheet");
 });
 
-test("#31/#50 the release version is v31 across the app, worker and tests", () => {
-  assert.match(html, /css\/app\.css\?v=31/);
-  assert.match(html, /js\/app\.js\?v=31/);
-  assert.match(app, /sw\.js\?v=31/);
-  assert.match(sw, /const CACHE_NAME = "reflex-v31"/);
+test("#31/#50 the release version is v32 across the app, worker and tests", () => {
+  assert.match(html, /css\/app\.css\?v=32/);
+  assert.match(html, /js\/app\.js\?v=32/);
+  assert.match(app, /sw\.js\?v=32/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v32"/);
 });

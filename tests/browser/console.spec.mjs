@@ -45,3 +45,37 @@ test.describe("@ui @build Console Index: practice surface", () => {
     await page.screenshot({ path: `${SHOTS}/59-practice-desktop.png` });
   });
 });
+
+test.describe("@ui @build Console Index: Settings and Manage", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".home-deck-card").first()).toBeVisible();
+    await page.locator("#btnSettings").click();
+    await expect(page.locator("#settingsModal")).toBeVisible();
+  });
+
+  test("@ui Settings headings and Manage readout wear the identity (#60)", async ({ page }) => {
+    await page.locator("#btnOpenManage").click();
+    await expect(page.locator("#manageModal")).toBeVisible();
+
+    // Manage → Decks is a chapter head with a category tab.
+    await expect(page.locator("#manageCategoryTab")).toBeVisible();
+
+    // The deck summary is a console readout with a meter row.
+    await expect(page.locator("#deckSummaryCard.ci-console")).toBeVisible();
+    const labels = await page.locator("#deckSummaryMeters .ci-meter__k").allTextContents();
+    expect(labels).toEqual(["Cards", "Units"]);
+
+    // The active tab carries the accent signal and the rail keeps four tabs.
+    await expect(page.locator("#tabDecks")).toHaveAttribute("aria-selected", "true");
+    expect(await page.locator(".tab-button").count()).toBe(4);
+  });
+
+  test("@ui Manage renders at phone and desktop (#60 screenshots)", async ({ page }) => {
+    await page.locator("#btnOpenManage").click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `${SHOTS}/60-manage-phone.png` });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.screenshot({ path: `${SHOTS}/60-manage-desktop.png` });
+  });
+});

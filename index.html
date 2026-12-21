@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=31" />
+  <link rel="stylesheet" href="css/app.css?v=32" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -393,17 +393,24 @@
       <div class="sheet__body">
         <!-- Panel A: Decks (Library Operations) -->
         <section role="tabpanel" id="panelDecks" aria-labelledby="tabDecks" class="tab-panel">
+          <h3 class="section-title">
+            <span id="manageCategoryTab" class="ci-tab" aria-hidden="true"></span>Decks
+          </h3>
           <label class="field">
             <span class="field__label">Installed Decks</span>
             <select id="settingsDeckSelect"></select>
           </label>
 
-          <div id="deckSummaryCard" class="deck-summary-card">
+          <div id="deckSummaryCard" class="deck-summary-card ci-console">
             <div class="deck-summary-card__head">
-              <h3 id="deckSummaryName" class="deck-summary-card__title">Loading…</h3>
+              <div class="deck-summary-card__id">
+                <p class="ci-eyebrow">Current deck</p>
+                <h3 id="deckSummaryName" class="deck-summary-card__title ci-title">Loading…</h3>
+              </div>
               <span id="deckSummaryOrigin" class="badge">Built-in deck</span>
             </div>
             <p id="deckSummaryMetrics" class="deck-summary-card__metrics">0 cards · 0 units</p>
+            <div id="deckSummaryMeters" class="ci-meters" aria-hidden="true"></div>
           </div>
 
           <div class="action-row deck-actions">
@@ -565,6 +572,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=31"></script>
+  <script type="module" src="js/app.js?v=32"></script>
 </body>
 </html>

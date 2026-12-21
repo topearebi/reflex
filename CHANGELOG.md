@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v32 — 2026-12-21
+- Console Index on Settings and Manage (#60, epic #58). Settings and the Manage library sheet now wear the #16 identity: **chapter-style section headings** (tracked uppercase + hairline, with a `--category-*` tab on Manage → Decks that tints to the current deck's language), the **`#deckSummaryCard` is a console readout** (a display deck name with a monospace meter row for cards and units), and the Manage **tab bar is a ToC-style segmented rail** (the active tab is `--accent`). Numeric values (backup metrics, deck readout) are monospace. Colour, type and geometry are `ui-themes` tokens only; every element id, panel and behaviour is unchanged, and the four sub-tabs still fit a 320px phone. Version v31 → v32.
+
 ## v31 — 2026-12-21
 - Console Index on the practice surface (#59, epic #58). The deck-detail / mode-chooser (`#practiceModal`, #28) now wears the #16 identity. Its header is a **console block**: a tracked-uppercase eyebrow, the deck title as a display heading in the deck's own script, and a monospace **meter readout** (mastery, cards, exposure). The mode cards became **channel rows** carrying a `--category-*` tick for the deck's language and monospace tag labels, and the unit list became **wide numbered rows** under numbered chapter heads. Colour, type and geometry are `ui-themes` tokens only; every element id and behaviour is unchanged (the single strictness control, the role matrix, the unit toggles and Start/Kid launches). Version v29 → v31 (Home takes v30).
 

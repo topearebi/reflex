@@ -120,6 +120,7 @@ class App {
       btnOpenManage: $("btnOpenManage"),
       settingsDeckSelect: $("settingsDeckSelect"), deckSummaryCard: $("deckSummaryCard"),
       deckSummaryName: $("deckSummaryName"), deckSummaryOrigin: $("deckSummaryOrigin"), deckSummaryMetrics: $("deckSummaryMetrics"),
+      deckSummaryMeters: $("deckSummaryMeters"), manageCategoryTab: $("manageCategoryTab"),
       btnNewDeckModal: $("btnNewDeckModal"), btnExportDeck: $("btnExportDeck"), btnEditCards: $("btnEditCards"),
       importText: $("importText"), btnImport: $("btnImport"),
       backupDeckCount: $("backupDeckCount"), backupDeckBreakdown: $("backupDeckBreakdown"),
@@ -781,7 +782,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=31").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=32").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1573,7 +1574,16 @@ class App {
       const units = new Set(cards.map(unitKey)).size;
       // Mastery stays on Home and the deck surface (#31); no "% known" here.
       el.deckSummaryMetrics.textContent = `${cards.length} cards · ${units} unit${units === 1 ? "" : "s"}`;
+      // The console readout (#60): a monospace meter row under the deck name.
+      if (el.deckSummaryMeters) {
+        el.deckSummaryMeters.replaceChildren(
+          this.#meter("Cards", String(cards.length)),
+          this.#meter("Units", String(units))
+        );
+      }
     }
+    // The Manage → Decks chapter head carries the deck's language colour (#60).
+    if (el.manageCategoryTab) el.manageCategoryTab.style.setProperty("--c", categoryForLang(deck?.lang));
   }
 
   renderSettingsBackup() {

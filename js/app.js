@@ -586,7 +586,11 @@ class App {
     const deck = this.store.currentDeck;
     const targetId = this.engine.activeTargetRole || deck?.defaultPair?.target;
     const field = (deck?.fields || []).find((f) => f.id === targetId);
-    return field && isNativeInput(field.system) ? Routes.STRICT_PRODUCTION : Routes.REFLEX;
+    if (!(field && isNativeInput(field.system))) return Routes.REFLEX;
+    // The field needs composing, but only take the IME route when the deck can
+    // actually run it (the writing/pair fields gate it, #24).
+    const strictOk = routesForDeck(deck).some((r) => r.value === Routes.STRICT_PRODUCTION && r.available);
+    return strictOk ? Routes.STRICT_PRODUCTION : Routes.REFLEX;
   }
 
   /** Keeps a Recall route in step with the field being typed (#54). */
@@ -1320,12 +1324,14 @@ class App {
       } else if (anyAvailable) {
         // A mode with no variant control (Recall, Audio Flashcards): the card
         // itself carries the radio (Recall's value follows the field you type).
+        const first = options.find((o) => o.info?.available) || options[0];
         const input = document.createElement("input");
         input.type = "radio";
         input.name = "route";
         input.className = "mode-card__radio";
-        input.value = options[0].route;
-        input.checked = mode.options.length ? options[0].route === current : mode.routes.includes(current);
+        input.value = first.route;
+        input.checked = mode.options.length ? first.route === current : mode.routes.includes(current);
+        input.disabled = !first.info?.available;
         card.append(input);
       }
       card.append(body);

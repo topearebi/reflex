@@ -31,9 +31,9 @@ test("#59: the meter readout is a monospace instrument cluster", () => {
 test("#59: mode cards are channel rows with a category tick", () => {
   assert.match(css, /\.sheet \.mode-card::before \{[\s\S]*?background: var\(--c, var\(--accent\)\)/, "a mode card gets a category tick");
   assert.match(css, /\.sheet \.mode-card__tag \{ font-family: var\(--font-mono\)/, "mode tags are monospace");
-  assert.match(app, /card\.style\.setProperty\("--c", categoryForLang\(deck\?\.lang\)\)/, "each channel row carries the deck's category");
+  assert.match(app, /card\.style\.setProperty\("--c", `var\(\$\{categoryForLang\(deck\?\.lang\)\}\)`\)/, "each channel row carries the deck's category");
   assert.match(app, /function categoryForLang\(lang\)/, "categoryForLang maps a language to a category token");
-  assert.match(app, /return `var\(--category-\$\{n\}\)`/, "the category is a ui-themes token, never a raw colour");
+  assert.match(app, /return `--category-\$\{\(idx < 0 \? 5 : idx % 6\) \+ 1\}`/, "the category is a ui-themes token, never a raw colour");
 });
 
 test("#59: units render as wide numbered rows under chapter heads", () => {
@@ -92,7 +92,7 @@ test("#62: the celebration is a console readout and the toast stays quiet", () =
 test("#60: Settings and Manage wear the Console Index identity", () => {
   // Chapter heads carry a category tab on Manage → Decks (#60).
   assert.match(html, /id="manageCategoryTab" class="ci-tab"/, "Manage → Decks has a category tab");
-  assert.match(app, /el\.manageCategoryTab\.style\.setProperty\("--c", categoryForLang\(deck\?\.lang\)\)/, "the tab tints to the deck's language");
+  assert.match(app, /el\.manageCategoryTab\.style\.setProperty\("--c", `var\(\$\{categoryForLang\(deck\?\.lang\)\}\)`\)/, "the tab tints to the deck's language");
   // Section titles are chapter heads (tracked uppercase + hairline).
   assert.match(css, /\.sheet \.section-title,\n\.author \.section-title \{[\s\S]*?border-top: 1px solid var\(--border\)/, "section titles get a hairline");
   // The deck summary is a console readout.

@@ -50,24 +50,16 @@ function deckModeHint(deck) {
 const PREVIEW_TOKENS = 10;
 const $ = (id) => document.getElementById(id);
 
-/**
- * The `--category-*` token for a deck's language (#58, the #16 Console Index
- * identity). The four built-in groups match the #16 mockups (Chinese 1, French 4,
- * Yoruba 3, English 6); other languages get a stable slot. Must stay in step with
- * Home's mapping so a language reads the same colour on every surface.
- */
-const LANG_CATEGORY = {
-  zh: 1, fr: 4, yo: 3, en: 6,
-  es: 2, ar: 5, ja: 2, de: 4, it: 3, pt: 1,
-  ru: 5, hi: 3, ko: 2, nl: 4, el: 6, he: 5,
-  pl: 1, sw: 3, tr: 5, uk: 1, vi: 2
-};
+/** The base language code of a tag (`zh-Hans` -> `zh`). */
+function baseLang(lang) {
+  return String(lang || "").split("-")[0].toLowerCase();
+}
 
-/** The category CSS value for a language code, e.g. `var(--category-1)`. */
+/** A stable `--category-*` token per language (#16), from the `LANGS` order. */
 function categoryForLang(lang) {
-  const base = String(lang || "").split("-")[0].toLowerCase();
-  const n = LANG_CATEGORY[base] || 5;
-  return `var(--category-${n})`;
+  const base = baseLang(lang);
+  const idx = LANGS.findIndex(([code]) => code && code === base);
+  return `--category-${(idx < 0 ? 5 : idx % 6) + 1}`;
 }
 
 /** Maps a deck language code (`zh-CN`, `yo`, `fr`) to a readable name. */
@@ -1238,7 +1230,7 @@ class App {
         : "";
     }
     const consoleHead = el.deckDetailName?.closest(".deck-detail-head");
-    if (consoleHead) consoleHead.style.setProperty("--c", categoryForLang(deck?.lang));
+    if (consoleHead) consoleHead.style.setProperty("--c", `var(${categoryForLang(deck?.lang)})`);
     this.#renderDeckMeters(deck);
 
     if (el.modeSelect) {
@@ -1346,7 +1338,7 @@ class App {
       card.className = `mode-card${anyAvailable ? "" : " mode-card--disabled"}`;
       card.dataset.mode = mode.id;
       // A channel row carries the deck's language colour (#58).
-      card.style.setProperty("--c", categoryForLang(deck?.lang));
+      card.style.setProperty("--c", `var(${categoryForLang(deck?.lang)})`);
 
       const body = document.createElement("span");
       body.className = "mode-card__body";
@@ -1583,7 +1575,7 @@ class App {
       }
     }
     // The Manage → Decks chapter head carries the deck's language colour (#60).
-    if (el.manageCategoryTab) el.manageCategoryTab.style.setProperty("--c", categoryForLang(deck?.lang));
+    if (el.manageCategoryTab) el.manageCategoryTab.style.setProperty("--c", `var(${categoryForLang(deck?.lang)})`);
   }
 
   renderSettingsBackup() {
@@ -2024,7 +2016,7 @@ class App {
 
   /** Tints the authoring view (bar edge + section tab) to the deck's language (#61). */
   #setAuthorCategory(lang) {
-    const c = categoryForLang(lang);
+    const c = `var(${categoryForLang(lang)})`;
     this.el.authorView?.style.setProperty("--c", c);
     this.el.authorCategoryTab?.style.setProperty("--c", c);
   }

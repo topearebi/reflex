@@ -306,6 +306,34 @@ test("#65 speech maps zh-Hans to a zh-CN voice and caches, re-resolving on voice
   assert.equal(synth.spoken[1].text, "我", "the deck's own speech text is unchanged");
 });
 
+test("#65 no voices keeps the locale, and the base language beats a regional prefix", async () => {
+  // No voices at all: the card still speaks with the full locale, no voice set.
+  const empty = new MockVoiceSynthesis([]);
+  const silentVoices = new AudioController({
+    speechSynthesis: empty,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+  const first = await silentVoices.playCurrent({ id: "e1", prompt: "我", speech: "我", lang: "zh-Hans" });
+  assert.equal(first.mode, "speech");
+  assert.equal(empty.spoken[0].lang, "zh-CN", "with no voices the spoken locale is kept");
+  assert.equal(empty.spoken[0].voice, null, "no voice is set, so the browser default speaks");
+
+  // Precedence: a voice exactly at the base language beats a regional prefix.
+  const enVoice = { name: "English (US)", lang: "en-US", default: true };
+  const baseVoice = { name: "Chinese", lang: "zh" };
+  const regionalVoice = { name: "Chinese (HK)", lang: "zh-HK" };
+  const synth = new MockVoiceSynthesis([enVoice, regionalVoice, baseVoice]);
+  const controller = new AudioController({
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+  await controller.playCurrent({ id: "p1", prompt: "我", speech: "我", lang: "zh-Hans" });
+  assert.equal(synth.spoken[0].voice, baseVoice, "base language chosen before a prefix match");
+  assert.equal(synth.spoken[0].lang, "zh-CN");
+});
+
 test("#65 speech never goes silent: no matching voice speaks with the base language and default voice", async () => {
   const enVoice = { name: "English (US)", lang: "en-US", default: true };
   const synth = new MockVoiceSynthesis([enVoice]);

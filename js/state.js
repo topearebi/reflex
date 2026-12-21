@@ -856,7 +856,11 @@ export class Store extends EventTarget {
     let n = 2;
     while (this.decksExists(id)) id = `my-${base}-${n++}`;
     const deck = normalizeDeck({ ...meta, cards: rawCards }, id);
-    this.state.customDecks[id] = { ...deck, updated: Date.now() };
+    const stored = { ...deck, updated: Date.now() };
+    // A user copy of a built-in deck keeps a link to it (#53), so a later save
+    // updates this copy instead of forking again.
+    if (meta.forkOf) stored.forkOf = String(meta.forkOf);
+    this.state.customDecks[id] = stored;
     delete this.state.deletedDecks[id];
     this.state.prefs.decks[id] = { mode: null, units: [...new Set(deck.cards.map(unitKey))] };
     this.save();
@@ -869,7 +873,11 @@ export class Store extends EventTarget {
     if (!this.state.customDecks[id]) return false;
     const rawCards = Array.isArray(cards) ? cards : (Array.isArray(meta.cards) ? meta.cards : this.state.customDecks[id].cards);
     const deck = normalizeDeck({ ...meta, cards: rawCards }, id);
-    this.state.customDecks[id] = { ...deck, updated: Date.now() };
+    const prev = this.state.customDecks[id];
+    const stored = { ...deck, updated: Date.now() };
+    const forkOf = meta.forkOf || prev.forkOf; // keep the built-in link (#53)
+    if (forkOf) stored.forkOf = String(forkOf);
+    this.state.customDecks[id] = stored;
     this.save();
     this.dispatchEvent(new CustomEvent("deck-updated"));
     return true;
@@ -915,6 +923,7 @@ export class Store extends EventTarget {
     const customDecks = {};
     for (const [id, d] of Object.entries(this.state.customDecks)) {
       customDecks[id] = { ...normalizeDeck(d, id), updated: d.updated || Date.now() };
+      if (d.forkOf) customDecks[id].forkOf = d.forkOf;
     }
     const extraCards = {};
     for (const [deckId, cards] of Object.entries(this.state.extraCards)) {
@@ -953,11 +962,13 @@ export class Store extends EventTarget {
       if (!remote || !Array.isArray(remote.cards)) continue;
       const local = s.customDecks[id];
       const { cards, ...rmeta } = normalizeDeck(remote, id);
+      if (remote.forkOf) rmeta.forkOf = remote.forkOf; // carry the built-in link (#53)
       if (!local) {
         s.customDecks[id] = { ...rmeta, cards, updated: remote.updated || Date.now() };
       } else {
         const ids = new Set(local.cards.map((c) => c.id));
         local.cards.push(...cards.filter((c) => !ids.has(c.id)));
+        if (remote.forkOf) local.forkOf = remote.forkOf;
         if ((remote.updated || 0) > (local.updated || 0)) {
           Object.assign(local, normalizeDeckMeta(remote), { cards: local.cards, updated: remote.updated });
         }

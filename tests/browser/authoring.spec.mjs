@@ -120,6 +120,74 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
     expect(await page.evaluate(() => document.body.dataset.view)).toBe("stage");
   });
 
+  test("@ui editing a built-in deck shows its language, not a blank select (#52)", async ({ page }) => {
+    // The built-in Mandarin deck derives lang "zh-Hans", which the base list lacks.
+    await page.locator(".home-deck-card").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await page.locator("#btnEditCardsDeck").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+
+    const select = page.locator("#tabularDeckLang");
+    await expect(select).not.toHaveValue("");
+    const value = await select.inputValue();
+    expect(value).toContain("zh");
+    await expect(select.locator("option:checked")).toHaveText(/Chinese/);
+    // The chosen value really is an option in the list.
+    await expect(select.locator(`option[value="${value}"]`)).toHaveCount(1);
+
+    // Choosing another language still works.
+    await select.selectOption("fr");
+    await expect(select).toHaveValue("fr");
+    await expect(select.locator("option:checked")).toHaveText("French");
+  });
+
+  test("@ui the same language shows at a phone viewport (#52)", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.locator(".home-deck-card").first().click();
+    await page.locator("#btnEditCardsDeck").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+    const select = page.locator("#tabularDeckLang");
+    await expect(select).not.toHaveValue("");
+    await expect(select.locator("option:checked")).toHaveText(/Chinese/);
+  });
+
+  test("@ui saving a built-in deck forks one labelled copy, not duplicates (#53)", async ({ page }) => {
+    // The built-in Mandarin deck is current and first on the wall.
+    await page.locator(".home-deck-card").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await page.locator("#btnEditCardsDeck").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+    await page.locator("#btnGridSave").click();
+    await expect(page.locator("#homeHub")).toBeVisible();
+
+    // Exactly one copy, visibly tagged with "(copy)".
+    await expect(page.locator("#homeDeckGrid")).toContainText("Mandarin · HSK 1 vocabulary (copy)");
+    await expect(page.locator("#homeDeckGrid .home-deck-card", { hasText: "(copy)" })).toHaveCount(1);
+
+    // Editing the built-in again updates that same copy, not a second one.
+    await page.locator('[aria-label="Open Mandarin · HSK 1 vocabulary"]').click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await page.locator("#btnEditCardsDeck").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+    await page.locator("#btnGridSave").click();
+    await expect(page.locator("#homeHub")).toBeVisible();
+    await expect(page.locator("#homeDeckGrid .home-deck-card", { hasText: "(copy)" })).toHaveCount(1);
+
+    // Editing the copy directly replaces it, still one custom deck.
+    await page.locator("#homeDeckGrid .home-deck-card", { hasText: "(copy)" }).click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await page.locator("#btnEditCardsDeck").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+    await page.locator("#btnGridSave").click();
+    await expect(page.locator("#homeHub")).toBeVisible();
+
+    const customKeys = await page.evaluate(() =>
+      Object.keys(JSON.parse(localStorage.getItem("reflex_v3")).customDecks)
+    );
+    expect(customKeys.length).toBe(1);
+    expect(customKeys[0]).toBe("my-mandarin-hsk-1-vocabulary-copy");
+  });
+
   test("@ui the setup block expands and the field count tracks", async ({ page }) => {    await page.locator("#btnNewDeckHome").click();
     await expect(page.locator("#authorView")).toBeVisible();
 

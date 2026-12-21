@@ -126,10 +126,20 @@ and the save handler leaves the view. `css/app.css`: the `body[data-view=
 touch targets. Version v25 → v26 plus a CHANGELOG entry.
 
 - Unit: `npm test` 244 pass (was 236; `tests/authoring.test.mjs` adds 8).
-- Browser: `npm run test:browser` 23 pass (was 17; `tests/browser/authoring.spec.mjs`
-  adds 6).
+- Browser: `npm run test:browser` 24 pass (was 17; `tests/browser/authoring.spec.mjs`
+  adds 7, including leaving the view back to the drill stage).
 - Screenshots: `/tmp/opencode/shots/50-{new,edit-deck,fields,paste}-*.png`.
 
 Left on the branch for Tope's test (visible change). The old dialog id
 `#newDeckModal` is gone, so `specs/31-manage-library.md`'s references to it are
 historical.
+
+Review (openrouter/google/gemini-3.8-flash, APPROVE) raised one coverage gap and
+one low note:
+
+- **Coverage: returning to the drill stage.** Fixed: a browser spec now opens the
+  view from the stage and asserts Escape returns to it.
+- **Low: the document-level Escape listener.** Declined as-is: it closes only
+  while the view is open, calls `preventDefault()`, and mirrors standard dialog
+  Escape behaviour. A `defaultPrevented` guard becomes worth adding only if a
+  nested modal or autocomplete picker lands inside the view.

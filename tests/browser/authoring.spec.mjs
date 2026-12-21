@@ -105,8 +105,22 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
     await expect(page.locator("#newDeckTitle")).toHaveText("Tabular Deck Builder");
   });
 
-  test("@ui the setup block expands and the field count tracks", async ({ page }) => {
-    await page.locator("#btnNewDeckHome").click();
+  test("@ui leaving the view returns to the drill stage when it came from there", async ({ page }) => {
+    await page.locator("#btnQuickResume").click();
+    await expect(page.locator("#stage")).toBeVisible();
+
+    await page.locator("#btnPractice").click();
+    await page.locator("#btnEditCardsDeck").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+    await expect(page.locator("#stage")).toBeHidden();
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#authorView")).toBeHidden();
+    await expect(page.locator("#stage")).toBeVisible();
+    expect(await page.evaluate(() => document.body.dataset.view)).toBe("stage");
+  });
+
+  test("@ui the setup block expands and the field count tracks", async ({ page }) => {    await page.locator("#btnNewDeckHome").click();
     await expect(page.locator("#authorView")).toBeVisible();
 
     await page.locator("#authorFields > summary").click();

@@ -177,7 +177,7 @@ test("#46 media guards: no key, bad id, wrong type, oversized", async () => {
   const oversized = await post(bucket, KEY, ID, "audio/ogg", big);
   assert.equal(oversized.status, 413);
   assert.equal(isAllowedMediaType("audio/webm"), true);
-  assert.equal(isAllowedMediaType("image/png"), false, "audio only for now");
+  assert.equal(isAllowedMediaType("image/png"), true, "images are allowed since #47");
 });
 
 test("#46 POST /api/media with no id is a 400 through the real router", async () => {

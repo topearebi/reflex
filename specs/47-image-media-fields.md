@@ -1,6 +1,21 @@
 # #47: Card model v2 — image media fields (R2)
 
-Status: draft · Last verified against: 1044a37
+Status: built · Last verified against: (pending merge)
+
+**Approved by Tope (2026-12-21):** reuse the **`context` role with a new `image` system** (no new role); the image shows **above the prompt, always visible**; one image per card; keep the 5 MB cap.
+
+## As built (2026-12-21, branch `opencode/47-image-media-fields`)
+
+- Registry: `SYSTEMS.image = { tolerant: null }` (`js/normalizer.js`), recorded in the brief's §2 table; rendering-only, never a `defaultPair.target`.
+- `cardView` exposes `card.image` (the `image`-system field's media id); it never affects speech or grading.
+- `index.html` adds `<img id="cardImage">` above `#cardPrompt`; `App.setCardImage` resolves it from the local blob store (or the Worker when synced) and shows it; the previous object URL is revoked on every card.
+- Worker allowlist: `image/*` allowed, **`image/svg+xml` blocked** (scriptable and same-origin); the cap, key namespace and guards are unchanged.
+- Editor: the system dropdown lists **Image**; an `image`-system field gets an `image/*` cell with a thumbnail; the audio cell is unchanged.
+- No CSP change (`img-src 'self' data: blob:` already); no new module; release **v19**.
+- `npm test` 214 pass; `npm run lint` clean.
+- `wrangler dev` (local R2): `POST image/png` 201, `GET` 200 with `Content-Type`/private cache, `image/svg+xml` and `video/mp4` 415, audio still 201.
+- Playwright on the Worker origin: build a deck with an image field, attach a PNG (`image ✓`), save, start the drill, and the card shows the image from a `blob:` URL above the prompt — **no console errors**. The slice-7 audio attach/upload/play pass still passes.
+- Remaining: independent review, then Tope's merge.
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 

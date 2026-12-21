@@ -336,6 +336,8 @@ export function cardView(deck, card) {
   const promptField = byId(promptIds[0]);
   const mediaField = fields.find((f) => f.system === "audio") || fields.find((f) => f.role === Roles.AUDIO);
   const media = mediaField ? val(mediaField.id) : "";
+  const imageField = fields.find((f) => f.system === "image");
+  const image = imageField ? val(imageField.id) : "";
   const speechId = deck.speechField || writing?.id || fields[0]?.id;
   const speechField = byId(speechId);
   // A media field is an audio clip, not text: never read its id out loud.
@@ -356,6 +358,7 @@ export function cardView(deck, card) {
     phonetic: phonetic ? val(phonetic.id) : answer,
     gloss: meaning ? val(meaning.id) : "",
     media,
+    image,
     speech,
     lang: (speechIsMedia ? writing?.lang || "" : speechField?.lang || "") || deck.lang || "",
     isCloze: Boolean(card.isCloze) || promptField?.system === "sentence" || /\{\{c\d*::/.test(prompt)

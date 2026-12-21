@@ -1864,6 +1864,23 @@ body[data-route="sensory-flash"] .topbar,
   font-size: 0.78rem;
   color: var(--dim);
 }
+.grid-media__thumb {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+/* #47: a card's image field, shown above the prompt. */
+.card__image {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 180px;
+  margin: 0 auto 10px;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
 .btn-mini {
   padding: 4px 8px;
   font-size: 0.8rem;

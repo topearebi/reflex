@@ -14,8 +14,10 @@
 const MAX_PAYLOAD_BYTES = 512 * 1024;
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
 const MIN_KEY_LENGTH = 16;
-// #46: audio-only for now. `image/*` joins this allowlist when image fields ship.
-const ALLOWED_MEDIA_TYPES = [/^audio\//];
+// #46/#47: audio clips and images. SVG is excluded because it is scriptable and
+// served same-origin; the raster image types are not.
+const ALLOWED_MEDIA_TYPES = [/^audio\//, /^image\//];
+const BLOCKED_MEDIA_TYPES = [/^image\/svg/];
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -100,7 +102,7 @@ export async function handleSync(request, db, { now = () => Date.now() } = {}) {
 
 /** True for a content type the media endpoint accepts. */
 export function isAllowedMediaType(type) {
-  return ALLOWED_MEDIA_TYPES.some((re) => re.test(type));
+  return ALLOWED_MEDIA_TYPES.some((re) => re.test(type)) && !BLOCKED_MEDIA_TYPES.some((re) => re.test(type));
 }
 
 /** The media id from `/api/media/<id>`, or "" when the path is malformed. */

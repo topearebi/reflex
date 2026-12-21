@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v19 — 2026-12-21
+- Image media fields (a follow-up to slice 7, #47). A rendering-only `image` system joins the registry; an `image`-system field (`role: context`) holds an opaque media id in the same local IndexedDB store, mirrors to R2, and shows above the prompt in the drill from a local blob URL (or the Worker when synced). The editor gets an image cell with a thumbnail; the Worker allowlist gains `image/*` but blocks scriptable `image/svg+xml`. No new CSP loosening (blob: was already allowed for img-src). (#47)
+
 ## v18 — 2026-12-21
 - Card model v2 slice 7: audio media fields. A deck's `audio`-system field holds an opaque media id; clips live in a local IndexedDB blob store (`js/media-store.js`, the source of truth) and mirror to the `MEDIA` → `reflex-media` R2 bucket through `POST`/`GET /api/media/<id>` (auth = the device sync key, keyed by `SHA-256(key)`). The audio controller plays a clip through its Web Audio tier (`setMediaResolver`), legacy `card.audio` URLs still play, and the deck editor gets an attach/play/clear media cell. Audio only; CSP gains `blob:` for local clips. (#46)
 

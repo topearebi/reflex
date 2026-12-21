@@ -120,14 +120,14 @@ gains the locked launch; scoring is untouched.
    `locked`, regardless of route; show `#safetyLockGlyph` when `locked`. Keep the
    tap surface, pacing bar and HUD keyed to the audio route (they are the audio
    presentation, not the lock).
-3. **Generalise the unlock.** `startSafetyHold` on timeout calls `exitLock()`
-   (restoring chrome) and returns to the deck-detail surface / Home for the same
-   deck instead of forcing `REFLEX` (`js/routes.js:559-566`).
+3. **Generalise the unlock.** `startSafetyHold` on timeout only dispatches
+   `safety-unlocked` (no fixed route). The app's handler then calls `exitLock()`
+   and returns to the deck-detail surface for the same deck, instead of forcing
+   `REFLEX` (`js/routes.js:559-566`; `js/app.js` `safety-unlocked`).
 4. **Deck-first entry.** A locked launch lives on the #28 deck-detail surface: a
    "Kid mode" action that starts the **selected mode** locked for the current
    deck (default Audio Flashcards). The Home `#btnKidMode` tile stops jumping
-   into audio without a deck; it opens the surface (deck chosen first) or is
-   replaced — see Open question 1.
+   into audio without a deck and opens the surface instead (Decision 1).
 5. **Scoring untouched.** Leave `#recordScored` (`js/routes.js:606-612`) as it
    is; the lock adds no scoring rule.
 6. **Version bump** v22 → v23 (`index.html`, `js/app.js`, `sw.js`, the two
@@ -142,9 +142,11 @@ gains the locked launch; scoring is untouched.
   entering the lock on a non-audio route suppresses chrome and shows the glyph;
   a `switchRoute` keeps `locked`. Source assertion that no chrome/lock logic
   tests `=== Routes.SENSORY_FLASH`.
-- **Chrome suppression and the 2s exit.** Unit: `startSafetyHold` after
-  `SAFETY_HOLD_DURATION_MS` calls `exitLock` and restores chrome; `cancelSafetyHold`
-  does not. A hand browser walkthrough of the hold (no browser suite exists).
+- **Chrome suppression and the 2s exit.** Unit: the completed hold dispatches
+  `safety-unlocked` and leaves the mode unchanged; the app handler calls
+  `exitLock` and restores chrome (a `switchRoute` and the `lock-changed` listener
+  re-apply it). `cancelSafetyHold` does not unlock. A hand browser walkthrough of
+  the hold (no browser suite exists).
 - **Scoring follows the mode.** Existing `routes.test.mjs`/`lockdown.test.mjs`
   scoring assertions pass unchanged; a test that a locked `SENSORY_FLASH` session
   records exposure (#26) and no progress, while a locked scored mode records

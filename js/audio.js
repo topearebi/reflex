@@ -15,6 +15,10 @@ export const AutoplaySettings = Object.freeze({
   MUTE: "mute"
 });
 
+// (#67) The rate applied to every utterance while "Slow speech" is on. Normal
+// speech is 1.0.
+export const SLOW_SPEECH_RATE = 0.7;
+
 // (#65) Script tags that speech engines do not label directly map to a spoken
 // locale, so a `zh-Hans` deck matches an installed `zh-CN` voice. Every other
 // tag passes through unchanged.
@@ -48,6 +52,7 @@ export class AudioController {
     this.mediaResolver = options.mediaResolver || null; // (card) => Promise<ArrayBuffer|null>
     this.autoplaySetting = options.autoplay || options.autoplaySetting || AutoplaySettings.MOUNT;
     this.speechLang = options.speechLang || "";
+    this.speechRate = options.speechRate || 1; // (#67) utterance rate
 
     this.bufferMap = new Map(); // cardId -> AudioBuffer
     this.lookaheadQueue = []; // array of card IDs currently buffered
@@ -80,6 +85,20 @@ export class AudioController {
    */
   setSpeechLang(lang) {
     this.speechLang = lang || "";
+  }
+
+  /**
+   * Sets the rate applied to every utterance (#67): slow speech passes
+   * `SLOW_SPEECH_RATE`, normal speech passes 1. A non-positive or non-numeric
+   * rate falls back to 1, so speech is never frozen.
+   */
+  setSpeechRate(rate) {
+    const n = Number(rate);
+    this.speechRate = Number.isFinite(n) && n > 0 ? n : 1;
+  }
+
+  getSpeechRate() {
+    return this.speechRate;
   }
 
   /**
@@ -484,6 +503,7 @@ export class AudioController {
         const utterance = new UtteranceClass(text);
         utterance.lang = lang;
         if (voice) utterance.voice = voice;
+        utterance.rate = this.speechRate;
 
         this.activeAbort = () => {
           aborted = true;

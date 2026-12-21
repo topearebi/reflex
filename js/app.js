@@ -9,7 +9,7 @@ import { parseTSV, parseDeckTSV, readJSONFile, downloadJSON } from "./importer.j
 import { GitHubSync } from "./github-sync.js";
 import { CloudSync } from "./cloud-sync.js";
 import { MediaStore, isMediaId } from "./media-store.js";
-import { AudioController, AutoplaySettings } from "./audio.js";
+import { AudioController, AutoplaySettings, SLOW_SPEECH_RATE } from "./audio.js";
 import { renderCloze } from "./cloze.js";
 import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, availableRoutes } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
@@ -141,6 +141,7 @@ class App {
       cloudKeyInput: $("cloudKeyInput"), btnCloudConnect: $("btnCloudConnect"),
       optDefaultHints: $("optDefaultHints"),
       optAudio: $("optAudio"),
+      optSlowSpeech: $("optSlowSpeech"),
       themeSelect: $("themeSelect"), colorModeSelect: $("colorModeSelect"), nightThemeSelect: $("nightThemeSelect"),
 
       // Tabular Deck Builder
@@ -203,6 +204,9 @@ class App {
     this.el.optAudio?.addEventListener("change", () => {
       this.setAudioEnabled(Boolean(this.el.optAudio.checked));
     });
+    this.el.optSlowSpeech?.addEventListener("change", () => {
+      this.setSlowSpeech(Boolean(this.el.optSlowSpeech.checked));
+    });
   }
 
   setAudioEnabled(enabled) {
@@ -212,11 +216,21 @@ class App {
     if (!enabled) this.audio.stopAll();
   }
 
+  /** Slow speech is a stored preference (#67); one switch slows every utterance. */
+  setSlowSpeech(enabled) {
+    this.store.state.prefs.slowSpeech = enabled;
+    this.store.save();
+    this.applyAudioPref();
+  }
+
   applyAudioPref() {
     const enabled = this.store.state.prefs.audioEnabled !== false;
+    const slow = this.store.state.prefs.slowSpeech === true;
     this.audio.setAutoplaySetting(enabled ? AutoplaySettings.MOUNT : AutoplaySettings.MUTE);
     this.audio.setSpeechLang(this.store.currentDeck?.lang || "");
+    this.audio.setSpeechRate(slow ? SLOW_SPEECH_RATE : 1);
     if (this.el.optAudio) this.el.optAudio.checked = enabled;
+    if (this.el.optSlowSpeech) this.el.optSlowSpeech.checked = slow;
   }
 
   /** Mount the shared appearance controls once the engine has its manifest. */
@@ -904,7 +918,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=38").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=39").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1661,6 +1675,9 @@ class App {
     }
     if (el.optAudio) {
       el.optAudio.checked = store.state.prefs.audioEnabled !== false;
+    }
+    if (el.optSlowSpeech) {
+      el.optSlowSpeech.checked = store.state.prefs.slowSpeech === true;
     }
   }
 

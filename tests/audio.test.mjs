@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AudioController, toSpokenLocale } from "../js/audio.js";
+import { AudioController, toSpokenLocale, SLOW_SPEECH_RATE } from "../js/audio.js";
 import { detectLanguage } from "../js/cloze.js";
 
 // Helper to create mock cards
@@ -263,7 +263,7 @@ class MockVoiceSynthesis {
     for (const fn of this._listeners.get(evt) || []) fn();
   }
   speak(u) {
-    this.spoken.push({ text: u.text, lang: u.lang, voice: u.voice });
+    this.spoken.push({ text: u.text, lang: u.lang, voice: u.voice, rate: u.rate });
     setTimeout(() => u.onend?.(), 5);
   }
   cancel() {}
@@ -274,6 +274,7 @@ class MockVoiceUtterance {
     this.text = text;
     this.lang = "";
     this.voice = null;
+    this.rate = 1;
   }
 }
 
@@ -403,4 +404,34 @@ test("#66 speech detects the language only when nothing declares one", async () 
   controller.setSpeechLang("de");
   await controller.playCurrent({ id: "de-1", prompt: "привет", speech: "привет" });
   assert.equal(synth.spoken[5].lang, "de", "the deck language beats detection");
+});
+
+test("#67 slow speech slows every utterance, and off restores the normal rate", async () => {
+  const synth = new MockVoiceSynthesis([]);
+  const controller = new AudioController({
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  assert.equal(controller.getSpeechRate(), 1, "the default rate is normal");
+  assert.equal(SLOW_SPEECH_RATE, 0.7, "the slow rate is 0.7");
+
+  // Slow on: both the drill (mount) and the "Speak cards aloud" reveal path slow.
+  controller.setSpeechRate(SLOW_SPEECH_RATE);
+  await controller.playCurrent({ id: "s-mount", prompt: "привет", speech: "привет" }, "mount");
+  await controller.playCurrent({ id: "s-reveal", prompt: "我", speech: "我" }, "reveal");
+  assert.equal(synth.spoken[0].rate, SLOW_SPEECH_RATE, "the drill path is slowed");
+  assert.equal(synth.spoken[1].rate, SLOW_SPEECH_RATE, "the reveal path is slowed");
+
+  // Off: the normal rate returns.
+  controller.setSpeechRate(1);
+  await controller.playCurrent({ id: "n-1", prompt: "привет", speech: "привет" });
+  assert.equal(synth.spoken[2].rate, 1, "off uses the normal rate");
+
+  // A bad or zero rate never freezes speech.
+  controller.setSpeechRate(0);
+  assert.equal(controller.getSpeechRate(), 1, "a zero rate falls back to normal");
+  controller.setSpeechRate("nonsense");
+  assert.equal(controller.getSpeechRate(), 1, "an invalid rate falls back to normal");
 });

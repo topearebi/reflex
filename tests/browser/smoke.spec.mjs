@@ -1,0 +1,43 @@
+import { test, expect } from "@playwright/test";
+
+// Smoke coverage for the visible app. Tags follow the board's testing scope:
+// @ui for the surface behaviour, @build for the harness. Keep these cheap and
+// stable; a repeated manual walkthrough becomes a test here.
+test.describe("@build @ui browser smoke", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".home-deck-card").first()).toBeVisible();
+  });
+
+  test("@ui @build Home loads the deck grid", async ({ page }) => {
+    expect(await page.locator(".home-deck-card").count()).toBeGreaterThan(0);
+    await expect(page.locator("#heroTitle")).not.toHaveText("Loading your decks…");
+  });
+
+  test("@ui a deck card opens the deck-detail surface", async ({ page }) => {
+    await page.locator(".home-deck-card").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await expect(page.locator("#routeList .mode-card").first()).toBeVisible();
+    await expect(page.locator("#btnKidStart")).toBeVisible();
+    await expect(page.locator("#btnStart")).toContainText("Start");
+  });
+
+  test("@ui the kid lock suppresses chrome and the 2s hold unlocks it (#29)", async ({ page }) => {
+    await page.locator(".home-deck-card").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+
+    await page.locator("#btnKidStart").click();
+
+    // Locked: chrome-free, the safety glyph is the only exit.
+    await expect(page.locator("body")).toHaveClass(/locked-stage/);
+    await expect(page.locator("#safetyLockGlyph")).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector(".topbar")?.inert === true)).toBe(true);
+    expect(await page.evaluate(() => document.querySelector(".stats")?.inert === true)).toBe(true);
+
+    // The 2s hold leaves the lock and returns to the surface for the same deck.
+    await page.locator("#safetyLockGlyph").dispatchEvent("pointerdown");
+    await expect(page.locator("body")).not.toHaveClass(/locked-stage/, { timeout: 6000 });
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector(".topbar")?.inert !== true)).toBe(true);
+  });
+});

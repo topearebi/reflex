@@ -5,6 +5,7 @@ Reflex is a build-free static PWA: vanilla ES modules, no framework, no bundler,
 Read order: this file, then the card, then the linked spec.
 
 - **Test command:** `npm test` (`node --test tests/*.test.mjs`). Lint: `npm run lint`.
+- **Browser tests:** `npm install` then `npx playwright install chromium` once; run with `npm run test:browser` (Playwright, headless; serves the app with `node server.js` on port 4173). Specs live in `tests/browser/`, are tagged by area (`@ui`, `@build`), and take a screenshot on failure. Kept separate from `npm test`, which needs no browser.
 - **Preview:** `npm install` once, then `npm run dev` (`node server.js`). Without it, `python3 -m http.server` in the repo root serves the static files.
 - **Worker dev:** `npx wrangler d1 migrations apply reflex-sync --local` once, then `npx wrangler dev` serves the app and `/api/sync` from a local D1 binding.
 - **Staging:** none. The app is served two ways: a Cloudflare Worker with static assets at `reflex.topearebi.workers.dev` (deployed by Workers Builds on push to `main`, `npx wrangler deploy`; config `wrangler.jsonc`, headers `_headers`, Worker `src/worker.js`), and GitHub Pages at `reflex.topearebi.com` (the rollback during the soak). A visible change to the app waits for Tope before the merge.

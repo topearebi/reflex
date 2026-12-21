@@ -9,12 +9,14 @@
     "deploy": "wrangler deploy",
     "build": "node -e \"console.log('Build successful')\"",
     "lint": "node --check server.js js/app.js js/engine.js js/state.js js/cloze.js js/normalizer.js js/importer.js js/github-sync.js js/cloud-sync.js js/media-store.js src/worker.js",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "express": "^4.21.2"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "wrangler": "^4.163.0"
   }
 }

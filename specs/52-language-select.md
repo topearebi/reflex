@@ -1,6 +1,6 @@
 # #52: The deck builder's Language select keeps a deck's own tag
 
-Status: built 2026-12-21 · Last verified against: 5176434 (main, v27)
+Status: merged 2026-12-21 · Last verified against: 0e35872 (main, v28)
 
 Editing a built-in deck shows a blank Language select. `normalizeDeckMeta`
 derives `deck.lang` from the speech field's own lang (`zh-Hans` for the built-in

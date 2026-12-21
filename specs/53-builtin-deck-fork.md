@@ -1,6 +1,6 @@
 # #53: Saving an edited built-in deck forks one labelled copy
 
-Status: built 2026-12-21 · Last verified against: 5176434 (main, v27)
+Status: merged 2026-12-21 · Last verified against: 0e35872 (main, v28)
 
 Editing a **built-in** deck and saving forks a same-named custom copy, and every
 further save forks another. A built-in deck cannot be modified (its content is

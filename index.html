@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=25" />
+  <link rel="stylesheet" href="css/app.css?v=26" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -140,6 +140,85 @@
         <span id="sensoryHudText"></span>
       </div>
     </main>
+
+    <!-- Module 4: the full-screen deck authoring view (#50) -->
+    <section id="authorView" class="author" aria-labelledby="newDeckTitle" hidden>
+      <header class="author__bar">
+        <button type="button" id="btnAuthorBack" class="icon-button" aria-label="Back" title="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <h2 id="newDeckTitle" class="author__title">Tabular Deck Builder</h2>
+      </header>
+
+      <div class="author__body">
+        <div class="field-row">
+          <label class="field field--grow-2">
+            <span class="field__label">Deck Name</span>
+            <input id="tabularDeckName" type="text" placeholder="e.g. French Sentences" />
+          </label>
+          <label class="field field--grow-1-2">
+            <span class="field__label">Language</span>
+            <select id="tabularDeckLang"></select>
+          </label>
+        </div>
+
+        <details id="authorFields" class="deck-fields author-fields">
+          <summary class="deck-fields__head author-fields__head">
+            <span class="field__label">Deck fields</span>
+            <span id="authorFieldsCount" class="author-fields__count">3 fields</span>
+          </summary>
+          <div class="author-fields__body">
+            <div class="author-fields__actions">
+              <button type="button" id="btnDeckFieldAdd" class="chip">+ Add field</button>
+            </div>
+            <div id="deckFieldsList" class="deck-fields__list"></div>
+            <div class="field-row deck-defaults">
+              <label class="field">
+                <span class="field__label">Prompt field</span>
+                <select id="deckDefaultPrompt"></select>
+              </label>
+              <label class="field">
+                <span class="field__label">Target field</span>
+                <select id="deckDefaultTarget"></select>
+              </label>
+              <label class="field">
+                <span class="field__label">Spoken field</span>
+                <select id="deckDefaultSpeech"></select>
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <div class="grid-actions-ribbon">
+          <button type="button" id="btnGridAddCard" class="chip">+ Add card</button>
+          <button type="button" id="btnGridSplitUnits" class="chip">Split into units of 10</button>
+          <button type="button" id="btnGridPasteTSV" class="chip">Paste TSV / Anki</button>
+        </div>
+
+        <div id="gridPasteArea" class="grid-paste-area" hidden>
+          <p class="note">Paste tab-separated rows. An optional header row names the fields — <code>id[:role[:system]]</code>, with <code>*</code> marking the prompt field and <code>^</code> the target; a column headed <code>accepts</code> holds <code>|</code>-separated alternates. Without a header the columns are Prompt, Answer, Hint, Unit.</p>
+          <textarea id="gridPasteText" rows="4" placeholder="*term:writing:plain&#9;^meaning:meaning:plain&#9;hint:context:plain"></textarea>
+          <div class="action-row action-row--spaced">
+            <button type="button" id="btnGridApplyPaste" class="primary-button">Populate Grid</button>
+            <button type="button" id="btnGridCancelPaste" class="secondary-button">Cancel</button>
+          </div>
+        </div>
+
+        <div class="deck-grid-container">
+          <table class="deck-grid-table">
+            <thead>
+              <tr id="deckGridHead"></tr>
+            </thead>
+            <tbody id="deckGridTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer class="author__foot">
+        <button type="button" id="btnGridCancel" class="secondary-button">Cancel</button>
+        <button type="button" id="btnGridSave" class="primary-button">Save deck</button>
+      </footer>
+    </section>
 
   </div>
 
@@ -439,79 +518,6 @@
     </div>
   </dialog>
 
-  <!-- Module 4: The In-App Tabular Deck Creator & Editor -->
-  <dialog id="newDeckModal" class="sheet sheet--deck-builder" aria-labelledby="newDeckTitle">
-    <div class="sheet__inner sheet__inner--wide">
-      <header class="sheet__header">
-        <h2 id="newDeckTitle">Tabular Deck Builder</h2>
-        <button type="button" class="icon-button" data-close aria-label="Close">✕</button>
-      </header>
-
-      <div class="sheet__body">
-        <div class="field-row">
-          <label class="field field--grow-2">
-            <span class="field__label">Deck Name</span>
-            <input id="tabularDeckName" type="text" placeholder="e.g. French Sentences" />
-          </label>
-          <label class="field field--grow-1-2">
-            <span class="field__label">Language</span>
-            <select id="tabularDeckLang"></select>
-          </label>
-        </div>
-
-        <div class="deck-fields">
-          <div class="deck-fields__head">
-            <span class="field__label">Fields</span>
-            <button type="button" id="btnDeckFieldAdd" class="chip">+ Add field</button>
-          </div>
-          <div id="deckFieldsList" class="deck-fields__list"></div>
-          <div class="field-row deck-defaults">
-            <label class="field">
-              <span class="field__label">Prompt field</span>
-              <select id="deckDefaultPrompt"></select>
-            </label>
-            <label class="field">
-              <span class="field__label">Target field</span>
-              <select id="deckDefaultTarget"></select>
-            </label>
-            <label class="field">
-              <span class="field__label">Spoken field</span>
-              <select id="deckDefaultSpeech"></select>
-            </label>
-          </div>
-        </div>
-
-        <div class="grid-actions-ribbon">
-          <button type="button" id="btnGridAddCard" class="chip">+ Add card</button>
-          <button type="button" id="btnGridSplitUnits" class="chip">Split into units of 10</button>
-          <button type="button" id="btnGridPasteTSV" class="chip">Paste TSV / Anki</button>
-        </div>
-
-        <div id="gridPasteArea" class="grid-paste-area" hidden>
-          <p class="note">Paste tab-separated rows. An optional header row names the fields — <code>id[:role[:system]]</code>, with <code>*</code> marking the prompt field and <code>^</code> the target; a column headed <code>accepts</code> holds <code>|</code>-separated alternates. Without a header the columns are Prompt, Answer, Hint, Unit.</p>
-          <textarea id="gridPasteText" rows="4" placeholder="*term:writing:plain&#9;^meaning:meaning:plain&#9;hint:context:plain"></textarea>
-          <div class="action-row action-row--spaced">
-            <button type="button" id="btnGridApplyPaste" class="primary-button">Populate Grid</button>
-            <button type="button" id="btnGridCancelPaste" class="secondary-button">Cancel</button>
-          </div>
-        </div>
-
-        <div class="deck-grid-container">
-          <table class="deck-grid-table">
-            <thead>
-              <tr id="deckGridHead"></tr>
-            </thead>
-            <tbody id="deckGridTbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <footer class="sheet__footer">
-        <button type="button" id="btnGridCancel" class="secondary-button" data-close>Cancel</button>
-        <button type="button" id="btnGridSave" class="primary-button">Save deck</button>
-      </footer>
-    </div>
-  </dialog>
   <!-- Milestone Celebration Screen -->
   <dialog id="milestoneModal" class="sheet sheet--milestone" aria-labelledby="milestoneTitle">
     <div class="sheet__inner">
@@ -544,6 +550,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=25"></script>
+  <script type="module" src="js/app.js?v=26"></script>
 </body>
 </html>

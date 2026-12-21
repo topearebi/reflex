@@ -81,7 +81,9 @@ class App {
       practice: $("practiceModal") || $("practiceSheet"),
       settings: $("settingsModal") || $("settingsSheet"),
       manage: $("manageModal"),
-      newDeckModal: $("newDeckModal"),
+      authorView: $("authorView"),
+      authorFields: $("authorFields"), authorFieldsCount: $("authorFieldsCount"),
+      btnAuthorBack: $("btnAuthorBack"),
       newDeckTitle: $("newDeckTitle"),
       modeSelect: $("modeSelect"), routeList: $("routeList"), routeAbsent: $("routeAbsent"), unitList: $("unitList"),
       deckDetailName: $("deckDetailName"), deckDetailMeta: $("deckDetailMeta"),
@@ -699,7 +701,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=25").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=26").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -998,7 +1000,7 @@ class App {
       this.startQuickResume();
     });
 
-    for (const dlg of [el.practice, el.settings, el.manage, el.newDeckModal]) {
+    for (const dlg of [el.practice, el.settings, el.manage]) {
       if (!dlg) continue;
       dlg.addEventListener("click", (e) => {
         if (e.target === dlg || e.target.closest("[data-close]")) dlg.close();
@@ -1764,7 +1766,13 @@ class App {
 
   openTabularDeckBuilder(deckToEdit = null) {
     const { el } = this;
-    if (!el.newDeckModal) return;
+    if (!el.authorView) return;
+
+    // The authoring view is full screen (#50), so any dialog it was opened from
+    // closes first: a dialog lives in the top layer and would cover it.
+    for (const dlg of [el.practice, el.manage, el.settings]) {
+      if (dlg?.open) dlg.close();
+    }
 
     if (deckToEdit) {
       this._editingDeckId = deckToEdit.id;
@@ -1796,7 +1804,48 @@ class App {
     this.renderDeckFields();
     this.renderGridRows();
     if (el.gridPasteArea) el.gridPasteArea.hidden = true;
-    el.newDeckModal.showModal();
+    this.showAuthorView();
+  }
+
+  /** Shows the full-screen authoring view (#50) and remembers where to return. */
+  showAuthorView() {
+    const { el } = this;
+    if (!el.authorView) return;
+    this._authorReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this._authorReturnView = document.body.dataset.view === "stage" ? "stage" : "home";
+    // One full-screen surface at a time: the authoring view takes the frame.
+    if (el.homeHub) el.homeHub.hidden = true;
+    if (el.stage) el.stage.hidden = true;
+    el.authorView.hidden = false;
+    document.body.dataset.view = "author";
+    this.renderAuthorFieldsCount();
+    el.tabularDeckName?.focus({ preventScroll: true });
+  }
+
+  /** Leaves the authoring view and puts focus back on whatever opened it. */
+  closeAuthorView() {
+    const { el } = this;
+    if (!el.authorView || el.authorView.hidden) return;
+    el.authorView.hidden = true;
+    const prev = this._authorReturnView || "home";
+    document.body.dataset.view = prev;
+    if (prev === "stage") {
+      if (el.stage) el.stage.hidden = false;
+    } else {
+      if (el.homeHub) el.homeHub.hidden = false;
+      this.renderHomeHub();
+    }
+    const back = this._authorReturnFocus;
+    this._authorReturnFocus = null;
+    if (back && document.contains(back)) back.focus({ preventScroll: true });
+  }
+
+  /** The Deck fields summary carries the field count, so a closed block still reports. */
+  renderAuthorFieldsCount() {
+    if (this.el.authorFieldsCount) {
+      const n = this._deckFields?.length || 0;
+      this.el.authorFieldsCount.textContent = `${n} field${n === 1 ? "" : "s"}`;
+    }
   }
 
   /** Renders the Fields strip: one row per field, plus the default pair selects. */
@@ -1873,6 +1922,7 @@ class App {
     });
     el.deckFieldsList.replaceChildren(frag);
     this.renderDefaultSelects();
+    this.renderAuthorFieldsCount();
   }
 
   /** Fills the prompt/target/spoken selects from the current fields. */
@@ -2103,6 +2153,15 @@ class App {
     const { el } = this;
     if (el.tabularDeckLang) el.tabularDeckLang.replaceChildren(...LANGS.map(([v, l]) => new Option(l, v)));
 
+    // Leaving the authoring view: the back control, Cancel and Escape (#50).
+    el.btnAuthorBack?.addEventListener("click", () => this.closeAuthorView());
+    el.btnGridCancel?.addEventListener("click", () => this.closeAuthorView());
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !el.authorView || el.authorView.hidden) return;
+      e.preventDefault();
+      this.closeAuthorView();
+    });
+
     el.btnDeckFieldAdd?.addEventListener("click", () => {
       const ids = new Set(this._deckFields.map((f) => f.id));
       let n = this._deckFields.length + 1;
@@ -2170,7 +2229,7 @@ class App {
         const deckId = this.store.createDeck(deck);
         this.store.setDeck(deckId);
       }
-      el.newDeckModal.close();
+      this.closeAuthorView();
       this.toast(`Saved “${deck.name}” with ${deck.cards.length} cards.`);
       this.renderDeck();
       this.renderHomeHub();

@@ -25,6 +25,7 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator("#settingsModal #themeSelect")).toBeVisible();
     await expect(page.locator("#settingsModal #optDefaultHints")).toBeVisible();
     await expect(page.locator("#settingsModal #optAudio")).toBeVisible();
+    await expect(page.locator("#settingsModal #optSlowSpeech")).toBeVisible();
     await expect(page.locator("#settingsModal #btnOpenManage")).toBeVisible();
 
     // The tab bar and the heavy sections are gone from Settings.
@@ -32,6 +33,36 @@ test.describe("@ui manage/library (#31)", () => {
     for (const id of ["panelDecks", "panelBackup", "panelSync", "panelCloud"]) {
       await expect(page.locator(`#settingsModal #${id}`)).toHaveCount(0);
     }
+  });
+
+  test("@ui the Slow speech preference persists across a reload (#67)", async ({ page }) => {
+    await page.locator("#btnSettings").click();
+    await expect(page.locator("#settingsModal")).toBeVisible();
+
+    const toggle = page.locator("#settingsModal #optSlowSpeech");
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await expect(toggle).toBeChecked();
+
+    // The choice is written to stored prefs.
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("reflex_v3")).prefs.slowSpeech);
+    expect(stored).toBe(true);
+
+    // It survives a reload and is reflected by the control.
+    await page.reload();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+    await page.locator("#btnSettings").click();
+    await expect(page.locator("#settingsModal #optSlowSpeech")).toBeChecked();
+
+    // Turning it off persists too (stored false, stays unchecked after a reload).
+    await page.locator("#settingsModal #optSlowSpeech").uncheck();
+    const storedOff = await page.evaluate(() => JSON.parse(localStorage.getItem("reflex_v3")).prefs.slowSpeech);
+    expect(storedOff).toBe(false);
+
+    await page.reload();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+    await page.locator("#btnSettings").click();
+    await expect(page.locator("#settingsModal #optSlowSpeech")).not.toBeChecked();
   });
 
   test("@ui Manage opens with the four moved sections intact", async ({ page }) => {

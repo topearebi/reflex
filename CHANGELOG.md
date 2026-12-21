@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v39 — 2026-12-21
+- A **Slow speech** option (#67, epic #64). Settings → Session Preferences gains a "Slow speech" toggle (`#optSlowSpeech`) that persists in `prefs.slowSpeech` and slows every utterance. `js/audio.js` gains `speechRate` with `setSpeechRate`/`getSpeechRate` and an exported `SLOW_SPEECH_RATE` (0.7); `_playSpeechSynthesis` sets `utterance.rate`, so both the drill and the "Speak cards aloud" reveal path slow. `js/app.js` `applyAudioPref` applies the stored preference on load (normal rate 1.0 when off) and the toggle reflects it; a bad rate falls back to 1. Version v38 → v39.
+
 ## v38 — 2026-12-21
 - Speech detects the language when nothing declares one (#66, epic #64). The fallback chain used to end at `"en"`, so a custom deck that named no language read its cards in English. `js/cloze.js` gains `detectLanguage(text, fallback)`, a script-range check (kana → `ja`, hangul → `ko`, Han → `zh`, Cyrillic → `ru`, Greek → `el`, Arabic → `ar`, Hebrew → `he`, Devanagari → `hi`, Thai → `th`; Latin/none → the fallback, `"en"`). `_playSpeechSynthesis` runs it only when neither the card nor the deck declares a language — a declared language still wins — and it changes the language only, never the spoken text. The text rule is unchanged (`card.speech` first). Version v37 → v38.
 

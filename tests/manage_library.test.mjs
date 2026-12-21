@@ -79,7 +79,7 @@ test("#31 the moved handlers are still registered in bindSettings", () => {
 });
 
 test("#31 Settings keeps preferences and links to Manage", () => {
-  for (const id of ["themeSelect", "colorModeSelect", "nightThemeSelect", "optDefaultHints", "optAudio", "panelOptions", "btnOpenManage"]) {
+  for (const id of ["themeSelect", "colorModeSelect", "nightThemeSelect", "optDefaultHints", "optAudio", "optSlowSpeech", "panelOptions", "btnOpenManage"]) {
     assert.ok(settings.includes(`id="${id}"`), `Settings must keep #${id}`);
   }
   // The tab bar and the heavy panels are gone from Settings.
@@ -165,9 +165,9 @@ test("#31 the Manage dialog is a labelled tab pattern with Escape to close", () 
   assert.match(app, /this\.el\.manage\?\.open/, "toasts must host inside the open Manage sheet");
 });
 
-test("#31/#50 the release version is v38 across the app, worker and tests", () => {
-  assert.match(html, /css\/app\.css\?v=38/);
-  assert.match(html, /js\/app\.js\?v=38/);
-  assert.match(app, /sw\.js\?v=38/);
-  assert.match(sw, /const CACHE_NAME = "reflex-v38"/);
+test("#31/#50 the release version is v39 across the app, worker and tests", () => {
+  assert.match(html, /css\/app\.css\?v=39/);
+  assert.match(html, /js\/app\.js\?v=39/);
+  assert.match(app, /sw\.js\?v=39/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v39"/);
 });

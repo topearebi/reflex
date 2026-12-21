@@ -154,4 +154,36 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator("#manageModal")).toBeHidden();
     await expect(card).toBeFocused();
   });
+
+  test("@ui all four Manage sub-tabs fit a narrow phone (#51)", async ({ page }) => {
+    for (const [width, height] of [[360, 640], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await expect(page.locator(".home-deck-card").first()).toBeVisible();
+      await page.locator("#btnSettings").click();
+      await page.locator("#btnOpenManage").click();
+      await expect(page.locator("#manageModal")).toBeVisible();
+
+      const fit = await page.evaluate(() => {
+        const list = document.querySelector("#manageModal .tablist");
+        const lr = list.getBoundingClientRect();
+        const buttons = [...list.querySelectorAll(".tab-button")].map((b) => {
+          const br = b.getBoundingClientRect();
+          return { id: b.id, h: Math.round(br.height), inside: br.left >= lr.left - 1 && br.right <= lr.right + 1 };
+        });
+        return { clientW: list.clientWidth, scrollW: list.scrollWidth, buttons };
+      });
+      expect(fit.scrollW, `the tab bar must not scroll at ${width}px`).toBeLessThanOrEqual(fit.clientW);
+      for (const b of fit.buttons) {
+        expect(b.inside, `${b.id} must sit inside the bar at ${width}px`).toBe(true);
+        expect(b.h, `${b.id} must keep a 44px touch target`).toBeGreaterThanOrEqual(44);
+      }
+
+      // The aria sync still tracks after the reflow.
+      await page.locator("#tabCloud").click();
+      await expect(page.locator("#tabCloud")).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator("#panelCloud")).toBeVisible();
+      await expect(page.locator("#panelDecks")).toBeHidden();
+    }
+  });
 });

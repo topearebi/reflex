@@ -1722,6 +1722,8 @@ body[data-route="sensory-flash"] .topbar,
 
 .tab-button {
   flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
   padding: 8px 12px;
   font-size: 0.88rem;
   font-weight: 600;
@@ -1733,6 +1735,18 @@ body[data-route="sensory-flash"] .topbar,
   text-align: center;
   white-space: nowrap;
   transition: color 150ms ease, background-color 150ms ease;
+}
+
+/* Narrow phones (#51): the four Manage sub-tabs must all be visible, so the
+   labels wrap onto a second line instead of the bar scrolling a tab off-screen. */
+@media (max-width: 430px) {
+  .tablist { gap: 4px; padding: 3px; }
+  .tab-button {
+    padding: 6px 4px;
+    font-size: 0.78rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
 }
 
 .tab-button:hover {

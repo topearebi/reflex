@@ -701,7 +701,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=27").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=28").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1764,6 +1764,27 @@ class App {
     ];
   }
 
+  /**
+   * Rebuilds #tabularDeckLang as LANGS plus the deck's own tag when it is not
+   * one of them (#52): a built-in deck derives `lang` "zh-Hans" from its speech
+   * field, so setting the value against the base-code list alone left the
+   * select blank. Keeping the exact tag means a save never silently rewrites it.
+   */
+  #renderDeckLangOptions(currentLang = "") {
+    const el = this.el.tabularDeckLang;
+    if (!el) return;
+    const options = LANGS.map(([v, l]) => new Option(l, v));
+    const lang = String(currentLang || "").trim();
+    if (lang && !LANGS.some(([code]) => code === lang)) {
+      const name = languageName(lang);
+      const label = name === lang ? lang : `${name} (${lang})`;
+      const base = lang.split("-")[0].toLowerCase();
+      const at = LANGS.findIndex(([code]) => code === base);
+      options.splice(at >= 0 ? at + 1 : options.length, 0, new Option(label, lang));
+    }
+    el.replaceChildren(...options);
+  }
+
   openTabularDeckBuilder(deckToEdit = null) {
     const { el } = this;
     if (!el.authorView) return;
@@ -1778,6 +1799,7 @@ class App {
       this._editingDeckId = deckToEdit.id;
       if (el.newDeckTitle) el.newDeckTitle.textContent = `Edit Deck · ${deckToEdit.name}`;
       if (el.tabularDeckName) el.tabularDeckName.value = deckToEdit.name;
+      this.#renderDeckLangOptions(deckToEdit.lang);
       if (el.tabularDeckLang) el.tabularDeckLang.value = deckToEdit.lang || "";
       this._deckFields = (deckToEdit.fields || []).map((f) => ({ ...f }));
       this._deckPair = deckToEdit.defaultPair
@@ -1794,6 +1816,7 @@ class App {
       this._editingDeckId = null;
       if (el.newDeckTitle) el.newDeckTitle.textContent = "Tabular Deck Builder";
       if (el.tabularDeckName) el.tabularDeckName.value = "";
+      this.#renderDeckLangOptions("");
       if (el.tabularDeckLang) el.tabularDeckLang.value = "";
       this._deckFields = this.#defaultEditorFields();
       this._deckPair = { prompt: ["term"], target: "meaning" };
@@ -2151,7 +2174,7 @@ class App {
 
   bindTabularDeckBuilder() {
     const { el } = this;
-    if (el.tabularDeckLang) el.tabularDeckLang.replaceChildren(...LANGS.map(([v, l]) => new Option(l, v)));
+    if (el.tabularDeckLang) this.#renderDeckLangOptions("");
 
     // Leaving the authoring view: the back control, Cancel and Escape (#50).
     el.btnAuthorBack?.addEventListener("click", () => this.closeAuthorView());

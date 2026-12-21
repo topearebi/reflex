@@ -120,6 +120,37 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
     expect(await page.evaluate(() => document.body.dataset.view)).toBe("stage");
   });
 
+  test("@ui editing a built-in deck shows its language, not a blank select (#52)", async ({ page }) => {
+    // The built-in Mandarin deck derives lang "zh-Hans", which the base list lacks.
+    await page.locator(".home-deck-card").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await page.locator("#btnEditCardsDeck").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+
+    const select = page.locator("#tabularDeckLang");
+    await expect(select).not.toHaveValue("");
+    const value = await select.inputValue();
+    expect(value).toContain("zh");
+    await expect(select.locator("option:checked")).toHaveText(/Chinese/);
+    // The chosen value really is an option in the list.
+    await expect(select.locator(`option[value="${value}"]`)).toHaveCount(1);
+
+    // Choosing another language still works.
+    await select.selectOption("fr");
+    await expect(select).toHaveValue("fr");
+    await expect(select.locator("option:checked")).toHaveText("French");
+  });
+
+  test("@ui the same language shows at a phone viewport (#52)", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.locator(".home-deck-card").first().click();
+    await page.locator("#btnEditCardsDeck").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+    const select = page.locator("#tabularDeckLang");
+    await expect(select).not.toHaveValue("");
+    await expect(select.locator("option:checked")).toHaveText(/Chinese/);
+  });
+
   test("@ui the setup block expands and the field count tracks", async ({ page }) => {    await page.locator("#btnNewDeckHome").click();
     await expect(page.locator("#authorView")).toBeVisible();
 

@@ -1,6 +1,6 @@
 # 70: Speech is silent on Android Chrome (cancel-then-speak and the AudioContext await)
 
-Status: draft · Last verified against: (not merged yet)
+Status: built · Last verified against: a187166 (main, v41, 2026-12-21)
 
 ## The card             (copied from the issue by hand; never edit the copy here — change the card, then recopy)
 

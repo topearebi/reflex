@@ -92,9 +92,9 @@ test("#50 the deck-setup block collapses so the cards own the screen", () => {
   assert.match(css, /\.author-fields__head::after/, "the summary must show a disclosure marker");
 });
 
-test("#50 the release version is v37 across the app, worker and tests", () => {
-  assert.match(html, /css\/app\.css\?v=37/);
-  assert.match(html, /js\/app\.js\?v=37/);
-  assert.match(app, /sw\.js\?v=37/);
-  assert.match(sw, /const CACHE_NAME = "reflex-v37"/);
+test("#50 the release version is v38 across the app, worker and tests", () => {
+  assert.match(html, /css\/app\.css\?v=38/);
+  assert.match(html, /js\/app\.js\?v=38/);
+  assert.match(app, /sw\.js\?v=38/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v38"/);
 });

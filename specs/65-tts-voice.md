@@ -1,6 +1,6 @@
 # 65: Speech: choose a matching voice and map the language tag
 
-Status: draft · Last verified against: (not merged yet)
+Status: built · Last verified against: 1adf92b (main, v37, 2026-12-21)
 
 ## The card             (copied from the issue by hand; never edit the copy here — change the card, then recopy)
 

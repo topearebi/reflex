@@ -148,6 +148,45 @@ body[data-view="stage"] .topbar__brand {
 .deck-button__name { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-button__meta { font-size: 0.8rem; color: var(--dim); }
 .chev { flex: none; color: var(--muted); }
+.deck-button__icon { flex: none; color: var(--muted); }
+
+/* Deck detail / mode chooser (#28) */
+.deck-detail-head { display: flex; flex-direction: column; gap: 2px; }
+.deck-detail-head__name { font-size: 1.05rem; font-weight: 650; }
+.deck-detail-head__meta { font-size: 0.85rem; color: var(--muted); }
+
+.mode-list { display: flex; flex-direction: column; gap: 8px; }
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.mode-card:hover { border-color: var(--border-strong); }
+.mode-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.mode-card--selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }
+.mode-card--disabled { opacity: 0.6; cursor: default; }
+.mode-card__head { display: flex; align-items: center; gap: 8px; }
+.mode-card__label { font-weight: 600; }
+.mode-card__tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.mode-card__tag--exposure { color: var(--dim); }
+.mode-card__text { font-size: 0.85rem; color: var(--muted); }
 
 .icon-button {
   flex: none;

@@ -1,6 +1,6 @@
 # #28: Deck detail: one surface for what you can do with this deck, and why
 
-Status: draft (revised 2026-12-21) · Last verified against: 788a22a
+Status: built · Last verified against: 788a22a
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 

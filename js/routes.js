@@ -27,6 +27,25 @@ export const ROUTE_LABELS = Object.freeze({
   [Routes.STRICT_PRODUCTION]: "Native Typing"
 });
 
+/**
+ * One-line description and scoring tag per route, for the practice surface
+ * (#28). `tag` is "scored" when a correct answer banks progress, "exposure"
+ * when the route only shows the cards (Audio Flashcards, #25).
+ */
+export const ROUTE_BLURBS = Object.freeze({
+  [Routes.REFLEX]: { text: "Type the answer; the card advances the moment it matches.", tag: "scored" },
+  [Routes.CONTEXT_CLOZE]: { text: "One blank in a sentence; type the missing word.", tag: "scored" },
+  [Routes.VARIABLE_CLOZE]: { text: "The blank moves around the sentence each pass.", tag: "scored" },
+  [Routes.SENSORY_FLASH]: { text: "Hands-free: the word is spoken and the loop runs itself.", tag: "exposure" },
+  [Routes.STRICT_PRODUCTION]: { text: "Type the deck's own script with your IME.", tag: "scored" }
+});
+
+/** Display label for a route's scoring tag. */
+export const ROUTE_TAG_LABELS = Object.freeze({
+  scored: "Scored",
+  exposure: "Exposure — not scored"
+});
+
 export const DeckContent = Object.freeze({ TERMS: "terms", SENTENCES: "sentences" });
 export const DeckScript = Object.freeze({ NATIVE: "native", ROMANISED: "romanised" });
 

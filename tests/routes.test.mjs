@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Routes, RouteController, ROUTE_LABELS, routesForDeck, availableRoutes, deckCapabilities, DeckScript, DeckContent } from "../js/routes.js";
+import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, routesForDeck, availableRoutes, deckCapabilities, DeckScript, DeckContent } from "../js/routes.js";
 import { Store } from "../js/state.js";
 import { isNativeInput } from "../js/normalizer.js";
 import { generateCloze } from "../js/cloze.js";
@@ -635,4 +635,16 @@ test("G3. Capability follows the deck's fields, live (#43)", () => {
     cards: [{ id: "c1", group: "G", unit: "U", values: { fr: "un", en: "one" } }]
   }));
   assert.equal(deckCapabilities(fr).script, DeckScript.ROMANISED);
+});
+
+test("#28 ROUTE_BLURBS covers every route with a description and a scored/exposure tag", () => {
+  for (const value of Object.values(Routes)) {
+    const blurb = ROUTE_BLURBS[value];
+    assert.ok(blurb, `missing blurb for ${value}`);
+    assert.ok(typeof blurb.text === "string" && blurb.text.length > 0, `empty description for ${value}`);
+    assert.ok(["scored", "exposure"].includes(blurb.tag), `bad tag for ${value}`);
+    assert.ok(ROUTE_TAG_LABELS[blurb.tag], `missing tag label for ${blurb.tag}`);
+  }
+  assert.equal(ROUTE_BLURBS[Routes.SENSORY_FLASH].tag, "exposure", "Audio Flashcards is exposure, not scored");
+  assert.equal(ROUTE_BLURBS[Routes.REFLEX].tag, "scored");
 });

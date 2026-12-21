@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=20" />
+  <link rel="stylesheet" href="css/app.css?v=21" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -23,12 +23,12 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       </button>
       <h1 id="appTitle" class="topbar__brand">Reflex</h1>
-      <button id="btnPractice" class="deck-button" type="button" aria-haspopup="dialog" aria-controls="practiceModal">
+      <button id="btnPractice" class="deck-button" type="button" aria-haspopup="dialog" aria-controls="practiceModal" aria-label="Modes and setup for the current deck">
         <span class="deck-button__text">
           <span id="deckName" class="deck-button__name">Loading…</span>
           <span id="deckMeta" class="deck-button__meta"></span>
         </span>
-        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="deck-button__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
       </button>
       <div class="topbar__actions">
         <button id="btnHintToggle" class="icon-button" type="button" aria-label="Toggle Hint (H)" title="Toggle Hint (H)">
@@ -152,29 +152,22 @@
       </header>
 
       <div class="sheet__body">
+        <div class="deck-detail-head">
+          <h3 id="deckDetailName" class="deck-detail-head__name">…</h3>
+          <p id="deckDetailMeta" class="deck-detail-head__meta"></p>
+        </div>
+
+        <div class="field-group">
+          <span class="section-title">Mode</span>
+          <div id="routeList" class="mode-list" role="radiogroup" aria-label="Practice mode"></div>
+        </div>
+
         <div class="field-row">
-          <label class="field">
-            <span class="field__label">Deck</span>
-            <select id="deckSelect"></select>
-          </label>
           <label class="field">
             <span class="field__label">Answer checking</span>
             <select id="modeSelect">
               <option value="standard">Tones optional / Accents optional</option>
               <option value="strict">Tones required / Exact spelling</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="field-row">
-          <label class="field">
-            <span class="field__label">Practice mode</span>
-            <select id="routeSelect">
-              <option value="reflex">Speed Sprint</option>
-              <option value="contextual-cloze">Sentence Cloze</option>
-              <option value="variable-cloze">Grammar Gym</option>
-              <option value="sensory-flash">Audio Flashcards</option>
-              <option value="strict-production">Native Typing</option>
             </select>
           </label>
         </div>
@@ -525,6 +518,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=20"></script>
+  <script type="module" src="js/app.js?v=21"></script>
 </body>
 </html>

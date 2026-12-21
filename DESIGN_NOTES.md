@@ -205,7 +205,10 @@ Reflex is a client-side, zero-latency progressive web application (PWA) engineer
 * **Panel D (Options):**
   - Global default for semantic hint masking (`optDefaultHints`).
 
-### 2.13 Module 2: Practice Setup Modal & Bidirectional Role Matrix (`#practiceModal`)
+### 2.13 Module 2: Deck-detail Practice Surface & Bidirectional Role Matrix (`#practiceModal`)
+* **Deck-detail header (#28):** Leads with the current deck — name, language, card count and mastery (`store.unitMastery`). The in-surface deck switcher is gone; the deck is chosen from Home.
+* **Mode cards (#28):** `#routeList` replaces the old `#routeSelect`. Each valid mode (from `routesForDeck`) is a selectable card carrying a one-line description and a scored/exposure tag (`ROUTE_BLURBS`, `ROUTE_TAG_LABELS`); an absent family is a dimmed card showing its reason (#24). The two cloze routes render as one family.
+* **Answer checking (#30):** The single strictness control (`#modeSelect`) lists the levels the deck's target system offers.
 * **Cognitive Micro-Chunking (DJT Kana Style):**
   - Breaks decks into discrete 10-card units displayed in an interactive grid (`#unitList`).
   - Each card displays unit number, card count, mastery percentage, and a horizontal preview snippet of the first 4–6 tokens.

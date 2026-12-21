@@ -11,7 +11,7 @@ import { CloudSync } from "./cloud-sync.js";
 import { MediaStore, isMediaId } from "./media-store.js";
 import { AudioController, AutoplaySettings } from "./audio.js";
 import { renderCloze } from "./cloze.js";
-import { Routes, RouteController, ROUTE_LABELS, DeckScript, deckCapabilities, availableRoutes } from "./routes.js";
+import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, routesForDeck } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
 import { mountAppearance } from "../vendor/ui-themes/js/appearance.js";
 
@@ -60,7 +60,8 @@ class App {
       settings: $("settingsModal") || $("settingsSheet"),
       newDeckModal: $("newDeckModal"),
       newDeckTitle: $("newDeckTitle"),
-      deckSelect: $("deckSelect"), modeSelect: $("modeSelect"), routeSelect: $("routeSelect"), unitList: $("unitList"),
+      modeSelect: $("modeSelect"), routeList: $("routeList"), unitList: $("unitList"),
+      deckDetailName: $("deckDetailName"), deckDetailMeta: $("deckDetailMeta"),
       roleFrontSelect: $("roleFrontSelect"), roleBackSelect: $("roleBackSelect"), btnRoleSwapModal: $("btnRoleSwapModal"),
       sessionShowHints: $("sessionShowHints"),
       sensoryTapSurface: $("sensoryTapSurface"), safetyLockGlyph: $("safetyLockGlyph"), pacingBar: $("pacingBar"),
@@ -269,6 +270,7 @@ class App {
     this.routeController.addEventListener("route-changed", ({ detail: { route } }) => {
       if (route === Routes.SENSORY_FLASH) this.sessionCardsSeen = 0;
       if (document.body.dataset.view === "stage") this.applyRouteChrome(route);
+      this.renderDeckButton();
     });
 
     // The audio stage advances itself; each route advance deals the engine's next card.
@@ -408,10 +410,7 @@ class App {
     }
 
     if (el.btnOpenPractice) {
-      el.btnOpenPractice.addEventListener("click", () => {
-        this.renderPractice();
-        el.practice.showModal();
-      });
+      el.btnOpenPractice.addEventListener("click", () => this.openPractice());
     }
 
     if (el.btnRetryDecks) {
@@ -564,12 +563,10 @@ class App {
         bar.style.setProperty("--mastery", (mastery / 100).toFixed(2));
         card.append(name, meta, bar);
         card.addEventListener("click", () => {
+          // A deck card opens the deck-detail / mode-chooser surface (#28); the
+          // hero keeps the quick-resume path.
           store.setDeck(id);
-          const newDeck = store.currentDeck;
-          if (deckCapabilities(newDeck).script !== DeckScript.NATIVE && this.routeController.activeRoute === Routes.STRICT_PRODUCTION) {
-            this.routeController.switchRoute(Routes.REFLEX);
-          }
-          this.startQuickResume();
+          this.openPractice();
         });
         frag.append(card);
       }
@@ -592,7 +589,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=20").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=21").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -826,9 +823,10 @@ class App {
   renderDeckButton() {
     const deck = this.store.currentDeck;
     this.el.deckName.textContent = deck?.name || "No deck";
-    const total = this.store.allUnitKeys().length;
-    const sel = this.store.selectedUnits.size;
-    this.el.deckMeta.textContent = deck ? `${sel} of ${total} unit${total === 1 ? "" : "s"}` : "";
+    // The button opens the modes/setup surface (#28), so it shows the deck and
+    // the active mode, not a deck-switcher cue.
+    const route = this.routeController?.activeRoute || Routes.REFLEX;
+    this.el.deckMeta.textContent = deck ? (ROUTE_LABELS[route] || "Practice") : "";
     this.updateStats();
   }
 
@@ -844,7 +842,7 @@ class App {
       if (typeof dlg.showModal === "function") dlg.showModal();
     };
 
-    el.btnPractice?.addEventListener("click", () => open(el.practice, () => this.renderPractice()));
+    el.btnPractice?.addEventListener("click", () => this.openPractice());
     el.btnSettings?.addEventListener("click", () => open(el.settings, () => this.renderSettings()));
 
     // "Start · N cards" launches the drill with the chosen setup.
@@ -858,20 +856,7 @@ class App {
       dlg.addEventListener("close", () => el.input?.focus({ preventScroll: true }));
     }
 
-    el.deckSelect?.addEventListener("change", () => {
-      this.store.setDeck(el.deckSelect.value);
-      const deck = this.store.currentDeck;
-      if (deckCapabilities(deck).script !== DeckScript.NATIVE && this.routeController.activeRoute === Routes.STRICT_PRODUCTION) {
-        this.routeController.switchRoute(Routes.REFLEX);
-      }
-      this.renderPractice();
-    });
-
     el.modeSelect?.addEventListener("change", () => this.store.setMode(el.modeSelect.value));
-
-    if (el.routeSelect) {
-      el.routeSelect.addEventListener("change", () => this.routeController.switchRoute(el.routeSelect.value));
-    }
 
     // Module 2: Bidirectional Role Matrix
     if (el.roleFrontSelect && el.roleBackSelect) {
@@ -962,28 +947,35 @@ class App {
     });
   }
 
+  /** Open the deck-detail / mode-chooser surface (#28). */
+  openPractice() {
+    const dlg = this.el.practice;
+    if (!dlg) return;
+    this.renderPractice();
+    if (typeof dlg.showModal === "function") dlg.showModal();
+  }
+
   renderPractice() {
     const { el, store } = this;
-    if (!el.deckSelect) return;
-    el.deckSelect.replaceChildren(
-      ...store.deckIds().map((id) => new Option(store.getDeck(id).name, id, false, id === store.currentDeckId))
-    );
     const deck = store.currentDeck;
+
+    // The surface is about the current deck (#28): name, language, size, mastery.
+    if (el.deckDetailName) el.deckDetailName.textContent = deck?.name || "No deck";
+    if (el.deckDetailMeta) {
+      const cards = deck?.cards?.length || 0;
+      const mastery = deck ? Math.round(store.unitMastery(deck.cards) * 100) : 0;
+      el.deckDetailMeta.textContent = deck
+        ? `${languageName(deck.lang)} · ${cards} card${cards === 1 ? "" : "s"} · ${mastery}% known`
+        : "";
+    }
+
     if (el.modeSelect) {
       el.modeSelect.replaceChildren(
         ...modesForDeck(deck).map((m) => new Option(m.label, m.value, false, m.value === store.mode))
       );
     }
-    if (el.routeSelect) {
-      const allowedRoutes = availableRoutes(deck);
-      const isAllowed = allowedRoutes.some((r) => r.value === this.routeController.activeRoute);
-      if (!isAllowed) {
-        this.routeController.switchRoute(Routes.REFLEX);
-      }
-      el.routeSelect.replaceChildren(
-        ...allowedRoutes.map((r) => new Option(r.label, r.value, false, r.value === this.routeController.activeRoute))
-      );
-    }
+
+    this.renderModeCards(deck);
 
     if (el.roleFrontSelect && el.roleBackSelect) {
       // The role matrix lists the deck's own fields (#41); a fieldless deck
@@ -1005,6 +997,84 @@ class App {
       el.btnDeleteDeck.hidden = !deck || deck.builtIn;
     }
     this.renderUnits();
+  }
+
+  /**
+   * Mode cards for the practice surface (#28). Valid modes are selectable
+   * cards (a radiogroup) with a one-line description and a scored/exposure tag;
+   * an absent family is a dimmed card carrying its reason (#24). The two cloze
+   * routes share one reason, so they render as one family.
+   */
+  renderModeCards(deck) {
+    const el = this.el;
+    if (!el.routeList) return;
+    const routes = routesForDeck(deck);
+
+    // A deck change can hide the active route; fall back to Speed Sprint (#24).
+    if (!routes.some((r) => r.available && r.value === this.routeController.activeRoute)) {
+      this.routeController.switchRoute(Routes.REFLEX);
+    }
+    const active = this.routeController.activeRoute;
+
+    const frag = document.createDocumentFragment();
+    for (const r of routes.filter((r) => r.available)) {
+      const blurb = ROUTE_BLURBS[r.value];
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "mode-card";
+      card.dataset.route = r.value;
+      card.setAttribute("role", "radio");
+      card.setAttribute("aria-checked", String(r.value === active));
+      if (r.value === active) card.classList.add("mode-card--selected");
+
+      const head = document.createElement("span");
+      head.className = "mode-card__head";
+      const label = document.createElement("span");
+      label.className = "mode-card__label";
+      label.textContent = r.label;
+      head.append(label);
+      if (blurb) {
+        const tag = document.createElement("span");
+        tag.className = `mode-card__tag mode-card__tag--${blurb.tag}`;
+        tag.textContent = ROUTE_TAG_LABELS[blurb.tag] || blurb.tag;
+        head.append(tag);
+      }
+
+      const text = document.createElement("span");
+      text.className = "mode-card__text";
+      text.textContent = blurb ? blurb.text : "";
+      card.append(head, text);
+
+      card.addEventListener("click", () => {
+        this.routeController.switchRoute(r.value);
+        this.renderModeCards(deck);
+      });
+      frag.append(card);
+    }
+
+    const byReason = new Map();
+    for (const r of routes.filter((r) => !r.available)) {
+      if (!byReason.has(r.reason)) byReason.set(r.reason, []);
+      byReason.get(r.reason).push(r.label);
+    }
+    for (const [reason, labels] of byReason) {
+      const card = document.createElement("div");
+      card.className = "mode-card mode-card--disabled";
+      card.setAttribute("aria-disabled", "true");
+      const head = document.createElement("span");
+      head.className = "mode-card__head";
+      const label = document.createElement("span");
+      label.className = "mode-card__label";
+      label.textContent = labels.join(" · ");
+      head.append(label);
+      const text = document.createElement("span");
+      text.className = "mode-card__text";
+      text.textContent = reason;
+      card.append(head, text);
+      frag.append(card);
+    }
+
+    el.routeList.replaceChildren(frag);
   }
 
   renderUnits() {

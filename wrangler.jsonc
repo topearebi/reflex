@@ -2,8 +2,22 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "reflex",
   "compatibility_date": "2026-12-20",
+  // #45: the Worker script handles /api/sync only. `run_worker_first` is
+  // scoped to /api/* so static asset requests stay free (no Worker invocation).
+  "main": "src/worker.js",
   "assets": {
     "directory": "./",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "reflex-sync",
+      // EU jurisdiction, created 2026-12-21 by Tope; fixed at creation.
+      "database_id": "25365aef-9dbf-490b-8709-7d6c14c8f218",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

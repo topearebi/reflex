@@ -6,17 +6,18 @@ import { readFileSync, existsSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("#44 wrangler.jsonc serves the repo as static assets with a 404 page", () => {
+test("#45 wrangler.jsonc serves the repo as static assets plus an /api Worker", () => {
   const cfg = read("wrangler.jsonc");
   assert.match(cfg, /"directory"\s*:\s*"\.\/"/);
   assert.match(cfg, /"not_found_handling"\s*:\s*"404-page"/);
   assert.match(cfg, /"compatibility_date"\s*:\s*"\d{4}-\d{2}-\d{2}"/);
-  assert.ok(!/"main"\s*:/.test(cfg), "no Worker script, so static requests stay free");
+  assert.match(cfg, /"main"\s*:\s*"src\/worker\.js"/, "the Worker script handles /api/sync");
+  assert.match(cfg, /"run_worker_first"\s*:\s*\[\s*"\/api\/\*"\s*\]/, "only /api/* invokes the Worker");
 });
 
 test("#44 .assetsignore keeps every non-app path off the web", () => {
   const lines = read(".assetsignore").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-  const privatePaths = [".git", ".gitignore", ".wrangler", "node_modules", ".env*", ".impeccable", ".aistudio", "metadata.json", "tests", "specs", "docs", "server.js", "package.json", "package-lock.json", "wrangler.jsonc", "AGENTS.md", "CLAUDE.md", "README.md", "PRODUCT.md", "DESIGN_NOTES.md", "CHANGELOG.md", "theme.config.json", "themes.lock.json", "CNAME"];
+  const privatePaths = [".git", ".gitignore", ".wrangler", "node_modules", ".env*", ".impeccable", ".aistudio", "metadata.json", "tests", "specs", "docs", "src", "migrations", "server.js", "package.json", "package-lock.json", "wrangler.jsonc", "AGENTS.md", "CLAUDE.md", "README.md", "PRODUCT.md", "DESIGN_NOTES.md", "CHANGELOG.md", "theme.config.json", "themes.lock.json", "CNAME"];
   for (const p of privatePaths) {
     assert.ok(lines.includes(p), `.assetsignore must exclude ${p}`);
   }

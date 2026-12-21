@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=16" />
+  <link rel="stylesheet" href="css/app.css?v=17" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -241,6 +241,7 @@
           <button type="button" role="tab" id="tabDecks" aria-selected="true" aria-controls="panelDecks" class="tab-button is-active">Decks</button>
           <button type="button" role="tab" id="tabBackup" aria-selected="false" aria-controls="panelBackup" class="tab-button">Local Backup</button>
           <button type="button" role="tab" id="tabSync" aria-selected="false" aria-controls="panelSync" class="tab-button">GitHub Sync</button>
+          <button type="button" role="tab" id="tabCloud" aria-selected="false" aria-controls="panelCloud" class="tab-button">Cloud Sync</button>
           <button type="button" role="tab" id="tabOptions" aria-selected="false" aria-controls="panelOptions" class="tab-button">Options</button>
         </div>
       </nav>
@@ -357,7 +358,35 @@
           </div>
         </section>
 
-        <!-- Panel D: Options (Global Session Defaults) -->
+        <!-- Panel D: Cloud Sync (optional, local-first) -->
+        <section role="tabpanel" id="panelCloud" aria-labelledby="tabCloud" class="tab-panel" hidden>
+          <div class="panel">
+            <h3 class="section-title">Cloud Sync</h3>
+            <p class="note">Optional sync through the Reflex Worker, with no GitHub token. Decks and progress stay on this device and are copied to the cloud when you sync; the local copy is always the source of truth. Anyone with your sync key can read this data, so keep it private.</p>
+            <div class="action-row">
+              <button type="button" id="btnCloudEnable" class="primary-button">Enable cloud sync</button>
+              <button type="button" id="btnCloudSync" class="secondary-button" hidden>Sync now</button>
+              <button type="button" id="btnCloudDisable" class="secondary-button danger" hidden>Disable</button>
+              <span id="cloudStatus" class="status" role="status"></span>
+            </div>
+            <label class="field" id="cloudKeyField" hidden>
+              <span class="field__label">Your sync key</span>
+              <input id="cloudKey" type="text" readonly autocomplete="off" spellcheck="false" />
+            </label>
+            <div class="action-row" id="cloudKeyActions" hidden>
+              <button type="button" id="btnCloudCopy" class="secondary-button">Copy key</button>
+            </div>
+            <div class="field">
+              <span class="field__label">Use an existing key</span>
+              <div class="action-row">
+                <input id="cloudKeyInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" />
+                <button type="button" id="btnCloudConnect" class="secondary-button">Connect</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel E: Options (Global Session Defaults) -->
         <section role="tabpanel" id="panelOptions" aria-labelledby="tabOptions" class="tab-panel" hidden>
           <div class="panel">
             <h3 class="section-title">Appearance</h3>
@@ -502,6 +531,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=16"></script>
+  <script type="module" src="js/app.js?v=17"></script>
 </body>
 </html>

@@ -6,7 +6,10 @@ Read order: this file, then the card, then the linked spec.
 
 - **Test command:** `npm test` (`node --test tests/*.test.mjs`). Lint: `npm run lint`.
 - **Preview:** `npm install` once, then `npm run dev` (`node server.js`). Without it, `python3 -m http.server` in the repo root serves the static files.
-- **Staging:** none. The app is served two ways: a Cloudflare Worker with static assets at `reflex.topearebi.workers.dev` (deployed by Workers Builds on push to `main`, `npx wrangler deploy`; config `wrangler.jsonc`, headers `_headers`), and GitHub Pages at `reflex.topearebi.com` (the rollback during the soak). A visible change to the app waits for Tope before the merge.
+- **Worker dev:** `npx wrangler d1 migrations apply reflex-sync --local` once, then `npx wrangler dev` serves the app and `/api/sync` from a local D1 binding.
+- **Staging:** none. The app is served two ways: a Cloudflare Worker with static assets at `reflex.topearebi.workers.dev` (deployed by Workers Builds on push to `main`, `npx wrangler deploy`; config `wrangler.jsonc`, headers `_headers`, Worker `src/worker.js`), and GitHub Pages at `reflex.topearebi.com` (the rollback during the soak). A visible change to the app waits for Tope before the merge.
+- **Cloud sync (optional, D1):** `#45` adds opt-in sync through the Worker, no GitHub token. A device holds a high-entropy sync key; the Worker (`GET`/`PUT /api/sync`) stores only its SHA-256 hash plus an opaque `exportData()` payload in the D1 `sync` table (`DB` binding, database `reflex-sync`). The local copy stays the source of truth; sync is off by default and skipped offline. The GitHub file sync (`js/github-sync.js`) is unchanged.
+- **D1 setup (Tope):** `npx wrangler d1 create reflex-sync` with **EU jurisdiction** (fixed at creation), then paste the `database_id` into `wrangler.jsonc`; apply migrations with `npx wrangler d1 migrations apply reflex-sync --remote`. Needs the Cloudflare account.
 - **Release version:** the app, the service worker and the tests share one number (`css/app.css?v=N`, `js/app.js?v=N`, `sw.js?v=N`, `sw.js` `CACHE_NAME = "reflex-vN"`, and the tests that pin them). Bump them together with any asset change, or installed clients keep the cached files.
 - **Production:** promoted by Tope only.
 - **Areas:** `area/ui`, `area/drill`, `area/audio`, `area/data`, `area/build`, `area/docs`.

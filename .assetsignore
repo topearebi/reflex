@@ -11,6 +11,8 @@ metadata.json
 tests
 specs
 docs
+src
+migrations
 server.js
 package.json
 package-lock.json

@@ -44,8 +44,11 @@ Effects: a deck cannot hold two scripts (Simplified + Traditional), two phonetic
    | `hebrew-vocalised` | Hebrew with niqqud | vowel marks optional |
    | `sentence` | a sentence/cloze prompt field | rendering only; grading uses the paired field's system |
    | `audio` | spoken clip | none |
+   | `image` | a picture (media field, added #47) | none (rendering only) |
 
    **Default when omitted:** `plain`.
+
+   `image` joined the registry with the media-fields follow-up (#47, 2026-12-21, approved by Tope); it is rendering-only and is never a `defaultPair.target`. The rest of the registry above is as locked by spike #39.
 
 The engine never inspects `deck.lang` to decide structure or grading. (`lang` stays on the field for fonts, RTL and screen readers — see §3 and `PRODUCT.md:63`.)
 

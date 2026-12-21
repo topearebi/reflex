@@ -52,7 +52,7 @@ class App {
       deckName: $("deckName"), deckMeta: $("deckMeta"),
       btnPractice: $("btnPractice"), btnSettings: $("btnSettings"),
       btnHintToggle: $("btnHintToggle"), btnRoleFlip: $("btnRoleFlip"),
-      stage: $("stage"), card: $("card"), cardBadge: $("cardBadge"),
+      stage: $("stage"), card: $("card"), cardBadge: $("cardBadge"), cardImage: $("cardImage"),
       prompt: $("cardPrompt"), hint: $("cardHint"), reveal: $("cardReveal"), answer: $("cardAnswer"),
       input: $("answerInput"), btnReveal: $("btnReveal"), helpLine: $("helpLine"),
       statStreak: $("statStreak"), statAccuracy: $("statAccuracy"), statPool: $("statPool"),
@@ -116,6 +116,7 @@ class App {
     this.activeClozeInput = null;
     this.sessionShowHints = true;
     this._editingDeckId = null;
+    this._cardImageUrl = null;
 
     this.routeController = new RouteController({
       store: this.store,
@@ -591,7 +592,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=18").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=19").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -626,6 +627,7 @@ class App {
       el.input.classList.remove("is-correcting");
       if (!card) {
         el.input.disabled = el.btnReveal.disabled = true;
+        this.setCardImage(null);
         this.showCardMessage("No units selected", "Open the deck menu to choose what to drill.");
         this.updateStats();
         return;
@@ -688,6 +690,7 @@ class App {
       const defaultHintsOn = this.store.state.prefs.defaultShowHints !== false;
       const sessionHintsOn = this.sessionShowHints && defaultHintsOn;
       el.hint.hidden = !sessionHintsOn || !card.subtitle;
+      this.setCardImage(card);
       this.updateStats();
       if (!card.cloze && !el.practice.open && !el.settings.open) el.input.focus({ preventScroll: true });
     });
@@ -1236,6 +1239,54 @@ class App {
     return blob ? blob.arrayBuffer() : null;
   }
 
+  /**
+   * A display URL for a media id: a blob URL from the local store, else the
+   * Worker (when cloud is on and online), else null. The caller owns the URL.
+   */
+  async resolveMediaUrl(id) {
+    if (!isMediaId(id)) return null;
+    let blob = await this.media.get(id);
+    if (!blob && this.cloud.configured && navigator.onLine !== false) {
+      try {
+        const res = await fetch(`/api/media/${id}`, {
+          headers: { Authorization: `Bearer ${this.cloud.config.key}` }
+        });
+        if (res.ok) {
+          blob = await res.blob();
+          await this.media.put(id, blob);
+        }
+      } catch {
+        /* offline or server error — show nothing rather than a broken image */
+      }
+    }
+    return blob ? URL.createObjectURL(blob) : null;
+  }
+
+  /** Shows a card's image field above the prompt; revokes the previous object URL. */
+  async setCardImage(card) {
+    const img = this.el.cardImage;
+    if (this._cardImageUrl) {
+      URL.revokeObjectURL(this._cardImageUrl);
+      this._cardImageUrl = null;
+    }
+    if (img) {
+      img.removeAttribute("src");
+      img.hidden = true;
+    }
+    const id = card?.image;
+    if (!img || !isMediaId(id)) return;
+    const cardId = card.id;
+    const url = await this.resolveMediaUrl(id);
+    // The card may have advanced while the resolve was in flight.
+    if (!url || this.engine?.card?.id !== cardId) {
+      if (url) URL.revokeObjectURL(url);
+      return;
+    }
+    this._cardImageUrl = url;
+    img.src = url;
+    img.hidden = false;
+  }
+
   /** Stores a clip locally (the source of truth) and mirrors it to R2 when on. */
   async attachMedia(blob, type) {
     const id = await this.media.put(null, blob, { type });
@@ -1526,7 +1577,7 @@ class App {
     const SYSTEM_OPTS = [
       ["plain", "Plain"], ["latin-diacritic", "Latin + diacritics"], ["pinyin", "Pinyin"], ["han", "Han"],
       ["kana", "Kana"], ["zhuyin", "Zhuyin"], ["ipa", "IPA"], ["arabic-vocalised", "Arabic"],
-      ["hebrew-vocalised", "Hebrew"], ["sentence", "Sentence"], ["audio", "Audio"]
+      ["hebrew-vocalised", "Hebrew"], ["sentence", "Sentence"], ["audio", "Audio"], ["image", "Image"]
     ];
     const frag = document.createDocumentFragment();
     this._deckFields.forEach((field, i) => {
@@ -1637,18 +1688,23 @@ class App {
     for (const row of this._deckRows) this.addGridRow(row);
   }
 
-  /** A grid cell for an audio media field: attach, play and clear a clip. */
+  /** A grid cell for a media field (audio clip or image): attach, play and clear. */
   #buildMediaCell(td, row, field) {
+    const isImage = field.system === "image";
     const wrap = document.createElement("div");
     wrap.className = "grid-media";
 
     const label = document.createElement("span");
     label.className = "grid-media__label";
+    const thumb = document.createElement("img");
+    thumb.className = "grid-media__thumb";
+    thumb.alt = "";
+    thumb.hidden = true;
     const valueId = () => (row.values && field.id && row.values[field.id]) || "";
 
     const file = document.createElement("input");
     file.type = "file";
-    file.accept = "audio/*";
+    file.accept = isImage ? "image/*" : "audio/*";
     file.className = "sr-only";
 
     const attachBtn = document.createElement("button");
@@ -1668,12 +1724,31 @@ class App {
     clearBtn.textContent = "✕";
     clearBtn.setAttribute("aria-label", "Remove clip");
 
+    let thumbUrl = null;
     const refresh = () => {
       const id = valueId();
-      label.textContent = id ? "clip ✓" : "no clip";
+      const noun = isImage ? "image" : "clip";
+      label.textContent = id ? `${noun} ✓` : `no ${noun}`;
       label.title = id;
-      playBtn.hidden = !id;
+      playBtn.hidden = !id || isImage; // ▶ is for playable clips only
       clearBtn.hidden = !id;
+      if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+      thumbUrl = null;
+      thumb.hidden = true;
+      thumb.removeAttribute("src");
+      if (isImage && isMediaId(id)) {
+        this.resolveMediaUrl(id)
+          .then((url) => {
+            if (!url || valueId() !== id) {
+              if (url) URL.revokeObjectURL(url);
+              return;
+            }
+            thumbUrl = url;
+            thumb.src = url;
+            thumb.hidden = false;
+          })
+          .catch(() => {});
+      }
     };
 
     attachBtn.addEventListener("click", () => file.click());
@@ -1685,7 +1760,7 @@ class App {
         const id = await this.attachMedia(chosen, chosen.type);
         if (field.id) row.values[field.id] = id;
         refresh();
-        this.toast("Clip attached.");
+        this.toast(isImage ? "Image attached." : "Clip attached.");
       } catch (err) {
         this.toast(err.message, true);
       } finally {
@@ -1723,7 +1798,7 @@ class App {
       refresh();
     });
 
-    wrap.append(attachBtn, playBtn, clearBtn, label, file);
+    wrap.append(attachBtn, playBtn, clearBtn, thumb, label, file);
     refresh();
     td.appendChild(wrap);
   }
@@ -1738,8 +1813,8 @@ class App {
 
     for (const field of this._deckFields) {
       const td = document.createElement("td");
-      // A media field (audio system) holds a clip id, not text (#46).
-      if (field.system === "audio") {
+      // A media field (audio or image system) holds a clip id, not text (#46, #47).
+      if (field.system === "audio" || field.system === "image") {
         this.#buildMediaCell(td, row, field);
         fieldTds.push(td);
         continue;

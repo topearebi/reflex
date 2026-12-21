@@ -55,7 +55,9 @@ export const SYSTEMS = Object.freeze({
   zhuyin: { tolerant: "fold", marks: [], input: "native" },
   ipa: { tolerant: "fold", marks: [] },
   sentence: { tolerant: null },
-  audio: { tolerant: null }
+  audio: { tolerant: null },
+  // #47: rendering-only media system for an image field; never a typed target.
+  image: { tolerant: null }
 });
 
 /** True when a system is typed with a composition buffer or a non-Latin layout. */

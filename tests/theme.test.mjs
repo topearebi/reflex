@@ -32,7 +32,7 @@ test("ui-themes: the app mounts the shared engine and appearance view", () => {
 });
 
 test("ui-themes: the service worker precaches the runtime and tokens", () => {
-  assert.match(sw, /const CACHE_NAME = "reflex-v39"/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v40"/);
   for (const asset of [
     "js/theme-init.js",
     "themes/all.css",

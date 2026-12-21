@@ -115,3 +115,10 @@ The failing-first run failed 5 of the 7 new tests on v35; after the fix
 
 Left on the branch for Tope's test: this is a visible change to a live app that
 deploys on push, so it is not merged.
+
+Review: openrouter/google/gemini-3.8-flash **APPROVE**
+(`records/reviews/2026-12-21-reflex-63-the-audio-flashcards-mode-card-cannot-be-google-gemini-3-8-flash.md`).
+Its one untested scenario — a mode that is both no-variant and unavailable —
+was declined: no such state exists (Recall and Audio Flashcards are always
+available), so the `<div>` fallback for `anyAvailable && !mode.optionLabel` is
+defensive only.

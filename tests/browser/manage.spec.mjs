@@ -53,6 +53,16 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     await page.locator("#btnSettings").click();
     await expect(page.locator("#settingsModal #optSlowSpeech")).toBeChecked();
+
+    // Turning it off persists too (stored false, stays unchecked after a reload).
+    await page.locator("#settingsModal #optSlowSpeech").uncheck();
+    const storedOff = await page.evaluate(() => JSON.parse(localStorage.getItem("reflex_v3")).prefs.slowSpeech);
+    expect(storedOff).toBe(false);
+
+    await page.reload();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+    await page.locator("#btnSettings").click();
+    await expect(page.locator("#settingsModal #optSlowSpeech")).not.toBeChecked();
   });
 
   test("@ui Manage opens with the four moved sections intact", async ({ page }) => {

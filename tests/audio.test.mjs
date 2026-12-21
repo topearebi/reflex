@@ -434,4 +434,20 @@ test("#67 slow speech slows every utterance, and off restores the normal rate", 
   assert.equal(controller.getSpeechRate(), 1, "a zero rate falls back to normal");
   controller.setSpeechRate("nonsense");
   assert.equal(controller.getSpeechRate(), 1, "an invalid rate falls back to normal");
+
+  // The rate can be injected at construction, and is validated the same way.
+  const slowByOption = new AudioController({
+    speechSynthesis: new MockVoiceSynthesis([]),
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false,
+    speechRate: SLOW_SPEECH_RATE
+  });
+  assert.equal(slowByOption.getSpeechRate(), SLOW_SPEECH_RATE, "an injected slow rate is kept");
+  const badByOption = new AudioController({
+    speechSynthesis: new MockVoiceSynthesis([]),
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false,
+    speechRate: "nonsense"
+  });
+  assert.equal(badByOption.getSpeechRate(), 1, "an invalid injected rate falls back to normal");
 });

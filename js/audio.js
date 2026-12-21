@@ -52,7 +52,8 @@ export class AudioController {
     this.mediaResolver = options.mediaResolver || null; // (card) => Promise<ArrayBuffer|null>
     this.autoplaySetting = options.autoplay || options.autoplaySetting || AutoplaySettings.MOUNT;
     this.speechLang = options.speechLang || "";
-    this.speechRate = options.speechRate || 1; // (#67) utterance rate
+    this.speechRate = 1;
+    this.setSpeechRate(options.speechRate ?? 1); // (#67) validate an injected rate too
 
     this.bufferMap = new Map(); // cardId -> AudioBuffer
     this.lookaheadQueue = []; // array of card IDs currently buffered

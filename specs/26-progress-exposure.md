@@ -1,6 +1,6 @@
 # #26: Progress on the deck card — mastery, with exposure kept separate
 
-Status: approved 2026-12-21 · Last verified against: a3f618a (main, v21)
+Status: built 2026-12-21 (v22) · Last verified against: a3f618a (main, v21)
 
 Re-scoped 2026-12-21 (board review). The original premise — "there is no single
 answer to how well do I know this deck?" — is stale: mastery already ships as one

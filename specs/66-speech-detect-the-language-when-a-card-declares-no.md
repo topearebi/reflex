@@ -1,6 +1,6 @@
 # #66: Speech: detect the language when a card declares none
 
-Status: built · Last verified against: fec53ed (main, v37, 2026-12-21)
+Status: built · Last verified against: cbf6e52 (main, v38, 2026-12-21)
 
 ## The card
 

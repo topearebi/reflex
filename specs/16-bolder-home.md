@@ -13,6 +13,18 @@ under reduced motion), **keep language `--category-*` colour-coding** (default:
 keep), **keep the meter row** (default: keep), and **console micro-copy**
 (default: the existing "Current deck" / "Resume Recall").
 
+**Colour is `ui-themes`, not app code (Tope, 2026-12-21).** Reflex takes its
+themes from the shared `ui-themes` library, so the D build adds **no palette**:
+it maps the identity onto token roles only — `--accent` as the single signal,
+`--category-1…6` per language, `--status-ok` for the demo cue, and
+`--bg-*`/`--text-*`/`--border-*` for surfaces and ink. The round-2 mockups
+already did this and were rendered in Monograph (the default) and proved across
+all four themes (`16-r2-theme-*`), so the build works under whatever theme the
+learner picks. A distinctive Reflex palette, if wanted, is a **`ui-themes` theme
+proposal** (a separate repository/board: fill `THEME-SHEET.md`, add
+`themes/<id>/tokens.css` + `theme.json` + `BRIEF.md`, run `validate.js`, add the
+id to `registry.json`) — not part of this card.
+
 > This is a **design-options** document, not a build spec. It gives #16 a name,
 > an identity idea and a rendering to choose from. The build spec is written
 > after Tope picks an option and the card moves to In Progress (repo rule:

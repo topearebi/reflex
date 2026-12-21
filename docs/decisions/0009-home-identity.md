@@ -30,9 +30,16 @@ Impeccable mockups were drawn (`specs/16-bolder-home.md`).
 - Drawn on #27's structure: grouping by language, the current-deck mark
   (`aria-current` + "Current"), Start vs Resume, and Enter-to-start all stay.
 - **`#stage` is unchanged.**
-- Colour comes from tokens only: `--accent` as the single signal and
-  `--category-1…6` per language group; no raw colours. Motion is CSS-only and
-  confined to the console (static under `prefers-reduced-motion`).
+- **Colour comes from `ui-themes` only.** Reflex takes all colour, type, geometry
+  and motion from the shared theme the learner has chosen (Monograph default,
+  also Earthy Forest, Flowery, Magic; day or night). Home uses token roles, never
+  a palette of its own: `--accent` is the single signal (the CTAs, the current
+  deck, the demo caret), `--category-1…6` mark language groups, `--status-ok`
+  the demo "advance" cue, and surfaces/ink/borders come from `--bg-*`/`--text-*`/
+  `--border-*`. No raw colours, no app-local palette (enforced by
+  `tests/theme.test.mjs`). Motion is CSS-only and confined to the console (static
+  under `prefers-reduced-motion`). Tope, 2026-12-21: the app gets its themes from
+  `ui-themes`, so any distinctive palette is a `ui-themes` theme, not app code.
 - Mockups: `/tmp/opencode/shots/16-r2-console-{phone,desktop}.png` and the theme
   proofs `16-r2-theme-*`. Spec: `specs/16-bolder-home.md` (§ Round 2).
 
@@ -52,5 +59,9 @@ Console", and F, "Docked Console", were the alternatives).
 - Home gets a first viewport that *shows the product working* (the advance), not
   a generic dashboard, and an index-style library that scales to many decks.
 - The change is Home-only; the engine, routes and `#stage` are not touched.
+- The identity is theme-agnostic: it reads correctly in all four `ui-themes`
+  themes; a distinctive Reflex palette, if wanted, is a **`ui-themes` theme
+  proposal** (its own repository, board, `THEME-SHEET.md` → `themes/<id>/` →
+  `validate.js` → `registry.json`), not app code.
 - A visible change: per `AGENTS.md` it **waits for Tope** before any merge, and
   the build starts only on Tope's go.

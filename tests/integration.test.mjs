@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v19
+  // 1. Verify cache name in sw.js is updated to reflex-v20
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v19["']/,
-    "sw.js must define CACHE_NAME as reflex-v19"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v20["']/,
+    "sw.js must define CACHE_NAME as reflex-v20"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,13 +143,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=19["']/,
-    "index.html must reference css/app.css?v=19"
+    /<link[^>]+href=["']css\/app\.css\?v=20["']/,
+    "index.html must reference css/app.css?v=20"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=19["']/,
-    "index.html must reference js/app.js?v=19"
+    /<script[^>]+src=["']js\/app\.js\?v=20["']/,
+    "index.html must reference js/app.js?v=20"
   );
   assert.ok(
     !/navigator\.serviceWorker\.register/.test(htmlContent),
@@ -164,8 +164,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=19["']\)/,
-    "js/app.js must register sw.js with ?v=19 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=20["']\)/,
+    "js/app.js must register sw.js with ?v=20 query parameter"
   );
   assert.match(
     appContent,
@@ -197,3 +197,12 @@ test("Practice chooser lists only available routes (#24)", () => {
   assert.ok(!appContent.includes("isNativeTypingCompatible"), "app.js must use the capability descriptor, not the legacy inference");
 });
 
+
+test("Settings has no dead global strictness control (#30)", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
+  const appContent = readFileSync(new URL("../js/app.js", import.meta.url), "utf-8");
+  assert.ok(!html.includes("optDefaultStrictness"), "index.html must not contain the dead #optDefaultStrictness control");
+  assert.ok(!/Default strictness/.test(html), "index.html must not offer a global 'Default strictness' control");
+  assert.ok(!appContent.includes("optDefaultStrictness"), "js/app.js must not reference optDefaultStrictness");
+  assert.ok(!appContent.includes("defaultStrictness"), "js/app.js must not read or write prefs.defaultStrictness");
+});

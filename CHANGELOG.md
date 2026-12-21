@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v20 — 2026-12-21
+- Remove the dead global strictness control (#30, re-scoped). Settings → Options "Default strictness" (`#optDefaultStrictness`) was inert: it wrote `prefs.defaultStrictness`, which nothing read. Answer-checking strictness is a per-system level chosen by the session (the Practice Setup "Answer checking" select), so the global control and its pref are gone. No matching change; the deck-builder pinyin control was already removed by the v14 editor rework.
+
 ## v19 — 2026-12-21
 - Image media fields (a follow-up to slice 7, #47). A rendering-only `image` system joins the registry; an `image`-system field (`role: context`) holds an opaque media id in the same local IndexedDB store, mirrors to R2, and shows above the prompt in the drill from a local blob URL (or the Worker when synced). The editor gets an image cell with a thumbnail; the Worker allowlist gains `image/*` but blocks scriptable `image/svg+xml`. No new CSP loosening (blob: was already allowed for img-src). (#47)
 

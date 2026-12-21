@@ -1,0 +1,19 @@
+Reflex #65 — Speech: choose a matching voice and map the language tag
+
+Acceptance criteria to check:
+1. The utterance language maps a script tag to a spoken locale (zh-Hans -> zh-CN,
+   zh-Hant -> zh-TW); every other tag passes through unchanged.
+2. The controller reads speechSynthesis.getVoices() and re-resolves when
+   voiceschanged fires, choosing exact tag -> base language -> language prefix ->
+   default, and sets utterance.voice.
+3. With no matching voice the card is still spoken, with the base language and
+   the default voice (never silent; no error).
+4. The chosen voice is cached per language and re-resolved on voiceschanged.
+5. A unit test with a mocked voice list asserts the voice and lang chosen for
+   zh-Hans (a zh-CN voice) and the no-match fallback; a browser spec with a
+   stubbed speechSynthesis asserts utterance.voice and utterance.lang.
+6. No new dependencies; release version bumped (v36 -> v37).
+
+Also assess: text rule kept (card.speech first, never a romanisation or
+translation); one small change confined to js/audio.js plus tests/version/CHANGELOG;
+no Worker, no new dependency.

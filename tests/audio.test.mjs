@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AudioController } from "../js/audio.js";
+import { AudioController, toSpokenLocale } from "../js/audio.js";
 
 // Helper to create mock cards
 function createMockCards(count = 10) {
@@ -227,6 +227,16 @@ test("audio.js: speech speaks the drilled word, never the translated answer", as
   assert.equal((await controller.playCurrent(plain)).mode, "speech");
   assert.equal(spoken[1].text, "你", "the prompt is spoken when no explicit speech text is set");
   assert.equal(spoken[1].lang, "zh-CN", "the controller's speech language applies when the card carries none");
+});
+
+test("#65 script tags map to spoken locales and every other tag passes through", () => {
+  assert.equal(toSpokenLocale("zh-Hans"), "zh-CN");
+  assert.equal(toSpokenLocale("zh-Hant"), "zh-TW");
+  assert.equal(toSpokenLocale("zh-hant"), "zh-TW", "the map is case-insensitive");
+  assert.equal(toSpokenLocale("fr-FR"), "fr-FR", "an unmapped tag is unchanged");
+  assert.equal(toSpokenLocale("zh-Hans-CN"), "zh-Hans-CN", "only the exact script tags are remapped");
+  assert.equal(toSpokenLocale(""), "");
+  assert.equal(toSpokenLocale(undefined), "");
 });
 
 // A speech synthesizer mock exposing a voice list and a fireable `voiceschanged`.

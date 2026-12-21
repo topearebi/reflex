@@ -1,0 +1,56 @@
+# 0009 Home identity: Console Index
+
+2026-12-21 · Decided by Tope · Card: #16
+
+Replaces: none · Replaced by: none
+
+## Context
+
+Home was the one Reflex surface without its own identity; #16's problem statement
+is exact — "Home reads like a generic dashboard, not Reflex." #27 (`e307286`,
+v24) already ships the structure Home needs: the deck wall grouped by language,
+each card showing mastery and the modes it runs, the current deck marked, Start
+vs Resume from progress, and Enter-to-start. #16 layers a visual identity on that
+structure and must not touch the drill (`#stage`).
+
+The identity has to survive the four `ui-themes` themes (Monograph default,
+Earthy Forest, Flowery, Magic) in day or night, so it is expressed through
+layout, type scale, motion and token roles — not a fixed palette. Two rounds of
+Impeccable mockups were drawn (`specs/16-bolder-home.md`).
+
+## Decision
+
+- **The bolder Home identity is "Console Index."** Impulse's **current-deck
+  console** — the eyebrow, display deck title, a demonstration of the zero-Enter
+  advance (a mock card `我 → wo3` that advances on its own), the Start/Resume CTA,
+  the `↵ to start` hint and a monospace **meter row** — is the first **wide**
+  block on Home; Index's **table-of-contents** navigation (a language rail on
+  desktop, a chip row on phone) and **wide, numbered chapter blocks** of decks
+  carry the library beneath it.
+- Drawn on #27's structure: grouping by language, the current-deck mark
+  (`aria-current` + "Current"), Start vs Resume, and Enter-to-start all stay.
+- **`#stage` is unchanged.**
+- Colour comes from tokens only: `--accent` as the single signal and
+  `--category-1…6` per language group; no raw colours. Motion is CSS-only and
+  confined to the console (static under `prefers-reduced-motion`).
+- Mockups: `/tmp/opencode/shots/16-r2-console-{phone,desktop}.png` and the theme
+  proofs `16-r2-theme-*`. Spec: `specs/16-bolder-home.md` (§ Round 2).
+
+Round 2 offered three hybrids; Tope chose **D · Console Index** (E, "Lead
+Console", and F, "Docked Console", were the alternatives).
+
+## Open before build
+
+- The hero demo as a **loop vs a single static `我 → wo3` frame** (default: loop,
+  static under reduced motion).
+- **Language colour-coding** via `--category-*` (default: keep).
+- The **meter row** (default: keep).
+- Console **micro-copy** (default: the existing "Current deck" / "Resume").
+
+## Consequences
+
+- Home gets a first viewport that *shows the product working* (the advance), not
+  a generic dashboard, and an index-style library that scales to many decks.
+- The change is Home-only; the engine, routes and `#stage` are not touched.
+- A visible change: per `AGENTS.md` it **waits for Tope** before any merge, and
+  the build starts only on Tope's go.

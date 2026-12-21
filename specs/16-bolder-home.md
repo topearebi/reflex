@@ -1,8 +1,17 @@
 # #16: Bolder homepage redesign — options and mockups
 
-Status: options drawn, awaiting Tope's choice (card stays in Backlog; a mock must
-be approved before this meets Ready). No app change made. Last checked against
-`main` `91632e6` (v29).
+Status: **option chosen — D · Console Index (Tope, 2026-12-21)**. The mock gate
+is met, so #16 now qualifies for Ready. No app change made; the build has not
+started (it waits for Tope's go). Last checked against `main` `91632e6` (v29).
+
+Chosen: **D · Console Index** (round 2, below) — Impulse's current-deck console
+(the zero-Enter auto-advance display + meter row + Start/Resume) as the first
+**wide** block, with Index's **table-of-contents** navigation and **wide chapter
+blocks**; `#stage` untouched. Still open before/at build (defaults proposed):
+the hero demo as a **loop vs a static `我 → wo3` frame** (default: loop, static
+under reduced motion), **keep language `--category-*` colour-coding** (default:
+keep), **keep the meter row** (default: keep), and **console micro-copy**
+(default: the existing "Current deck" / "Resume Recall").
 
 > This is a **design-options** document, not a build spec. It gives #16 a name,
 > an identity idea and a rendering to choose from. The build spec is written
@@ -285,11 +294,10 @@ then a language chip row, then the index. The most Index-led of the three.
 
 ## Round-2 recommendation
 
-**D · Console Index.** It holds both things Tope liked at the same level — the
-console and the wide-block index are peers — and it is the cleanest to build on
-#27 (the console sits in the content column; the rail, chips and chapter blocks
-are additive). Choose **E** if the demo should own the first screen (closest to
-picks), or **F** if the index should lead.
+**D · Console Index.** *(Chosen by Tope, 2026-12-21.)* It holds both things he
+liked at the same level — the console and the wide-block index are peers — and it
+is the cleanest to build on #27 (the console sits in the content column; the
+rail, chips and chapter blocks are additive).
 
 ## Round-2 theme proofs (D)
 

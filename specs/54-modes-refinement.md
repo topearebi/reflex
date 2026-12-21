@@ -1,126 +1,113 @@
 # #54: Refine the modes so each one is clear and distinct
 
-Status: **draft options, awaiting Tope's choice** (2026-12-21). Not built. The
-card is Backlog; this doc is the design choice, not the build.
+Status: **design approved (2026-12-21), awaiting Tope's go-ahead to build**. Card
+#54, epic #33. Decision: `docs/decisions/0008-modes-two-axes.md`; #36 answered
+(`docs/decisions/0007-runs-are-infinite.md`).
 
-The card: refine the modes so each is clear and distinct; runs are infinite by
-default; a mode may be gated; there is a zen/infinite mode; the 15-clear
-"Sprint Cleared!" celebration no longer marks a finite set (#36).
+The modes are made distinct with **two axes**: a **mode** (the mechanic — Recall,
+Sentence Cloze, Grammar Gym, Native Typing, Audio Flashcards) and a **run** (Zen,
+endless and silent, or Sprint, a gated set of the user's chosen size). The
+"sprint" a card was missing is now the gated run, and the endless run is Zen.
 
-## Where we are (main `c192049`, v28)
+## The card             (from the issue; never edited here — change the card, then recopy)
 
-The `#28` practice surface offers the routes a deck can run (#24), each a card
-with a name, one line and a scored/exposure tag (`js/routes.js`):
+Modes must be clear and distinct; runs are infinite by default; a mode may be
+gated; there is a zen/infinite mode; #36's celebration no longer marks a finite
+set.
 
-| Route | Name | One line | Tag | Available when |
-|---|---|---|---|---|
-| `reflex` | Speed Sprint | "Type the answer; the card advances the moment it matches." | scored | always |
-| `contextual-cloze` | Sentence Cloze | "One blank in a sentence; type the missing word." | scored | the deck has a `sentence` field |
-| `variable-cloze` | Grammar Gym | "The blank moves around the sentence each pass." | scored | sentence decks |
-| `sensory-flash` | Audio Flashcards | "Hands-free: the word is spoken and the loop runs itself." | exposure | the deck has audio |
-| `strict-production` | Native Typing | "Type the deck's own script with your IME." | scored | the deck needs native input |
+## Decisions (Tope, 2026-12-21)
 
-Every route deals the chosen units and **loops the pool with no end**; a wrong
-answer splices the card back 3 ahead (a stumble). The engine reports
-`queue-complete` only if the queue has no loop, which the app does not use — the
-run is effectively endless today.
+1. **Option A** — mode (mechanic) × run (Zen / Sprint).
+2. **Rename Speed Sprint → Recall.**
+3. **The user chooses the sprint size.**
+4. **A sprint is gated** (deals exactly N cards, ends with the summary); **Zen is
+   endless and fully silent.**
+5. **Daily freshness** — the engine stores the cards seen that day and deals a
+   card less the more it has come up that day, so repeated short sprints across
+   sessions spread over the whole pool instead of repeating.
 
-Two things muddy "clear and distinct":
+## How it happens now (main `7779c63`, v28)
 
-1. **The 15-clear sheet.** Every 15th correct opens `#milestoneModal` — "Sprint
-   Cleared! 🎉", Cards Cleared / Pace / Max Streak, "Start Next Set" — which
-   frames the endless run as a finite *set* that has been cleared. #36 asked
-   whether to keep, gate or remove it; Tope answered **runs are infinite**.
-2. **Speed Sprint is a mechanic, not a shape.** "Sprint" implies a short burst
-   with an end, but the mode runs endlessly like the others, and no mode is
-   named for the calm, endless practice Tope wants.
+- `js/routes.js`: `ROUTE_LABELS[reflex] = "Speed Sprint"`, `ROUTE_BLURBS` gives
+  each route a one line + a scored/exposure tag; `routesForDeck` gates by deck
+  capability (#24).
+- `js/engine.js` `pick()`: weighted roulette over the pool by `store.weight(card)`
+  (mastery decay), never repeating the previous card, stumbles first. There is no
+  session length; `next()` loops forever.
+- `js/app.js`: every 15th correct (`sessionCardsCleared % 15`) opens
+  `#milestoneModal` ("Sprint Cleared! 🎉", Cards / Pace / Max Streak, "Start Next
+  Set"). The hero CTA reads `Start/Resume Speed Sprint`.
+- Exposure (#26) is a separate per-card `seen` map and does not affect dealing.
 
-## The design questions
+## Design
 
-- **Q1 — Where does the run shape live?** Is *gated (a finite set)* vs *endless*
-  a choice on top of any mechanic, or a property baked into each mode's name?
-- **Q2 — Does "Speed Sprint" survive?** If "Sprint" becomes the gated shape, the
-  mode name collides with it (the hero CTA reads "Start Speed Sprint").
-- **Q3 — What is a gated run?** Its size (cards? time? one pass?) and what ends
-  it (the summary sheet).
-- **Q4 — What marks progress in an endless run?** Nothing, a quiet toast, or a
-  non-blocking milestone.
-- **Q5 — Where does "Zen" sit?** Its own mode card, or the endless shape every
-  mode can take?
+### 1. Names — `js/routes.js`, `js/app.js`
 
-## Option A — Two axes: Mode (mechanic) × Run (Zen / Sprint)  *(recommended)*
+- `ROUTE_LABELS[Routes.REFLEX] = "Recall"`; `SHORT_MODE_LABELS[reflex] = "Recall"`;
+  blurb "Type the answer from memory; it advances the moment it matches." The
+  other four names stay; blurbs stay mechanic-only (the run states the shape).
+- Every user-facing "Speed Sprint" string goes.
 
-- **Mode = what you do** (the cards; names sharpened):
-  - **Recall** — "Type the answer from memory; it advances the moment it matches." *(was Speed Sprint)*
-  - **Sentence Cloze** — "Fill one blank in a sentence."
-  - **Grammar Gym** — "The blank moves around the sentence each pass."
-  - **Native Typing** — "Type the deck's own script with your IME."
-  - **Audio Flashcards** — "Hands-free and spoken; not scored."
-- **Run = how long**, one control on the surface:
-  - **Zen** *(endless, default)* — the pool loops; nothing interrupts. A quiet,
-    dismissible toast (no dialog) may mark every 50 correct.
-  - **Sprint** *(15 cards)* — a gated set that ends with the existing summary
-    sheet, now the *Sprint* summary. Audio Flashcards is Zen only.
-- **Scoring:** unchanged; Audio stays exposure; a sprint and a zen run score the
-  same way.
-- **#36:** resolved — the sheet is the Sprint summary; Zen never interrupts.
-- **Cost:** one new control; the engine must stop a gated sprint and the sheet
-  becomes sprint-only; the hero CTA reads `Start Recall · Zen` (or similar).
-- **Why:** it encodes "runs are infinite by default; a sprint is gated" once,
-  keeps all five mechanics usable in both shapes, and the summary sheet gets an
-  honest home. The one wrinkle is the rename **Speed Sprint → Recall** to free
-  the word "Sprint" for the run; if you want to keep the name, the run is called
-  **Set** instead.
+### 2. Run control — the `#28` surface
 
-## Option B — Sprint is gated; Zen is its own mode
+- A **Zen | Sprint** segmented control beside the mode cards, plus a **size**
+  select shown when Sprint is chosen: **10 / 20 / 50 / All** (All = one pass of
+  the pool). Default: **Zen**; default size **10**.
+- **Audio Flashcards** is **Zen only** (a run needs scored feedback to end).
+- The chose run and size are remembered as preferences.
+- Hero CTA: `Start Recall` (Zen) / `Start Recall · Sprint` (gated).
 
-- **Speed Sprint** becomes **gated by definition**: a fixed set (say 20 cards)
-  that ends with the summary sheet.
-- **Zen** is a new mode card: endless recall (the same typing mechanic), no
-  interruption, for flow.
-- Sentence Cloze, Grammar Gym and Native Typing stay as they are (endless);
-  Audio Flashcards stays exposure.
-- **#36:** the sheet is Speed Sprint's end; Zen never interrupts.
-- **Cost:** engine gating for Sprint; Recall is split into two cards that differ
-  only in length.
-- **Why:** closest to Tope's words ("sprint is gated, but there is a
-  zen/infinite mode"); no global run control.
-- **Against:** two cards share one mechanic; the endlessness of the cloze/native
-  modes is left implicit rather than named.
+### 3. Gated sprint — `js/engine.js`, `js/app.js`
 
-## Option C — Every mode names its shape
+- The app sets a **deal limit** on the engine for a sprint; the engine counts
+  cards **dealt** and, at N, emits `sprint-complete` and stops (no more deals).
+- The app opens `#milestoneModal` as the **sprint summary** (reframed copy, e.g.
+  "Sprint complete"), with the three stats and **New sprint / Done**.
+- **Zen** sets no limit; the pool loops as today and **nothing interrupts** — the
+  `% 15` modal is removed.
+- A sprint counts cards dealt, not correct answers, so its length is fixed.
 
-- Cards carry both mechanic and shape in the name: **Recall Sprint** (gated 15),
-  **Recall Zen** (endless), **Sentence Cloze**, **Grammar Gym**, **Native
-  Typing**, **Audio Flashcards**.
-- **Cost:** 6 cards; the axis is spelled out in every name; the chooser gets
-  long on a phone.
-- **Why:** each card is unambiguous from its name alone.
-- **Against:** most verbose; the cloze/native/native cards still do not say
-  gated or endless.
+### 4. Daily freshness — `js/state.js`, `js/engine.js`
 
-## Recommendation
+- A day-scoped count in state, keyed by deck and card with the local date:
+  `seenToday["<deckId>::<cardId>"] = { d: "YYYY-MM-DD", n }`. Recorded on each
+  **deal**; if `d` is not today, the count is treated as 0 (and pruned).
+- `Store.todayFreshness(card)` returns `1 / (1 + n)` (n = times seen today), capped
+  so a frequent card is never impossible. `engine.pick()` multiplies
+  `store.weight(card)` by it, so a card seen more today is dealt less.
+- **Local only**: not exported or synced (it is per-device and resets daily).
+- This is separate from exposure (#26) and from mastery (`Store.weight`).
 
-**Option A**, with the mode renamed **Recall** and the runs named **Sprint
-(15)** / **Zen**. It states the rule once (infinite by default, sprint is
-gated), keeps every mechanic available in both shapes, gives the "Sprint
-Cleared!" sheet an honest, gated home, and makes the calm practice a first-class
-choice rather than a hidden property. If you would rather keep the "Speed
-Sprint" name, Option B is the smaller conceptual step; tell me and I will build
-that instead.
+### 5. Scoring — unchanged
 
-## Open questions for Tope
+Scored modes bank progress; **Audio Flashcards stays exposure** (#25) and is not
+part of a sprint.
 
-1. Option A (two axes), B (gated Sprint + Zen mode) or C (named shapes)?
-2. If A: rename **Speed Sprint → Recall**, or name the run **Set** and keep the
-   mode name?
-3. A sprint's size: **15** cards (today's milestone), 20, or a passed deck?
-4. In Zen, mark progress at all (a quiet toast) or keep it completely silent?
-5. Anything else a mode should say (e.g. that cloze needs sentence decks)?
+## Tests                (one per criterion)
 
-## Next
+- **Names.** Source: `ROUTE_LABELS`/`SHORT_MODE_LABELS` are "Recall" and no
+  `"Speed Sprint"` remains in `js/`.
+- **Run control.** Browser: the `#28` surface shows Zen/Sprint and a size select;
+  Audio Flashcards offers no Sprint.
+- **Gated sprint.** Unit: the engine stops dealing after N (`sprint-complete`);
+  Browser: a 10-card sprint ends with the summary sheet.
+- **Zen silent.** Browser: an endless run never opens `#milestoneModal` at 15.
+- **Daily freshness.** Unit: a card seen today is weighted below an unseen one,
+  the weight falls as `n` rises, and a stale date resets to 0.
+- **Scoring.** Unit: Audio Flashcards still banks no scored result.
 
-Once you choose: record the decision (`docs/decisions/`), tighten this spec into
-the build (the card is #54, epic #33), move it to Ready, and build it with tests
-— a source test for the mode list/blurbs and a browser spec for the chooser and
-a gated sprint's end.
+## Constraints          (only those not in AGENTS.md)
+
+- No new dependencies. Reuse existing classes/tokens; no raw colours; 12px floor.
+- `#authorView` stays the only authoring surface (unchanged).
+
+## Defaults to confirm (tunable)
+
+- Sprint sizes **10 / 20 / 50 / All**, default **10**.
+- Freshness **1 / (1 + n)**.
+- `seenToday` **local only**.
+- Summary sheet title **"Sprint complete"**.
+
+## Build
+
+(pending approval)

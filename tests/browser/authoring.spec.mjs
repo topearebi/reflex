@@ -165,7 +165,7 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
     await expect(page.locator("#homeDeckGrid .home-deck-entry", { hasText: "(copy)" })).toHaveCount(1);
 
     // Editing the built-in again updates that same copy, not a second one.
-    await page.locator('[aria-label^="Open Mandarin · HSK 1 vocabulary"]').click();
+    await page.locator('[aria-label^="Open Mandarin · HSK 1 vocabulary —"]').click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.locator("#btnEditCardsDeck").click();
     await expect(page.locator("#authorView")).toBeVisible();

@@ -1,6 +1,6 @@
 # #68: Speech: a speak button on the card
 
-Status: built · Last verified against: aa1bff5 (main, v39, 2026-12-21)
+Status: built · Last verified against: ea405a9 (main, v40, 2026-12-21)
 
 ## The card
 

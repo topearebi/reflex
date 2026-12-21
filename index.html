@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=32" />
+  <link rel="stylesheet" href="css/app.css?v=33" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -151,6 +151,9 @@
       </header>
 
       <div class="author__body">
+        <h3 class="section-title">
+          <span id="authorCategoryTab" class="ci-tab" aria-hidden="true"></span>Deck setup
+        </h3>
         <div class="field-row">
           <label class="field field--grow-2">
             <span class="field__label">Deck Name</span>
@@ -189,6 +192,7 @@
           </div>
         </details>
 
+        <h3 class="section-title">Cards</h3>
         <div class="grid-actions-ribbon">
           <button type="button" id="btnGridAddCard" class="chip">+ Add card</button>
           <button type="button" id="btnGridSplitUnits" class="chip">Split into units of 10</button>
@@ -572,6 +576,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=32"></script>
+  <script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>

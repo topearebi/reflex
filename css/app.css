@@ -2418,6 +2418,18 @@ body[data-view="author"] .topbar { display: none; }
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
+/* Deck authoring (#61): chapter-headed sections, a category tint and monospace
+   numerals; precision, not decoration. */
+.author__bar { box-shadow: inset 0 -2px 0 var(--c, var(--accent)); }
+.author-fields__head { border-top: 1px solid var(--border); }
+.author .author-fields__count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.author .grid-input--unit { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.author .deck-grid-table th { font-variant-numeric: tabular-nums; }
+.author .deck-grid-table input:focus { box-shadow: inset 0 0 0 1px var(--accent); }
+.author .unit,
+.author .grid-actions-ribbon .chip { font-variant-numeric: tabular-nums; }
+.author-fields { border-top: 0; }
+
 /* ---------- Reduced motion ---------- */
 /* Placed last so it overrides the base rules. Reduce, don't erase: keep colour,
    opacity, and functional feedback (correct-answer flash, pacing countdown,

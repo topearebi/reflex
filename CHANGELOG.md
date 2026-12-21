@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v33 — 2026-12-21
+- Console Index on deck authoring (#61, epic #58). The full-screen authoring view (`#authorView`, #50) now wears the #16 identity: the deck setup, the fields strip and the card grid sit under **chapter-headed sections** (tracked uppercase + hairline), the view and its section tab carry a **`--category-*` tint for the deck's language** (a bottom edge on the authoring bar and the tab swatch), grid numerals (the Unit column, the field count) are **monospace**, and focused cells take the accent. The card grid stays the point of the view with its free height and ≥44px targets; every element id, the fields strip, TSV paste, media cells and save/fork behaviour are unchanged. Version v32 → v33.
+
 ## v32 — 2026-12-21
 - Console Index on Settings and Manage (#60, epic #58). Settings and the Manage library sheet now wear the #16 identity: **chapter-style section headings** (tracked uppercase + hairline, with a `--category-*` tab on Manage → Decks that tints to the current deck's language), the **`#deckSummaryCard` is a console readout** (a display deck name with a monospace meter row for cards and units), and the Manage **tab bar is a ToC-style segmented rail** (the active tab is `--accent`). Numeric values (backup metrics, deck readout) are monospace. Colour, type and geometry are `ui-themes` tokens only; every element id, panel and behaviour is unchanged, and the four sub-tabs still fit a 320px phone. Version v31 → v32.
 

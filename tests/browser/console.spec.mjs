@@ -79,3 +79,31 @@ test.describe("@ui @build Console Index: Settings and Manage", () => {
     await page.screenshot({ path: `${SHOTS}/60-manage-desktop.png` });
   });
 });
+
+test.describe("@ui @build Console Index: deck authoring", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".home-deck-card").first()).toBeVisible();
+    await page.locator("#btnNewDeckHome").click();
+    await expect(page.locator("#authorView")).toBeVisible();
+  });
+
+  test("@ui the authoring view is chapter-headed with mono numerals (#61)", async ({ page }) => {
+    await expect(page.locator("#authorCategoryTab")).toBeVisible();
+    const heads = await page.locator("#authorView .section-title").allTextContents();
+    expect(heads.join(" ")).toContain("Deck setup");
+    expect(heads.join(" ")).toContain("Cards");
+    // The Unit column is monospace.
+    const unitFont = await page.locator("#deckGridTbody .grid-input--unit").first().evaluate(
+      (el) => getComputedStyle(el).fontFamily
+    );
+    expect(unitFont.toLowerCase()).toContain("mono");
+  });
+
+  test("@ui the authoring view renders at phone and desktop (#61 screenshots)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `${SHOTS}/61-author-phone.png` });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.screenshot({ path: `${SHOTS}/61-author-desktop.png` });
+  });
+});

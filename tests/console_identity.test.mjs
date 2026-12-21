@@ -58,6 +58,23 @@ test("#59: element ids and behaviour are unchanged", () => {
   assert.ok(!css.includes(".sheet .stage"), "no practice-surface rule reaches the drill stage");
 });
 
+test("#61: the deck authoring view wears the Console Index identity", () => {
+  // Chapter-headed sections.
+  assert.match(html, /<h3 class="section-title">\s*<span id="authorCategoryTab" class="ci-tab" aria-hidden="true"><\/span>Deck setup\s*<\/h3>/, "the setup section is a chapter head");
+  assert.match(html, /<h3 class="section-title">Cards<\/h3>/, "the cards section is a chapter head");
+  // The view is tinted to the deck's language.
+  assert.match(app, /#setAuthorCategory\(lang\)/, "the view sets a category from the language");
+  assert.match(app, /el\.tabularDeckLang\?\.addEventListener\("change", \(\) => this\.#setAuthorCategory/, "changing the language re-tints the view");
+  assert.match(css, /\.author__bar \{ box-shadow: inset 0 -2px 0 var\(--c, var\(--accent\)\)/, "the authoring bar carries the category edge");
+  // Monospace numerals.
+  assert.match(css, /\.author \.grid-input--unit \{ font-family: var\(--font-mono\)/, "the unit column is monospace");
+  assert.match(css, /\.author \.author-fields__count \{ font-family: var\(--font-mono\)/, "the field count is monospace");
+  // Ids kept.
+  for (const id of ["authorView", "tabularDeckName", "tabularDeckLang", "authorFields", "authorFieldsCount", "deckGridHead", "deckGridTbody", "btnGridSave", "btnAuthorBack"]) {
+    assert.ok(html.includes(`id="${id}"`), `#${id} is kept`);
+  }
+});
+
 test("#60: Settings and Manage wear the Console Index identity", () => {
   // Chapter heads carry a category tab on Manage → Decks (#60).
   assert.match(html, /id="manageCategoryTab" class="ci-tab"/, "Manage → Decks has a category tab");

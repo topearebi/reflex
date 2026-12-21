@@ -101,7 +101,7 @@ class App {
       practice: $("practiceModal") || $("practiceSheet"),
       settings: $("settingsModal") || $("settingsSheet"),
       manage: $("manageModal"),
-      authorView: $("authorView"),
+      authorView: $("authorView"), authorCategoryTab: $("authorCategoryTab"),
       authorFields: $("authorFields"), authorFieldsCount: $("authorFieldsCount"),
       btnAuthorBack: $("btnAuthorBack"),
       newDeckTitle: $("newDeckTitle"),
@@ -782,7 +782,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=32").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=33").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -2017,7 +2017,16 @@ class App {
     this.renderDeckFields();
     this.renderGridRows();
     if (el.gridPasteArea) el.gridPasteArea.hidden = true;
+    // The view carries the deck's language colour (#61).
+    this.#setAuthorCategory(el.tabularDeckLang?.value || "");
     this.showAuthorView();
+  }
+
+  /** Tints the authoring view (bar edge + section tab) to the deck's language (#61). */
+  #setAuthorCategory(lang) {
+    const c = categoryForLang(lang);
+    this.el.authorView?.style.setProperty("--c", c);
+    this.el.authorCategoryTab?.style.setProperty("--c", c);
   }
 
   /** Shows the full-screen authoring view (#50) and remembers where to return. */
@@ -2365,6 +2374,9 @@ class App {
   bindTabularDeckBuilder() {
     const { el } = this;
     if (el.tabularDeckLang) this.#renderDeckLangOptions("");
+
+    // The language drives the view's category colour (#61).
+    el.tabularDeckLang?.addEventListener("change", () => this.#setAuthorCategory(el.tabularDeckLang.value));
 
     // Leaving the authoring view: the back control, Cancel and Escape (#50).
     el.btnAuthorBack?.addEventListener("click", () => this.closeAuthorView());

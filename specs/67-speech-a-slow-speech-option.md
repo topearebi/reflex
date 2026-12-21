@@ -1,6 +1,6 @@
 # #67: Speech: a slow-speech option
 
-Status: built · Last verified against: 4c5a495 (main, v38, 2026-12-21)
+Status: built · Last verified against: 083eb6b (main, v39, 2026-12-21)
 
 ## The card
 

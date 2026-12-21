@@ -40,4 +40,20 @@ test.describe("@build @ui browser smoke", () => {
     await expect(page.locator("#practiceModal")).toBeVisible();
     expect(await page.evaluate(() => document.querySelector(".topbar")?.inert !== true)).toBe(true);
   });
+
+  test("@ui releasing the kid lock hold early keeps the stage locked (#29)", async ({ page }) => {
+    await page.locator(".home-deck-card").first().click();
+    await page.locator("#btnKidStart").click();
+    await expect(page.locator("body")).toHaveClass(/locked-stage/);
+
+    // Start the hold and release it before the 2s threshold.
+    await page.locator("#safetyLockGlyph").dispatchEvent("pointerdown");
+    await page.waitForTimeout(400);
+    await page.locator("#safetyLockGlyph").dispatchEvent("pointerup");
+
+    // Well past when a full hold would have fired, the stage is still locked.
+    await page.waitForTimeout(2200);
+    await expect(page.locator("body")).toHaveClass(/locked-stage/);
+    await expect(page.locator("#safetyLockGlyph")).toBeVisible();
+  });
 });

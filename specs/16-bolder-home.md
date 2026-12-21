@@ -53,8 +53,9 @@ replaced by the Console Index styles), version v29 → v30.
 - **Re-review (2026-12-21, claude-sonnet-5-5): APPROVE.** Low findings fixed: the
   decision record no longer claims WCAG 2.2.2 for the hover pause; the desktop
   rail is height-capped and scrolls; the contents label keeps its `lang` only for
-  a real native name; the spec's stale "not a build spec" note and open questions
-  are gone. Added a mouse-click contents test and a deck-switch meters assertion.
+  a real native name; the spec's stale "not a build spec" note is gone and the
+  open questions are marked resolved. Added a mouse-click contents test and a
+  deck-switch meters assertion.
   Untested leftovers reported to Tope: empty/single-deck at both widths, a
   non-zero streak meter, a mixed-language current deck, many-language rail
   scrolling, and contrast (tokens not verifiable from the diff).
@@ -279,21 +280,15 @@ token-driven and survives the theme switch (mobile):
 - `/tmp/opencode/shots/16-theme-flowery.png` (day)
 - `/tmp/opencode/shots/16-theme-magic.png` (night)
 
-## Open questions for Tope
+## Open questions for Tope — resolved (2026-12-21)
 
-1. **Which option?** (A recommended; B or C acceptable; or ask for a mix.)
-2. **A's hero demo:** keep the looping auto-advance demo, or show a *single*
-   static `我 → wo3` frame with the caption? (Motion budget and "no gamification"
-   judgement.)
-3. **Language colour-coding** (A/C use `--category-*` per language): keep, or
-   keep languages neutral and let `--accent` alone carry colour?
-4. **Meter row** (A): three readouts, or fold the numbers into the hero meta
-   line only?
-5. **Option B's specimen band:** is illustrative content (not real deck data)
-   acceptable on Home, or must every glyph shown come from an installed deck?
-6. **Naming/tone:** does the plain "Resume" / "Current deck" copy stay, or should
-   the chosen identity ship its own micro-copy (A leans "instrument": e.g.
-   "Ready", "Signal")?
+1. **Which option?** → **D · Console Index** (Tope).
+2. **Loop vs a static frame?** → a **looping** demo, static under reduced motion.
+3. **Language colour-coding?** → **kept** (`--category-*` per language group).
+4. **Meter row?** → **kept** (mastery / cards / streak).
+5. **Specimen band (option B)?** → not used (B was not chosen).
+6. **Naming/tone?** → the plain **"Current deck"** copy; the CTA keeps
+   Start/Resume + mode label.
 
 ---
 
@@ -361,11 +356,11 @@ The same home under each theme, showing it stays token-driven:
 `16-r2-theme-earthy-forest.png` · `16-r2-theme-flowery.png` ·
 `16-r2-theme-magic.png`.
 
-## Round-2 open questions
+## Round-2 open questions — resolved (2026-12-21)
 
-1. Which of **D / E / F**? (D recommended.)
-2. Same round-1 questions still apply: loop vs still demo, language
-   colour-coding, the meter row, and identity micro-copy.
+1. Which of **D / E / F**? → **D · Console Index** (Tope).
+2. The round-1 questions: resolved above (loop demo, `--category-*` kept, meter
+   row kept, "Current deck" copy).
 
 ---
 

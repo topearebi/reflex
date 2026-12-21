@@ -1413,6 +1413,7 @@ body[data-route="strict-production"] .answer-input.is-composing {
   text-decoration: none;
 }
 .home-contents__link:hover { color: var(--text); border-color: var(--border-strong); }
+.home-contents__link:focus-visible { outline-offset: -2px; } /* keep the ring inside the scroll container */
 .home-contents__item.is-on .home-contents__link {
   color: var(--text);
   background: var(--accent-tint);
@@ -1713,8 +1714,8 @@ body[data-route="strict-production"] .answer-input.is-composing {
 .home-deck-entry__mastery small { font-size: 0.75rem; color: var(--dim); }
 .home-deck-entry.is-current { background: var(--accent-tint); }
 
-/* Inline load-failure state, shown inside the Home Hub instead of the hidden stage */
-.home-hub[data-state="error"] .home-contents,
+/* Inline load-failure state, shown inside the Home Hub instead of the hidden stage.
+   The contents nav sits inside .home-hub__content, so hiding the content covers it. */
 .home-hub[data-state="error"] .home-hub__content {
   display: none;
 }

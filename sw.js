@@ -6,7 +6,7 @@
  * new deploy is picked up on the next launch. No cache names to bump by hand.
  */
 
-const CACHE_NAME = "reflex-v26";
+const CACHE_NAME = "reflex-v27";
 const CACHE = CACHE_NAME;
 const CORE = [
   "./",

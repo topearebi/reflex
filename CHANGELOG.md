@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v27 — 2026-12-21
+- The Manage sub-tabs fit a narrow phone (#51). The four `#manageModal` sub-tabs (Decks, Backup, GitHub Sync, Cloud Sync) used to overflow: the bar scrolled horizontally and a tab sat off-screen (at 320px the bar was 280px against 367px of tabs, so `Cloud Sync` was mostly outside it). Below 430px the labels now wrap onto a second line with a smaller gap and padding, and every tab button carries a 44px touch height, so all four are visible at 320px and up. Version v26 → v27.
+
 ## v26 — 2026-12-21
 - Deck authoring is a full-screen view (#50). The builder ("New deck" and "Edit cards") is no longer a `<dialog>` sheet: `#authorView` is a full-screen surface inside the app frame, with a bar (back + title), a scrolling body and a footer carrying Cancel/Save, and `body[data-view="author"]` drops the topbar and the width cap. The card grid takes the free height and can never collapse (`flex: 1 1 auto; min-height: 240px; max-height: none`) — inside the sheet it was a shrinkable flex item with no `min-height` and collapsed to 2px on most screens. The deck setup (fields and default pair) collapses behind a disclosure that reports the field count, so the cards own a phone screen, and every control in the view keeps a >=44px touch target. Any dialog the view was opened from closes first (a dialog sits in the top layer); Back, Cancel and Escape leave and return focus to the opener. No capability lost: every builder control keeps its id, and fields, TSV paste, media cells and save are unchanged. The old `#newDeckModal` id is gone. Version v25 → v26.
 

@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v41 — 2026-12-21
+- Speech sounds on Android Chrome again (#70, epic #64). On Android Chrome every card was silent, including the speaker button (a user gesture), because `playCurrent` (`js/audio.js`) called `speechSynthesis.cancel()` in `stopAll()` and then `speak()` a moment later — Chrome/Android drops an utterance queued in the same tick as a `cancel()`. `stopAll` now cancels only when speech is actually live (`isSpeaking`/`speaking`/`pending`), and `speak()` is queued on the next task so it is never issued in the same tick as a cancel. Separately, `playCurrent` resumed the `AudioContext` **before** the speech tier; a `resume()` that never settles parked the call, so `speak()` was never reached (reproduced). The context is now created and resumed only inside the Web Audio tier, and `resumeContext` is bounded by a short timeout, so a parked autoplay context can never park a spoken card. Spoken text (`card.speech` first), voice, language and rate are unchanged. Version v40 → v41.
+
 ## v40 — 2026-12-21
 - A **speak button on the card** (#68, epic #64). A speaker button (`#btnSpeak`) sits on the card in the typing and cloze modes and speaks the current card's own side on demand, using the same text, voice and language as the mode (`AudioController.playCurrent`). It is shown only when speech is enabled and `speechSynthesis` exists, and is hidden in Audio Flashcards. Activating it returns focus to `#answerInput` (typing is not disturbed) and pressing it again restarts the utterance (`playCurrent` stops any in-flight speech first). The button lives in a `.card-region` wrapper **outside** the `#card` `aria-live` region, so the announcement stays clean, and reuses the `.icon-button` style (≥48px target). Version v39 → v40.
 

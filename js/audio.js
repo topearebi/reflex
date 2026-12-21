@@ -62,6 +62,7 @@ export class AudioController {
     this.activeSource = null;
     this.activeAbort = null;
     this.isSpeaking = false;
+    this._speakTimer = null; // (#70) the deferred speak()
 
     this._voiceCache = new Map(); // spoken locale -> { voice, lang }
     this._voicesListenerAttached = false;
@@ -200,7 +201,13 @@ export class AudioController {
     }
     if (this.ctx && this.ctx.state === "suspended") {
       try {
-        await this.ctx.resume();
+        // (#70) Bound the resume: a parked autoplay context can leave this
+        // promise pending forever, which must never park playback.
+        const timeout = new Promise((resolve) => {
+          const t = setTimeout(resolve, 500);
+          t.unref?.();
+        });
+        await Promise.race([this.ctx.resume().catch(() => {}), timeout]);
       } catch (err) {
         // Autoplay policy still preventing resume
       }
@@ -311,6 +318,10 @@ export class AudioController {
       this.activeAbort();
       this.activeAbort = null;
     }
+    if (this._speakTimer) {
+      clearTimeout(this._speakTimer);
+      this._speakTimer = null;
+    }
 
     if (this.activeSource) {
       try {
@@ -322,7 +333,10 @@ export class AudioController {
       this.activeSource = null;
     }
 
-    if (this.speechSynthesis) {
+    // (#70) Only cancel a live utterance: Chrome (notably Android) drops an
+    // utterance queued in the same tick as cancel(), which silenced every card.
+    const busy = this.isSpeaking || this.speechSynthesis?.speaking || this.speechSynthesis?.pending;
+    if (this.speechSynthesis && busy) {
       try {
         this.speechSynthesis.cancel();
       } catch {}
@@ -351,15 +365,6 @@ export class AudioController {
       return { status: "skipped", mode: "none" };
     }
 
-    if (!this.ctx && typeof AudioContext !== "undefined") {
-      this.ctx = new AudioContext();
-    }
-    if (this.ctx && this.ctx.state === "suspended") {
-      try {
-        await this.ctx.resume();
-      } catch {}
-    }
-
     const cardId = card.id;
     let buffer = cardId ? this.bufferMap.get(cardId) : null;
 
@@ -370,34 +375,46 @@ export class AudioController {
       } catch {}
     }
 
-    // Tier 1: Web Audio Buffer
-    if (buffer && this.ctx) {
-      return new Promise((resolve) => {
-        let aborted = false;
+    // Tier 1: Web Audio Buffer. The AudioContext is created and resumed here
+    // only, so the speech tier never waits on it: a parked autoplay resume must
+    // not park a spoken card (#70).
+    if (buffer) {
+      if (!this.ctx && typeof AudioContext !== "undefined") {
+        this.ctx = new AudioContext();
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
         try {
-          const source = this.ctx.createBufferSource();
-          source.buffer = buffer;
-          source.connect(this.ctx.destination);
-          this.activeSource = source;
+          await this.resumeContext();
+        } catch {}
+      }
+      if (this.ctx) {
+        return new Promise((resolve) => {
+          let aborted = false;
+          try {
+            const source = this.ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(this.ctx.destination);
+            this.activeSource = source;
 
-          this.activeAbort = () => {
-            aborted = true;
-            resolve({ status: "aborted", mode: "webaudio" });
-          };
+            this.activeAbort = () => {
+              aborted = true;
+              resolve({ status: "aborted", mode: "webaudio" });
+            };
 
-          source.onended = () => {
-            if (this.activeSource === source) {
-              this.activeSource = null;
-              this.activeAbort = null;
-            }
-            if (!aborted) resolve({ status: "finished", mode: "webaudio" });
-          };
+            source.onended = () => {
+              if (this.activeSource === source) {
+                this.activeSource = null;
+                this.activeAbort = null;
+              }
+              if (!aborted) resolve({ status: "finished", mode: "webaudio" });
+            };
 
-          source.start(0);
-        } catch (err) {
-          resolve(this._playSpeechSynthesis(card));
-        }
-      });
+            source.start(0);
+          } catch (err) {
+            resolve(this._playSpeechSynthesis(card));
+          }
+        });
+      }
     }
 
     // Tier 2: Speech Synthesis
@@ -508,6 +525,10 @@ export class AudioController {
 
         this.activeAbort = () => {
           aborted = true;
+          if (this._speakTimer) {
+            clearTimeout(this._speakTimer);
+            this._speakTimer = null;
+          }
           try {
             this.speechSynthesis.cancel();
           } catch {}
@@ -528,7 +549,20 @@ export class AudioController {
         };
 
         this.isSpeaking = true;
-        this.speechSynthesis.speak(utterance);
+        // (#70) Queue the utterance on the next task: Chrome (notably Android)
+        // drops an utterance issued in the same tick as cancel().
+        if (this._speakTimer) clearTimeout(this._speakTimer);
+        this._speakTimer = setTimeout(() => {
+          this._speakTimer = null;
+          if (aborted) return;
+          try {
+            this.speechSynthesis.speak(utterance);
+          } catch {
+            this.isSpeaking = false;
+            this.activeAbort = null;
+            resolve({ status: "silence", mode: "fallback" });
+          }
+        }, 0);
       } catch {
         resolve({ status: "silence", mode: "fallback" });
       }

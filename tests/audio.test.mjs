@@ -395,8 +395,12 @@ test("#66 speech detects the language only when nothing declares one", async () 
   await controller.playCurrent({ id: "fr-1", prompt: "我", speech: "我", lang: "fr" });
   assert.equal(synth.spoken[3].lang, "fr", "a declared card language is never overridden");
 
+  // The card's answerLang is also part of the declared chain, before detection.
+  await controller.playCurrent({ id: "ans-1", prompt: "привет", speech: "привет", answerLang: "uk" });
+  assert.equal(synth.spoken[4].lang, "uk", "the card's answerLang beats detection");
+
   // The deck's language (speechLang) also wins over detection.
   controller.setSpeechLang("de");
   await controller.playCurrent({ id: "de-1", prompt: "привет", speech: "привет" });
-  assert.equal(synth.spoken[4].lang, "de", "the deck language beats detection");
+  assert.equal(synth.spoken[5].lang, "de", "the deck language beats detection");
 });

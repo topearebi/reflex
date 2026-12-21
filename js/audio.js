@@ -13,6 +13,19 @@ export const AutoplaySettings = Object.freeze({
   MUTE: "mute"
 });
 
+// (#65) Script tags that speech engines do not label directly map to a spoken
+// locale, so a `zh-Hans` deck matches an installed `zh-CN` voice. Every other
+// tag passes through unchanged.
+const SPOKEN_LOCALE_MAP = Object.freeze({
+  "zh-hans": "zh-CN",
+  "zh-hant": "zh-TW"
+});
+
+export function toSpokenLocale(tag) {
+  const value = String(tag || "");
+  return SPOKEN_LOCALE_MAP[value.toLowerCase()] || value;
+}
+
 export class AudioController {
   /**
    * @param {object} [options={}]
@@ -41,6 +54,10 @@ export class AudioController {
     this.activeSource = null;
     this.activeAbort = null;
     this.isSpeaking = false;
+
+    this._voiceCache = new Map(); // spoken locale -> { voice, lang }
+    this._voicesListenerAttached = false;
+    this.attachVoicesListener();
 
     if (options.autoUnlock !== false) {
       this.attachAutoplayRecovery(options.eventTarget);
@@ -370,6 +387,77 @@ export class AudioController {
     return { status: "silence", mode: "fallback" };
   }
 
+  /**
+   * (#65) Re-resolves the voice choice when the browser reports its voice list.
+   * `voiceschanged` clears the per-language cache so the next utterance picks
+   * from the now-complete list.
+   */
+  attachVoicesListener() {
+    if (this._voicesListenerAttached || !this.speechSynthesis) return;
+    const synth = this.speechSynthesis;
+    const clear = () => this._voiceCache.clear();
+    try {
+      if (typeof synth.addEventListener === "function") {
+        synth.addEventListener("voiceschanged", clear);
+      } else {
+        const previous = synth.onvoiceschanged;
+        synth.onvoiceschanged = (...args) => {
+          clear();
+          if (typeof previous === "function") previous.apply(synth, args);
+        };
+      }
+      this._voicesListenerAttached = true;
+    } catch {
+      // A synth that rejects listeners still speaks with the browser default.
+    }
+  }
+
+  /**
+   * (#65) The available voices, or an empty list when unsupported. Older mocks
+   * and browsers without `getVoices()` fall through to a silent voice choice.
+   */
+  _getVoices() {
+    const synth = this.speechSynthesis;
+    if (!synth || typeof synth.getVoices !== "function") return [];
+    try {
+      const voices = synth.getVoices();
+      return Array.isArray(voices) ? voices : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * (#65) Picks a voice and spoken language for a locale, caching per language:
+   * exact tag -> base language -> language prefix -> default. With a match the
+   * locale is kept; with no match the base language and the default voice are
+   * used, so a card is never silenced. With no voices at all the locale is kept
+   * and no voice is set (the browser default still speaks).
+   */
+  _resolveSpeech(locale) {
+    if (this._voiceCache.has(locale)) return this._voiceCache.get(locale);
+
+    const voices = this._getVoices();
+    const want = String(locale || "").toLowerCase();
+    const base = want.split("-")[0];
+    const tagOf = (v) => String(v?.lang || "").toLowerCase();
+
+    const match =
+      voices.find((v) => tagOf(v) === want) ||
+      voices.find((v) => tagOf(v) === base) ||
+      voices.find((v) => tagOf(v).startsWith(base + "-"));
+
+    const decision = match
+      ? { voice: match, lang: locale }
+      : {
+          voice: voices.find((v) => v?.default) || voices[0] || null,
+          lang: voices.length ? base || locale : locale
+        };
+
+    this._voiceCache.set(locale, decision);
+    return decision;
+  }
+
   _playSpeechSynthesis(card) {
     return new Promise((resolve) => {
       let aborted = false;
@@ -377,7 +465,9 @@ export class AudioController {
         // Speak the side being drilled, never the translated answer: for a
         // "我 -> wo3" card, "wo3" is romanisation, not a word to pronounce.
         const text = card.speech || card.prompt || card.answer || card.script || "";
-        const lang = card.lang || this.speechLang || card.answerLang || "en";
+        const declared = card.lang || this.speechLang || card.answerLang || "en";
+        const locale = toSpokenLocale(declared);
+        const { voice, lang } = this._resolveSpeech(locale);
         const UtteranceClass =
           typeof SpeechSynthesisUtterance !== "undefined"
             ? SpeechSynthesisUtterance
@@ -389,6 +479,7 @@ export class AudioController {
 
         const utterance = new UtteranceClass(text);
         utterance.lang = lang;
+        if (voice) utterance.voice = voice;
 
         this.activeAbort = () => {
           aborted = true;

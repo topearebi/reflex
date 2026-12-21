@@ -1703,13 +1703,8 @@ class App {
           this.toast("Clip is not on this device yet.", true);
           return;
         }
-        const ctx = this.audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
-        this.audio.ctx = ctx;
-        const buffer = await ctx.decodeAudioData(bytes);
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(ctx.destination);
-        source.start(0);
+        // The controller owns the AudioContext, so a preview shares its lifecycle.
+        if (!(await this.audio.playBytes(bytes))) this.toast("Could not play the clip.", true);
       } catch {
         this.toast("Could not play the clip.", true);
       }

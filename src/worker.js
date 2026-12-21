@@ -115,6 +115,9 @@ export function mediaIdFromPath(pathname) {
  *   POST /api/media/<id>  raw bytes + Content-Type -> 201 { id, key }
  *   GET  /api/media/<id>  -> 200 bytes | 404
  *   HEAD /api/media/<id>  -> 200 headers | 404
+ * The id is client-supplied: the local blob store picks it before upload, so a
+ * clip is playable offline the moment it is attached. `POST /api/media` with no
+ * id is a 400 (there is nothing to store under).
  */
 export async function handleMedia(request, bucket) {
   const key = keyFromRequest(request);
@@ -151,7 +154,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/sync") return handleSync(request, env.DB);
-    if (url.pathname.startsWith("/api/media/")) return handleMedia(request, env.MEDIA);
+    if (url.pathname === "/api/media" || url.pathname.startsWith("/api/media/")) {
+      return handleMedia(request, env.MEDIA);
+    }
     return env.ASSETS.fetch(request);
   }
 };

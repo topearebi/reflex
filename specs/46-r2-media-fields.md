@@ -16,7 +16,8 @@ Status: built · Last verified against: (pending merge)
 - `wrangler dev` (local R2): POST no key 401, wrong type 415, bad id 400, audio 201; GET 200 with `Content-Type` and `Cache-Control: private,…`; another key 404; app 200; private paths 404.
 - Playwright on the Worker origin: 6 decks, an audio field's cell attaches a clip (`clip ✓`), the id lands in IndexedDB, `GET /api/media/<id>` after attach is **200** (browser → Worker → R2), the play button plays it, and **no console errors**. A regression pass confirms the slice-6 Cloud Sync tab still syncs.
 - Trap: the repo's `assets/audio/test-sample.opus` is a **0-byte placeholder**; an empty clip is now rejected by `MediaStore.put` ("That clip is empty.") and a 0-byte POST is a 400 at the Worker.
-- Remaining: Tope creates the EU `reflex-media` bucket and deploys; independent review.
+- **Review fix (2026-12-21):** the documented contract is now `POST /api/media/<id>` (client-supplied id, for offline-first attach and idempotent retry); `POST /api/media` with no id is routed to the handler and returns **400** (added tests). The editor's clip preview now calls the controller's new `AudioController.playBytes`, so it shares the controller's AudioContext lifecycle instead of creating its own.
+- Remaining: Tope creates the EU `reflex-media` bucket and deploys; re-review.
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 
@@ -31,7 +32,7 @@ Ships with: follows slice 6 (#45, v17). Last of the platform phase (slices 5–7
 - [ ] A media field resolves its value to a clip reference; a field with `role: audio` / `system: audio` is defined and the editor can create one (plus an `image` system if that kind is in scope).
 - [ ] A local IndexedDB blob store holds clips by media key; a card's media field plays the local blob when present, with no network.
 - [ ] `cardView` / `js/audio.js` play a media field's clip via the Web Audio tier; the three-tier fallback (Web Audio → speech synthesis → silence) is unchanged, and legacy `card.audio` data URIs / relative paths still play.
-- [ ] The Worker exposes media upload and read: `POST /api/media` stores a clip in the R2 `MEDIA` binding, `GET /api/media/<key>` streams it; a device can read and write only under its own sync-key prefix, and only SHA-256(sync key) keys the namespace.
+- [ ] The Worker exposes media upload and read: `POST /api/media/<id>` stores a clip in the R2 `MEDIA` binding under a client-supplied id, `GET /api/media/<id>` streams it, and `POST /api/media` with no id is a 400; a device can read and write only under its own sync-key prefix, and only SHA-256(sync key) keys the namespace.
 - [ ] Uploads enforce a size cap, a content-type allowlist (audio/*, image/*), and reject unauthenticated, oversized or wrong-type requests with 4xx; no key or media bytes are logged.
 - [ ] Cards reference keys, not data URIs: deck export and backup emit media keys; the deck editor can attach and remove a clip.
 - [ ] Optional and offline-safe: with cloud off or no network, locally stored clips play and the app works with no media call; the service worker caches media fetched from the Worker so a synced deck plays offline after first fetch.
@@ -98,13 +99,15 @@ All below assumes the recommendations; the open questions name what changes if T
 ### 3. Worker media endpoints (`src/worker.js`)
 
 ```
-POST /api/media          Authorization: Bearer <sync key>   body: raw bytes, Content-Type: audio/* | image/*
-  -> 201 { id, key }     stored under media/<sha256(key)>/<id>
-  -> 401 no/weak key · 413 over the cap · 415 disallowed type
+POST /api/media/<id>     Authorization: Bearer <sync key>   body: raw bytes, Content-Type: audio/*
+  -> 201 { id, key }     stored under media/<sha256(key)>/<id> (the id is client-supplied)
+  -> 401 no/weak key · 400 no id or bad id · 413 over the cap · 415 disallowed type
 GET  /api/media/<id>     Authorization: Bearer <sync key>
   -> 200 <bytes>  Content-Type from R2, Cache-Control: private, max-age=31536000, immutable, ETag
   -> 401 · 404 not found
 ```
+
+The id is client-supplied: the local blob store picks it before the upload, so a clip is playable offline the moment it is attached (and an upload retry is idempotent). `POST /api/media` with no id is a **400**, routed to the media handler rather than the static fallback.
 
 - Authorisation is the slice-6 device key: the Worker hashes it and only ever touches `media/<hash>/…`, so one device cannot read another's clips.
 - Size cap (proposed 2 MB for audio, 5 MB for image) and a content-type allowlist; the id is server-validated (`^m_[0-9a-z]{16,}$`) to stop path games.
@@ -155,7 +158,7 @@ GET  /api/media/<id>     Authorization: Bearer <sync key>
 - **Media field (unit):** a card's `audio`-system field resolves to a media id; legacy `card.audio` still resolves.
 - **Local store (unit):** `put`/`get`/`delete`/`list` round-trip a Blob in a fake IndexedDB; a missing id returns null.
 - **Playback (unit):** the resolver returns the local blob first, then the R2 URL; `playCurrent` still falls back to speech synthesis when there is no media.
-- **Worker upload/read (unit, real SQLite-free):** `POST /api/media` stores under `media/<hash>/<id>` with the content type; `GET` streams it; a different key cannot read it (404); 401/413/415 guards fire.
+- **Worker upload/read (unit):** `POST /api/media/<id>` stores under `media/<hash>/<id>` with the content type; `GET` streams it; a different key cannot read it (404); `POST /api/media` (no id) is a 400 through the real router; a lowercase `bearer` scheme works; 401/413/415 guards fire.
 - **Assets/CSP (static):** `.assetsignore` unchanged for app paths; `_headers` has `blob:` in `media-src`/`img-src` and no `'unsafe-inline'`.
 - **Reference keys (unit):** `deckForExport` emits the media id, not a data URI; editor attach sets the id.
 - **Offline (unit):** with cloud off, no media fetch happens and the local store still plays.

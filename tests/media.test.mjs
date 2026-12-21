@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { MediaStore, newMediaId, isMediaId } from "../js/media-store.js";
 import { cardView } from "../js/state.js";
 import { AudioController } from "../js/audio.js";
-import { handleMedia, mediaIdFromPath, isAllowedMediaType } from "../src/worker.js";
+import worker, { handleMedia, mediaIdFromPath, isAllowedMediaType } from "../src/worker.js";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const KEY = "ABCDEFGHJKMNPRSTVWXYZ0123456789";
@@ -178,6 +178,46 @@ test("#46 media guards: no key, bad id, wrong type, oversized", async () => {
   assert.equal(oversized.status, 413);
   assert.equal(isAllowedMediaType("audio/webm"), true);
   assert.equal(isAllowedMediaType("image/png"), false, "audio only for now");
+});
+
+test("#46 POST /api/media with no id is a 400 through the real router", async () => {
+  const env = { MEDIA: new FakeBucket(), ASSETS: { fetch: () => new Response("asset", { status: 200 }) } };
+  const res = await worker.fetch(
+    new Request("https://x/api/media", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "audio/ogg" },
+      body: new Uint8Array([1])
+    }),
+    env
+  );
+  assert.equal(res.status, 400, "routed to the media handler, not the static fallback");
+});
+
+test("#46 media accepts a lowercase bearer scheme", async () => {
+  const bucket = new FakeBucket();
+  const res = await handleMedia(
+    new Request(`https://x/api/media/${ID}`, {
+      method: "POST",
+      headers: { Authorization: `bearer ${KEY}`, "Content-Type": "audio/ogg" },
+      body: new Uint8Array([1])
+    }),
+    bucket
+  );
+  assert.equal(res.status, 201);
+});
+
+test("#46 playBytes plays already-fetched bytes on the controller's context", async () => {
+  let started = false;
+  const fakeCtx = {
+    state: "running",
+    decodeAudioData: async () => ({}),
+    createBufferSource: () => ({ connect() {}, start() { started = true; } }),
+    destination: {}
+  };
+  const controller = new AudioController({ audioContext: fakeCtx, speechSynthesis: null, autoUnlock: false });
+  assert.equal(await controller.playBytes(new ArrayBuffer(8)), true);
+  assert.equal(started, true);
+  assert.equal(await controller.playBytes(null), false);
 });
 
 test("#46 mediaIdFromPath accepts only well-formed ids", () => {

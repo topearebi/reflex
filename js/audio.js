@@ -73,6 +73,28 @@ export class AudioController {
   }
 
   /**
+   * Plays already-fetched bytes once (an editor clip preview). Reuses the
+   * controller's AudioContext, so previews share one context lifecycle.
+   * Returns true when playback started.
+   */
+  async playBytes(arrayBuffer) {
+    if (!arrayBuffer) return false;
+    if (!this.ctx && typeof AudioContext !== "undefined") this.ctx = new AudioContext();
+    if (!this.ctx) return false;
+    if (this.ctx.state === "suspended") {
+      try {
+        await this.ctx.resume();
+      } catch {}
+    }
+    const buffer = await this.ctx.decodeAudioData(arrayBuffer);
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.ctx.destination);
+    source.start(0);
+    return true;
+  }
+
+  /**
    * Explicitly marks a card as stumbled so its audio buffer is retained
    * in memory even when it drops out of the active lookahead queue.
    */

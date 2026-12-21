@@ -26,7 +26,8 @@ Depends on #23, #24 (the gating logic) and #30 (the strictness data). Build orde
 
 - **No in-surface deck switcher.** `#deckSelect` goes; changing deck means going back to Home. This frees space in the menu.
 - **Strictness is left alone.** Do **not** build a new two-level model. The per-system levels the card-model v2 field system already provides are the abstraction, so keep them; this surface just renders the levels the model offers (`modesForDeck`). No new default is introduced: the control reflects `store.mode`, which falls back to the deck's system level.
-- **Quick resume stays for now.** The home-entry change is revisited with #27 after the deck/UI work.
+- **Home entry: a deck card opens this surface.** Keep `#btnQuickResume` and the hero quick-resume path as they are, but clicking a Home deck card opens this surface for that deck **now** (not deferred to #27). This is what makes #28 reachable from Home.
+- **Topbar affordance: modes/setup, not a deck switcher.** Rework `#btnPractice` (`index.html:26-32`) so it reads as "modes & setup for the current deck", not a deck-switcher dropdown: keep the deck name, drop the chevron-down cue, and adjust the label/meta accordingly.
 - **Mode descriptions and tags live in `js/routes.js`**, beside `ROUTE_LABELS`, so the surface and the tests share one source.
 - **Mastery and exposure stay separate** — no #26 rescope. Mastery is a single figure (cards seen, percentage correct across sessions), shown the same everywhere; the point is one mastery value, not two different mastery calculations.
 
@@ -59,11 +60,15 @@ Depends on #23, #24 (the gating logic) and #30 (the strictness data). Build orde
    The scored/exposure tag reflects #25: Audio Flashcards banks no scored result (`js/routes.js:590-593`), and exposure stays a separate track from mastery (#26).
 4. **One strictness control.** Keep `#modeSelect` as the app's only strictness control (the global Settings control was removed by #30) and list the levels the deck's target system offers, unchanged (`modesForDeck`). The model is not changed.
 5. **Card sides and Units stay.** They are session setup, not deck facts; keep both below the mode and strictness choice, behaviour unchanged. The dialog stays a single scrollable sheet (`class="sheet"`), so there is still one chooser.
-6. **Entry and in-lesson use.** Keep `#btnPractice` and quick resume as they are for now (decision above). The same topbar deck button (`index.html:26-32`) is the in-lesson control: it opens this surface over the running drill (`js/app.js:847`). The mode cards drive the same `routeController.switchRoute(value)` the old `#routeSelect` did (`js/app.js:872-874`), so switching mode mid-lesson still works and the drill re-mounts in the new mode (`js/routes.js:179-245`); the strictness control drives `store.setMode` unchanged (`js/app.js:870`). The only break is **deck switching**: removing `#deckSelect` (`js/app.js:861-868`) means the in-lesson button can no longer change deck in place — that moves to Home. Criterion 5's "reached from the home deck card" is a small change deferred to the #27 home restructure.
+6. **Entry.** Two ways in, both landing on this surface:
+   - **Home deck card → this surface.** Change the `.home-deck-card` click (`js/app.js:566-573`) to switch deck and open the surface (`store.setDeck(id)`, then render and `showModal`) instead of `startQuickResume()`. Keep the existing guard that drops an unrunnable active route (`js/app.js:569-571`).
+   - **Topbar affordance.** Rework `#btnPractice` (`index.html:26-32`, `renderDeckButton` `js/app.js:826-833`) so it signals modes/setup for the current deck rather than a deck-switcher dropdown — keep the deck name, replace the chevron-down with a modes/setup cue, and adjust the meta line (today "N of M units").
+   The hero `#btnQuickResume` and the hero card's own click stay as the quick path.
+   In-lesson, the same topbar button opens the surface over the running drill (`js/app.js:847`); the mode cards drive the same `routeController.switchRoute(value)` the old `#routeSelect` did (`js/app.js:872-874`), so switching mode mid-lesson still works and the drill re-mounts in the new mode (`js/routes.js:179-245`); the strictness control drives `store.setMode` unchanged (`js/app.js:870`). The only break is **deck switching**: removing `#deckSelect` (`js/app.js:861-868`) means the in-lesson button can no longer change deck in place — that moves to Home.
 7. **Keyboard and a11y.** The whole surface is reachable and operable by keyboard: mode radiogroup, strictness control, role matrix, unit chips, Start.
 8. **Release version.** Bump `?v=N` in `index.html`, `js/app.js`, `sw.js` `CACHE_NAME` and the version-pin tests together.
 
-Visible change: the Practice Setup dialog is redesigned. Per `AGENTS.md`, it waits for Tope before the merge.
+Visible change: the Practice Setup dialog is redesigned, a Home deck card opens it, and the topbar button's affordance changes. Per `AGENTS.md`, it waits for Tope before the merge.
 
 ## Tests                (one per criterion)
 
@@ -71,7 +76,7 @@ Visible change: the Practice Setup dialog is redesigned. Per `AGENTS.md`, it wai
 - **Mode cards carry a description and a tag.** Unit test over `ROUTE_BLURBS`/the tag map: every available route has a non-empty description and a `scored | exposure` tag, and the Audio Flashcards tag is `exposure`.
 - **Only valid modes appear; absent families are explained.** Unit test: the rendered available set equals `availableRoutes(deck)`; each unavailable family renders its `reason`; the two cloze routes render as one family.
 - **One strictness control.** Test: the control reflects `store.mode` and lists `modesForDeck(deck)`; a source assertion that no other strictness control exists (guards against `#optDefaultStrictness` returning).
-- **Reached from the practice surface; keyboard navigable.** Source assertion for the keyboard path and that `#btnPractice` still opens the surface; a hand browser walkthrough of the keyboard route (no browser suite exists). The home-deck-card entry is deferred to #27.
+- **Reached from the home deck card; topbar affordance; keyboard navigable.** Source assertions: the `.home-deck-card` click opens the practice surface for that deck (not `startQuickResume`); `#btnPractice` no longer carries a chevron-down/dropdown cue and its label signals modes/setup; plus a hand browser walkthrough of the keyboard path (no browser suite exists).
 - Existing `routes.test.mjs` availability tests are unchanged; the version-pin tests assert the new `reflex-vN`.
 
 ## Constraints          (only those not in AGENTS.md)
@@ -83,4 +88,4 @@ Visible change: the Practice Setup dialog is redesigned. Per `AGENTS.md`, it wai
 
 ## Open questions
 
-1. **Home entry and quick resume.** Criterion 5 wants the home deck card to reach this surface, but Tope deferred the entry/quick-resume change to the #27 home work (2026-12-21). Confirm #28 lands the surface reached from `#btnPractice` and #27 owns the home-card entry.
+1. **Topbar button copy and icon.** Proposal: keep the deck name as the primary label, change the secondary to a modes/setup cue (e.g. "Modes & setup") and replace the chevron-down with a sliders icon. Confirm the wording and icon.

@@ -216,9 +216,13 @@ test("Deck-detail surface: no deck switcher, mode cards, home entry (#28)", () =
   assert.match(appContent, /modesForDeck\(deck\)/, "the strictness control must list modesForDeck");
   // A deck change falls back when the active route is unavailable.
   assert.match(appContent, /routes\.some\(\(r\) => r\.available && r\.value === this\.routeController\.activeRoute\)/, "an unavailable active route must fall back");
+  // Absent families render their reason, grouped by reason (the two cloze routes share one).
+  assert.match(appContent, /const byReason = new Map\(\)/, "absent families must be grouped by reason");
+  assert.match(appContent, /text\.textContent = reason/, "absent cards must show their reason");
   // A home deck card opens the surface, not a drill; the hero keeps quick resume.
   assert.match(appContent, /store\.setDeck\(id\);\s*this\.openPractice\(\);/s, "a home deck card must open the practice surface");
   assert.match(appContent, /el\.quickResumeHero\.addEventListener\("click"/, "the hero quick resume must stay");
+  assert.match(appContent, /el\.btnQuickResume\.addEventListener\("click"/, "the quick-resume button must stay wired");
   // Topbar affordance: modes/setup, not a dropdown chevron.
   assert.ok(!html.includes('class="chev"'), "the topbar button must not keep the dropdown chevron");
   assert.match(html, /deck-button__icon/, "the topbar button must use the modes/setup icon");

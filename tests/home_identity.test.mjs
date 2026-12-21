@@ -21,7 +21,9 @@ test("#16 the console markup: eyebrow, display title, demo, CTA, kbd hint, meter
   assert.match(index, /class="console__demo-flash">Advance</, "the demo shows the ADVANCE cue");
   assert.match(index, /id="btnQuickResume"/, "the Start/Resume CTA id is unchanged");
   assert.match(index, /id="heroKbdHint"/, "the ↵ to start hint id is unchanged");
-  assert.match(index, /id="meterMastery"|id="meterCards"|id="meterStreak"/, "the meter row is present");
+  assert.match(index, /id="meterMastery"/, "the mastery meter is present");
+  assert.match(index, /id="meterCards"/, "the cards meter is present");
+  assert.match(index, /id="meterStreak"/, "the streak meter is present");
 });
 
 test("#16 the demo caption and the meter row are decorative/duplicated, not announced twice", () => {

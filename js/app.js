@@ -158,7 +158,6 @@ class App {
       homeContents: $("homeContents"), homeContentsList: $("homeContentsList"),
       meterMastery: $("meterMastery"), meterCards: $("meterCards"), meterStreak: $("meterStreak"),
       homeError: $("homeError"), btnRetryDecks: $("btnRetryDecks"),
-      homeIntro: $("homeIntro"), btnDismissIntro: $("btnDismissIntro"),
       heroKbdHint: $("heroKbdHint"), btnKidMode: $("btnKidMode"), btnNewDeckHome: $("btnNewDeckHome"),
       imeCommitIndicator: $("imeCommitIndicator"),
       milestoneModal: $("milestoneModal"), milestoneCards: $("milestoneCards"),
@@ -502,14 +501,6 @@ class App {
       });
     }
 
-    if (el.btnDismissIntro) {
-      el.btnDismissIntro.addEventListener("click", () => {
-        if (el.homeIntro) el.homeIntro.hidden = true;
-        this.store.state.prefs.seenIntro = true;
-        this.store.save();
-      });
-    }
-
     if (el.btnKidMode) {
       // Deck chosen first (#29): the Home tile opens the deck-detail surface,
       // where the locked launch lives, instead of jumping into a mode.
@@ -672,7 +663,6 @@ class App {
     if (el.meterStreak) el.meterStreak.textContent = String(streak);
 
     if (el.homeHub) el.homeHub.setAttribute("aria-busy", "false");
-    if (el.homeIntro) el.homeIntro.hidden = Boolean(store.state.prefs.seenIntro);
 
     // The library: numbered language chapters, with a table-of-contents nav (#16).
     const ids = store.deckIds();
@@ -681,10 +671,10 @@ class App {
     }
     const groups = this.buildDeckGroups(ids);
     if (el.homeDeckGrid) {
-      el.homeDeckGrid.replaceChildren(...groups.map((g, i) => this.renderDeckChapter(g, i, deck?.lang)));
+      el.homeDeckGrid.replaceChildren(...groups.map((g, i) => this.renderDeckChapter(g, i)));
     }
     if (el.homeContentsList) {
-      el.homeContentsList.replaceChildren(...groups.map((g, i) => this.renderContentsItem(g, i, deck?.lang)));
+      el.homeContentsList.replaceChildren(...groups.map((g, i) => this.renderContentsItem(g, i, store.currentDeckId)));
     }
     if (el.homeContents) el.homeContents.hidden = groups.length === 0;
   }
@@ -716,7 +706,7 @@ class App {
   }
 
   /** A numbered language chapter: head, watermark and index entries (#16). */
-  renderDeckChapter(group, index, currentLang) {
+  renderDeckChapter(group, index) {
     const { store } = this;
     const currentId = store.currentDeckId;
     const code = group.members[0]?.deck?.lang || "";
@@ -783,7 +773,12 @@ class App {
       entry.classList.add("is-current");
       entry.setAttribute("aria-current", "true");
     }
-    entry.setAttribute("aria-label", `${isCurrent ? "Current deck, " : "Open "}${deck.name}`);
+    // The visible name, modes and mastery are real text; the label adds the
+    // "Open/Current" verb without hiding them from a screen reader (review #16).
+    entry.setAttribute(
+      "aria-label",
+      `${isCurrent ? "Current deck, " : "Open "}${deck.name} — ${deckModeHint(deck)} · ${Math.round(store.unitMastery(deck.cards) * 100)}% known`
+    );
 
     const mark = document.createElement("span");
     mark.className = "home-deck-entry__mark";
@@ -834,9 +829,11 @@ class App {
   }
 
   /** One table-of-contents row/chip for a language chapter (#16). */
-  renderContentsItem(group, index, currentLang) {
+  renderContentsItem(group, index, currentId) {
     const code = group.members[0]?.deck?.lang || "";
-    const isOn = baseLang(code) === baseLang(currentLang) && (code !== "" || currentLang === "");
+    // Match on membership, so a mixed (no-language) group and a deck with an
+    // unlisted tag both mark the right row (review #16, defect 6).
+    const isOn = group.members.some((m) => m.id === currentId);
     const li = document.createElement("li");
     li.className = "home-contents__item";
     if (isOn) {
@@ -846,6 +843,13 @@ class App {
     const link = document.createElement("a");
     link.className = "home-contents__link";
     link.href = `#home-chapter-${index + 1}`;
+    // Scroll to the chapter instead of pushing a history entry / hash change
+    // (review #16, defect 7). The href keeps the link keyboard-reachable.
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      const chapter = document.getElementById(`home-chapter-${index + 1}`);
+      if (chapter?.scrollIntoView) chapter.scrollIntoView({ block: "start" });
+    });
 
     const tick = document.createElement("span");
     tick.className = "home-contents__tick";

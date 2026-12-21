@@ -1377,14 +1377,16 @@ body[data-route="strict-production"] .answer-input.is-composing {
 }
 
 .home-hub__content {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
+  display: contents; /* phone: its children are ordered with the contents nav */
 }
 
+/* Phone order: the console leads, then the quick actions, then the library nav
+   and the chapters (review #16, defect 1). The contents nav is moved down. */
+.home-contents { min-width: 0; order: 3; }
+.home-hub__quick-actions { order: 2; }
+.home-hub__library { order: 4; }
+
 /* Contents navigation: a horizontal chip row on phone, a sticky rail on desktop */
-.home-contents { min-width: 0; }
 .home-contents__label { display: none; }
 .home-contents__list {
   list-style: none;
@@ -1422,7 +1424,7 @@ body[data-route="strict-production"] .answer-input.is-composing {
   flex: none;
   width: 9px;
   height: 9px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--c, var(--accent));
 }
 .home-contents__count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--dim); }
@@ -1529,13 +1531,22 @@ body[data-route="strict-production"] .answer-input.is-composing {
 @keyframes homeDemoFlash { 0%, 42% { opacity: 0; } 46%, 78% { opacity: 1; } 88%, 100% { opacity: 0; } }
 .console__demo-cap { font-size: 0.8rem; color: var(--dim); }
 
+/* WCAG 2.2.2 courtesy: the decorative loop pauses while the console is hovered
+   or focused. Tope chose the loop; it is static under reduced motion (below). */
+.console:hover .console__demo-typed,
+.console:focus-within .console__demo-typed,
+.console:hover .console__demo-field::after,
+.console:focus-within .console__demo-field::after,
+.console:hover .console__demo-flash,
+.console:focus-within .console__demo-flash { animation-play-state: paused; }
+
 .console__cta { width: 100%; min-height: 52px; margin-top: 2px; font-size: 1.05rem; }
 .console__kbd { text-align: center; font-size: 0.75rem; color: var(--dim); }
 .console__kbd kbd {
   font-family: var(--font-mono);
   padding: 1px 6px;
   border: 1px solid var(--border-strong);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--subtle);
   color: var(--muted);
 }
@@ -1577,25 +1588,7 @@ body[data-route="strict-production"] .answer-input.is-composing {
   .console__demo-flash { opacity: 1; animation: none; }
 }
 
-/* First-run cue: explains zero-Enter auto-advance */
-.home-intro {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius);
-  background: var(--subtle);
-  border: 1px solid var(--border);
-}
-
-.home-intro__text {
-  font-size: 0.9rem;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-
-.home-intro > .chip { flex: none; white-space: nowrap; }
+/* First-run cue is gone: the console's demo caption now carries it (#16). */
 
 .home-hub__quick-actions {
   display: grid;
@@ -1653,9 +1646,12 @@ body[data-route="strict-production"] .answer-input.is-composing {
   position: absolute;
   top: 8px;
   right: -4px;
+  max-width: 100%;
+  overflow: hidden;
   font-size: clamp(3.5rem, 18vw, 6rem);
   font-weight: 900;
   line-height: 0.8;
+  white-space: nowrap;
   color: var(--text);
   opacity: 0.05;
   pointer-events: none;
@@ -1666,7 +1662,7 @@ body[data-route="strict-production"] .answer-input.is-composing {
   flex: none;
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--c, var(--accent));
 }
 .home-deck-chapter__num { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--dim); }
@@ -1741,8 +1737,24 @@ body[data-route="strict-production"] .answer-input.is-composing {
   body[data-view="home"] .home-error {
     grid-column: 1 / -1;
   }
+  /* Keep the error card at its readable width on desktop. */
+  body[data-view="home"] .app:has(.home-hub[data-state="error"]) {
+    max-width: var(--max);
+  }
 
-  .home-contents { position: sticky; top: 24px; }
+  /* Restore the content column as a stack, and pin both items to the first grid
+     row so a hidden contents nav cannot pull the content into the rail and the
+     rail cannot drop below the content (review #16, defects 1 and 2). */
+  .home-hub__content {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+    grid-column: 2;
+    grid-row: 1;
+    order: 0;
+  }
+  .home-contents { grid-column: 1; grid-row: 1; order: 0; position: sticky; top: 24px; }
   .home-contents__label {
     display: block;
     margin-bottom: 12px;
@@ -2351,8 +2363,6 @@ body[data-view="author"] .topbar { display: none; }
    hold-to-unlock ring), but drop spatial movement and endless decorative loops. */
 @media (prefers-reduced-motion: reduce) {
   .nudge { animation: none; }
-
-  .home-deck-entry { transition: none; }
 
   .sensory-tap-surface__hint { animation: none; }
 

@@ -68,9 +68,16 @@ test.describe("@build @ui browser smoke", () => {
     // The demo is decorative; the value meters duplicate announced readouts.
     await expect(page.locator(".console__demo")).toHaveAttribute("aria-hidden", "true");
     await expect(page.locator(".console__meters")).toHaveAttribute("aria-hidden", "true");
-    await expect(page.locator("#meterMastery")).not.toBeEmpty();
-    await expect(page.locator("#meterCards")).not.toBeEmpty();
-    await expect(page.locator("#meterStreak")).not.toBeEmpty();
+    // The meters are filled by JS from real values, and agree with the reads on
+    // the same screen (not just the HTML's starting "0").
+    const cards = Number(await page.locator("#meterCards").innerText());
+    expect(cards).toBeGreaterThan(0);
+    await expect(page.locator("#heroMeta")).toContainText(`${cards} card`);
+    const mastery = await page.locator("#meterMastery").innerText();
+    const entryMastery = (await page.locator(".home-deck-entry.is-current .home-deck-entry__mastery").innerText()).replace("%", "");
+    expect(mastery).toBe(entryMastery);
+    const streak = await page.locator("#meterStreak").innerText();
+    await expect(page.locator("#heroMeta")).toContainText(`${streak} streak`);
   });
 
   test("@ui Home groups decks by language and hints the modes (#27)", async ({ page }) => {
@@ -146,6 +153,28 @@ test.describe("@build @ui browser smoke", () => {
     const counts = (await page.locator("#homeContentsList .home-contents__count").allTextContents()).map(Number);
     expect(counts).toEqual(entriesPerChapter);
     expect(counts.every((c) => c >= 1)).toBe(true);
+  });
+
+  test("@ui on phone the console leads and the contents chips follow it (#16)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    const consoleBox = await page.locator(".console").boundingBox();
+    const contentsBox = await page.locator("#homeContents").boundingBox();
+    expect(consoleBox).not.toBeNull();
+    expect(contentsBox).not.toBeNull();
+    expect(consoleBox.y).toBeLessThan(contentsBox.y);
+  });
+
+  test("@ui Enter on a contents link scrolls, not starts the drill (#16)", async ({ page }) => {
+    const before = page.url();
+    const link = page.locator("#homeContentsList .home-contents__link").first();
+    await link.focus();
+    await page.keyboard.press("Enter");
+    // The link navigates in-page; the global Enter handler must ignore it.
+    await expect(page.locator("#homeHub")).toBeVisible();
+    await expect(page.locator("#stage")).toBeHidden();
+    expect(page.url()).toBe(before);
   });
 
   test("@ui Enter starts the drill from Home (#27 keyboard resume)", async ({ page }) => {

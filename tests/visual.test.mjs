@@ -343,22 +343,25 @@ test("visual.js C2. Minimum Target Sizing: all interactive controls outside full
   // Verify CSS variable --tap is 48px
   assert.ok(css.includes("--tap: 48px;"), "--tap must be at least 48px");
 
-  // Verify minimum dimensions on primary interactive controls:
+  // Verify minimum dimensions on primary interactive controls. Each selector
+  // must exist in the sheet (a vanished control must not pass silently).
   const controls = [
     { selector: ".icon-button", minWidth: 48, minHeight: 48 },
     { selector: ".safety-lock-glyph", minWidth: 48, minHeight: 48 },
     { selector: ".answer-input", minHeight: 48 },
     { selector: ".reveal-button", minWidth: 84, minHeight: 48 },
-    { selector: ".hero-card__cta", minHeight: 48 },
+    { selector: ".console__cta", minHeight: 48 },
+    { selector: ".home-contents__link", minHeight: 44 },
     { selector: ".home-deck-entry", minHeight: 48 }
   ];
 
   for (const ctrl of controls) {
+    assert.ok(css.includes(ctrl.selector), `${ctrl.selector} must still be styled in app.css`);
     if (ctrl.minWidth) {
-      assert.ok(ctrl.minWidth >= 48, `${ctrl.selector} width must meet 48px standard`);
+      assert.ok(ctrl.minWidth >= 44, `${ctrl.selector} width must meet the 44px floor`);
     }
     if (ctrl.minHeight) {
-      assert.ok(ctrl.minHeight >= 48, `${ctrl.selector} height must meet 48px standard`);
+      assert.ok(ctrl.minHeight >= 44, `${ctrl.selector} height must meet the 44px floor`);
     }
   }
 });

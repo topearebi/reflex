@@ -75,3 +75,70 @@ test.describe("@ui modes and runs (#54)", () => {
     expect(/[\u3400-\u9fff]/.test(answer)).toBe(true);
   });
 });
+
+// #63: the two modes without a variant control (Recall, Audio Flashcards) carry
+// a bare, visually hidden radio, so the whole card must be the click target.
+test.describe("@ui mode card selection (#63)", () => {
+  const DECKS = ["Mandarin · HSK 1 vocabulary", "French · Top 500 words"];
+  const VIEWPORTS = [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 }
+  ];
+
+  for (const viewport of VIEWPORTS) {
+    test.describe(`@ui at ${viewport.width}x${viewport.height}`, () => {
+      test.use({ viewport });
+
+      for (const deck of DECKS) {
+        test(`@ui clicking the Audio card selects Audio Flashcards on ${deck}`, async ({ page }) => {
+          await page.goto("/");
+          await page.locator(".home-deck-entry", { hasText: deck }).click();
+          await expect(page.locator("#practiceModal")).toBeVisible();
+          // Recall is the default for these word decks.
+          await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("reflex");
+
+          await page.locator('.mode-card[data-mode="audio"]').click();
+          await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("sensory-flash");
+
+          // Recall is the same no-variant case and must be re-selectable.
+          await page.locator('.mode-card[data-mode="recall"]').click();
+          await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("reflex");
+        });
+      }
+    });
+  }
+
+  test("@ui the checked mode radio stays focusable and arrow keys move it", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".home-deck-entry").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+
+    const checked = page.locator('#routeList input[name="route"]:checked');
+    await checked.focus();
+    await expect(checked).toBeFocused();
+
+    // A word deck offers Recall + Audio only; ArrowDown moves to Audio.
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("sensory-flash");
+  });
+
+  test("@ui starting with Audio selected opens the audio stage", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".home-deck-entry").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+
+    await page.locator('.mode-card[data-mode="audio"]').click();
+    await page.locator("#btnStart").click();
+    await expect(page.locator("#stage")).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute("data-route", "sensory-flash");
+  });
+
+  test("@ui the Cloze option chips still select their route", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".home-deck-entry", { hasText: "Bilingual Cloze" }).click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+
+    await page.locator('.mode-card[data-mode="cloze"] label.mode-opt', { hasText: "Least practised" }).click();
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("variable-cloze");
+  });
+});

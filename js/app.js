@@ -904,7 +904,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=35").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=36").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1464,7 +1464,11 @@ class App {
       const options = raw.map((o) => ({ ...o, info: avail.get(o.route) }));
       const anyAvailable = mode.routes.some((r) => avail.get(r)?.available);
 
-      const card = document.createElement("div");
+      // A mode with no variant control (Recall, Audio Flashcards) carries a bare,
+      // visually hidden radio, so the card itself must be its label and the whole
+      // card the click target (#63). A mode with option chips keeps a <div>: a
+      // <label> must not contain the <label class="mode-opt"> chips.
+      const card = document.createElement(anyAvailable && !mode.optionLabel ? "label" : "div");
       card.className = `mode-card${anyAvailable ? "" : " mode-card--disabled"}`;
       card.dataset.mode = mode.id;
       // A channel row carries the deck's language colour (#58).

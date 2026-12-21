@@ -429,6 +429,12 @@ test("#26 exposure: recordSeen counts viewings per card and never feeds mastery"
   assert.equal(store.seen(c2), 1);
   assert.deepEqual(store.exposureOf(store.currentDeck.cards), { seen: 2, total: 2 });
 
+  // The key is scoped by deck: an explicit deckId counts separately and does not
+  // disturb the current deck's tally.
+  store.recordSeen(c1, "another-deck");
+  assert.equal(store.seen(c1, "another-deck"), 1, "an explicit deckId keeps its own count");
+  assert.equal(store.seen(c1), 2, "an explicit deckId does not change the current deck's count");
+
   // Exposure must never move mastery or the scored progress map.
   assert.equal(store.mastery(c1), 0, "a seen card is still unseen for mastery");
   assert.equal(store.unitMastery(store.currentDeck.cards), 0);

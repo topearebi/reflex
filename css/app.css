@@ -1915,6 +1915,9 @@ body[data-route="sensory-flash"] .topbar,
 .field--grow-2 { flex: 2; }
 .field--grow-1-2 { flex: 1.2; }
 
+/* #45 Cloud Sync: the key input shares its row with the Connect button. */
+#cloudKeyInput { flex: 1 1 180px; width: auto; }
+
 .not-found {
   min-height: 100dvh;
   display: flex;

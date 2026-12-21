@@ -7,6 +7,7 @@ import { RecallEngine } from "./engine.js";
 import { modesForDeck } from "./normalizer.js";
 import { parseTSV, parseDeckTSV, readJSONFile, downloadJSON } from "./importer.js";
 import { GitHubSync } from "./github-sync.js";
+import { CloudSync } from "./cloud-sync.js";
 import { AudioController, AutoplaySettings } from "./audio.js";
 import { renderCloze } from "./cloze.js";
 import { Routes, RouteController, ROUTE_LABELS, DeckScript, deckCapabilities, availableRoutes } from "./routes.js";
@@ -39,6 +40,7 @@ class App {
     this.store = new Store();
     this.engine = new RecallEngine(this.store);
     this.sync = new GitHubSync(this.store);
+    this.cloud = new CloudSync(this.store);
     this.audio = new AudioController();
     this.theme = new ThemeEngine({ basePath: "./vendor/ui-themes", appGlyphSvg: null });
     this.missCount = 0;
@@ -63,8 +65,8 @@ class App {
       btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnDeleteDeck: $("btnDeleteDeck"),
 
       // Settings Hub
-      tabDecks: $("tabDecks"), tabBackup: $("tabBackup"), tabSync: $("tabSync"), tabOptions: $("tabOptions"),
-      panelDecks: $("panelDecks"), panelBackup: $("panelBackup"), panelSync: $("panelSync"), panelOptions: $("panelOptions"),
+      tabDecks: $("tabDecks"), tabBackup: $("tabBackup"), tabSync: $("tabSync"), tabCloud: $("tabCloud"), tabOptions: $("tabOptions"),
+      panelDecks: $("panelDecks"), panelBackup: $("panelBackup"), panelSync: $("panelSync"), panelCloud: $("panelCloud"), panelOptions: $("panelOptions"),
       settingsDeckSelect: $("settingsDeckSelect"), deckSummaryCard: $("deckSummaryCard"),
       deckSummaryName: $("deckSummaryName"), deckSummaryOrigin: $("deckSummaryOrigin"), deckSummaryMetrics: $("deckSummaryMetrics"),
       btnNewDeckModal: $("btnNewDeckModal"), btnExportDeck: $("btnExportDeck"), btnEditCards: $("btnEditCards"),
@@ -75,6 +77,10 @@ class App {
       btnExport: $("btnExportFull") || $("btnExport"), importFile: $("importFile"), btnResetProgress: $("btnResetProgress"),
       ghToken: $("ghToken"), ghRepo: $("ghRepo"), ghPath: $("ghPath"), btnTestSync: $("btnTestSync"),
       btnSync: $("btnSync"), syncStatus: $("syncStatus"), btnPublishDeck: $("btnPublishDeck"), publishStatus: $("publishStatus"),
+      btnCloudEnable: $("btnCloudEnable"), btnCloudSync: $("btnCloudSync"), btnCloudDisable: $("btnCloudDisable"),
+      cloudStatus: $("cloudStatus"), cloudKey: $("cloudKey"), cloudKeyField: $("cloudKeyField"),
+      cloudKeyActions: $("cloudKeyActions"), btnCloudCopy: $("btnCloudCopy"),
+      cloudKeyInput: $("cloudKeyInput"), btnCloudConnect: $("btnCloudConnect"),
       optDefaultHints: $("optDefaultHints"), optDefaultStrictness: $("optDefaultStrictness"),
       optAudio: $("optAudio"),
       themeSelect: $("themeSelect"), colorModeSelect: $("colorModeSelect"), nightThemeSelect: $("nightThemeSelect"),
@@ -582,7 +588,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=16").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=17").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1082,6 +1088,7 @@ class App {
       { btn: this.el.tabDecks, panel: this.el.panelDecks, id: "tabDecks" },
       { btn: this.el.tabBackup, panel: this.el.panelBackup, id: "tabBackup" },
       { btn: this.el.tabSync, panel: this.el.panelSync, id: "tabSync" },
+      { btn: this.el.tabCloud, panel: this.el.panelCloud, id: "tabCloud" },
       { btn: this.el.tabOptions, panel: this.el.panelOptions, id: "tabOptions" }
     ];
 
@@ -1100,6 +1107,7 @@ class App {
   renderSettings() {
     this.renderSettingsDecks();
     this.renderSettingsBackup();
+    this.renderCloud();
 
     const { el, sync, store } = this;
     if (el.ghToken) el.ghToken.value = sync.config.token || "";
@@ -1161,6 +1169,49 @@ class App {
     if (el.backupPracticedCount) el.backupPracticedCount.textContent = String(practicedCount);
   }
 
+  /** Reflects the optional cloud-sync state in the Cloud Sync panel. */
+  renderCloud() {
+    const { el, cloud } = this;
+    const on = cloud.configured;
+    if (el.cloudKeyField) el.cloudKeyField.hidden = !on;
+    if (el.cloudKeyActions) el.cloudKeyActions.hidden = !on;
+    if (el.cloudKey) el.cloudKey.value = on ? cloud.displayKey : "";
+    if (el.btnCloudEnable) el.btnCloudEnable.hidden = on;
+    if (el.btnCloudSync) el.btnCloudSync.hidden = !on;
+    if (el.btnCloudDisable) el.btnCloudDisable.hidden = !on;
+    if (el.cloudStatus) {
+      const last = cloud.config.lastSynced;
+      el.cloudStatus.className = "status";
+      el.cloudStatus.textContent = last ? `Last synced ${timeAgo(last)}` : "";
+    }
+  }
+
+  /** Runs one cloud sync from the Settings panel, with status feedback. */
+  async cloudSyncNow() {
+    const { el, cloud } = this;
+    if (!cloud.configured) return;
+    if (el.btnCloudSync) el.btnCloudSync.disabled = true;
+    if (el.cloudStatus) {
+      el.cloudStatus.className = "status";
+      el.cloudStatus.textContent = "Syncing…";
+    }
+    try {
+      await cloud.sync();
+      if (el.cloudStatus) {
+        el.cloudStatus.className = "status ok";
+        el.cloudStatus.textContent = "Synced just now";
+      }
+      this.renderPractice();
+    } catch (err) {
+      if (el.cloudStatus) {
+        el.cloudStatus.className = "status error";
+        el.cloudStatus.textContent = err.message;
+      }
+    } finally {
+      if (el.btnCloudSync) el.btnCloudSync.disabled = false;
+    }
+  }
+
   bindSettings() {
     const { el } = this;
 
@@ -1168,6 +1219,7 @@ class App {
     el.tabDecks?.addEventListener("click", () => this.switchSettingsTab("tabDecks"));
     el.tabBackup?.addEventListener("click", () => this.switchSettingsTab("tabBackup"));
     el.tabSync?.addEventListener("click", () => this.switchSettingsTab("tabSync"));
+    el.tabCloud?.addEventListener("click", () => this.switchSettingsTab("tabCloud"));
     el.tabOptions?.addEventListener("click", () => this.switchSettingsTab("tabOptions"));
 
     // Panel A: Decks
@@ -1304,7 +1356,62 @@ class App {
       }
     });
 
-    // Panel D: Options
+    // Panel D: Cloud Sync (optional, local-first)
+    const setCloudStatus = (text, cls = "status") => {
+      if (el.cloudStatus) {
+        el.cloudStatus.className = cls;
+        el.cloudStatus.textContent = text;
+      }
+    };
+    const cloudBusy = (busy) => {
+      for (const b of [el.btnCloudEnable, el.btnCloudSync, el.btnCloudConnect]) if (b) b.disabled = busy;
+    };
+
+    el.btnCloudEnable?.addEventListener("click", async () => {
+      this.cloud.generate();
+      this.renderCloud();
+      await this.cloudSyncNow();
+    });
+
+    el.btnCloudSync?.addEventListener("click", () => this.cloudSyncNow());
+
+    el.btnCloudCopy?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(this.cloud.displayKey);
+        setCloudStatus("Key copied.", "status ok");
+      } catch {
+        el.cloudKey?.select();
+        setCloudStatus("Copy failed - select and copy the key.", "status error");
+      }
+    });
+
+    el.btnCloudConnect?.addEventListener("click", async () => {
+      if (!this.cloud.setKey(el.cloudKeyInput?.value || "")) {
+        setCloudStatus("That doesn't look like a valid sync key.", "status error");
+        return;
+      }
+      if (el.cloudKeyInput) el.cloudKeyInput.value = "";
+      this.renderCloud();
+      cloudBusy(true);
+      setCloudStatus("Checking…");
+      try {
+        const info = await this.cloud.testConnection();
+        setCloudStatus(info.empty ? "Connected. Nothing stored yet." : "Connected.", "status ok");
+      } catch (err) {
+        setCloudStatus(err.message, "status error");
+      } finally {
+        cloudBusy(false);
+      }
+    });
+
+    el.btnCloudDisable?.addEventListener("click", () => {
+      if (!confirmTap(el.btnCloudDisable, "Tap again to disable")) return;
+      this.cloud.disable();
+      this.renderCloud();
+      setCloudStatus("Cloud sync is off on this device. Its remote copy is untouched.");
+    });
+
+    // Panel E: Options
     el.optDefaultHints?.addEventListener("change", () => {
       this.store.state.prefs.defaultShowHints = el.optDefaultHints.checked;
       this.store.save();

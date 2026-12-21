@@ -26,7 +26,7 @@ function createMockStorage() {
 }
 
 /* =========================================================================
-   Scenario 1: Tab Navigation Isolation (#settingsModal)
+   Scenario 1: Tab Navigation Isolation (#manageModal, #31)
    ========================================================================= */
 
 test("Scenario 1: Tab Navigation Isolation: switching tabs does not reset form state or unbind handlers", () => {
@@ -56,13 +56,13 @@ test("Scenario 1: Tab Navigation Isolation: switching tabs does not reset form s
   const tabDecks = createTabPair("tabDecks");
   const tabBackup = createTabPair("tabBackup");
   const tabSync = createTabPair("tabSync");
-  const tabOptions = createTabPair("tabOptions");
+  const tabCloud = createTabPair("tabCloud");
 
   const tabs = [
     { id: "tabDecks", btn: tabDecks.btn, panel: tabDecks.panel },
     { id: "tabBackup", btn: tabBackup.btn, panel: tabBackup.panel },
     { id: "tabSync", btn: tabSync.btn, panel: tabSync.panel },
-    { id: "tabOptions", btn: tabOptions.btn, panel: tabOptions.panel }
+    { id: "tabCloud", btn: tabCloud.btn, panel: tabCloud.panel }
   ];
 
   function switchTab(activeId) {
@@ -79,8 +79,7 @@ test("Scenario 1: Tab Navigation Isolation: switching tabs does not reset form s
     importText: "Prompt1\tAnswer1",
     ghToken: "ghp_secure_token_12345",
     ghRepo: "user/reflex-repo",
-    ghPath: "custom-path.json",
-    optStrictness: "strict"
+    ghPath: "custom-path.json"
   };
 
   // 1. Initial State: tabDecks is active
@@ -89,7 +88,7 @@ test("Scenario 1: Tab Navigation Isolation: switching tabs does not reset form s
   assert.equal(tabDecks.panel.hidden, false);
   assert.equal(tabBackup.panel.hidden, true);
   assert.equal(tabSync.panel.hidden, true);
-  assert.equal(tabOptions.panel.hidden, true);
+  assert.equal(tabCloud.panel.hidden, true);
 
   // 2. Switch to tabBackup
   switchTab("tabBackup");
@@ -107,18 +106,18 @@ test("Scenario 1: Tab Navigation Isolation: switching tabs does not reset form s
   assert.equal(formState.ghRepo, "user/reflex-repo", "ghRepo input preserved");
   assert.equal(formState.ghPath, "custom-path.json", "ghPath input preserved");
 
-  // 4. Switch to tabOptions
-  switchTab("tabOptions");
-  assert.equal(tabOptions.btn.getAttribute("aria-selected"), "true");
-  assert.equal(tabOptions.panel.hidden, false);
+  // 4. Switch to tabCloud
+  switchTab("tabCloud");
+  assert.equal(tabCloud.btn.getAttribute("aria-selected"), "true");
+  assert.equal(tabCloud.panel.hidden, false);
   assert.equal(tabSync.panel.hidden, true);
-  assert.equal(formState.optStrictness, "strict", "optStrictness value preserved");
+  assert.equal(formState.ghPath, "custom-path.json", "ghPath value preserved");
 
   // 5. Switch back to tabDecks
   switchTab("tabDecks");
   assert.equal(tabDecks.btn.getAttribute("aria-selected"), "true");
   assert.equal(tabDecks.panel.hidden, false);
-  assert.equal(tabOptions.panel.hidden, true);
+  assert.equal(tabCloud.panel.hidden, true);
   assert.equal(formState.importText, "Prompt1\tAnswer1", "importText remains untouched");
   assert.equal(formState.ghToken, "ghp_secure_token_12345", "ghToken remains untouched");
 });

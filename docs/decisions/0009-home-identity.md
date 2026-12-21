@@ -41,7 +41,8 @@ Impeccable mockups were drawn (`specs/16-bolder-home.md`).
   under `prefers-reduced-motion`). Tope, 2026-12-21: the app gets its themes from
   `ui-themes`, so any distinctive palette is a `ui-themes` theme, not app code.
 - Mockups: `/tmp/opencode/shots/16-r2-console-{phone,desktop}.png` and the theme
-  proofs `16-r2-theme-*`. Spec: `specs/16-bolder-home.md` (§ Round 2).
+  proofs `16-r2-theme-*` (temporary; regenerate from `specs/16-bolder-home.md` if
+  that directory is cleared). Spec: `specs/16-bolder-home.md` (§ Round 2).
 
 Round 2 offered three hybrids; Tope chose **D · Console Index** (E, "Lead
 Console", and F, "Docked Console", were the alternatives).

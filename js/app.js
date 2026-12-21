@@ -881,6 +881,8 @@ class App {
     count.className = "home-contents__count";
     count.textContent = String(group.members.length);
 
+    const name = native || group.lang;
+    link.setAttribute("aria-label", `${name} — ${group.members.length} deck${group.members.length === 1 ? "" : "s"}`);
     link.append(tick, label, count);
     li.append(link);
     return li;

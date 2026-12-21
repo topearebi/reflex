@@ -69,8 +69,7 @@ test("#16 a stable --category-* token is assigned per language, from tokens only
   assert.match(app, /function categoryForLang\(lang\)/, "a category mapper exists");
   assert.match(app, /--category-\$\{\(idx < 0 \? 5 : idx % 6\) \+ 1\}/, "categories cycle the six role tokens");
   assert.match(app, /nativeLanguageName\(/, "native names are mapped for the chapter/rail");
-  // No app-local palette: category colours come from the token names, not values.
-  assert.doesNotMatch(app, /#[0-9a-fA-F]{3,6}\b/, "app.js must not carry raw colours");
+  // Raw-colour enforcement lives in tests/theme.test.mjs (over app.css).
 });
 
 test("#16 the flat deck wall is gone; #stage is untouched", () => {

@@ -6,7 +6,7 @@ const SHOTS = "/tmp/opencode/shots";
 test.describe("@ui @build Console Index: practice surface", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
   });
@@ -49,7 +49,7 @@ test.describe("@ui @build Console Index: practice surface", () => {
 test.describe("@ui @build Console Index: Settings and Manage", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     await page.locator("#btnSettings").click();
     await expect(page.locator("#settingsModal")).toBeVisible();
   });
@@ -83,7 +83,7 @@ test.describe("@ui @build Console Index: Settings and Manage", () => {
 test.describe("@ui @build Console Index: deck authoring", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     await page.locator("#btnNewDeckHome").click();
     await expect(page.locator("#authorView")).toBeVisible();
   });

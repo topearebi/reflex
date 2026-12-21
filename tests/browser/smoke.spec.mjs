@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { expectFocused } from "./helpers.mjs";
 
 // Smoke coverage for the visible app. Tags follow the board's testing scope:
 // @ui for the surface behaviour, @build for the harness. Keep these cheap and
@@ -183,7 +184,7 @@ test.describe("@build @ui browser smoke", () => {
     const link = page.locator("#homeContentsList .home-contents__link").first();
     await link.press("Enter");
     // The link moves focus into the chapter; the global Enter handler must ignore it.
-    await expect(page.locator(".home-deck-chapter").first()).toBeFocused();
+    await expectFocused(page.locator(".home-deck-chapter").first());
     await expect(page.locator("#homeHub")).toBeVisible();
     await expect(page.locator("#stage")).toBeHidden();
     expect(page.url()).toBe(before);
@@ -192,7 +193,7 @@ test.describe("@build @ui browser smoke", () => {
   test("@ui clicking a contents link scrolls and focuses the chapter (#16)", async ({ page }) => {
     const before = page.url();
     await page.locator("#homeContentsList .home-contents__link").nth(1).click();
-    await expect(page.locator(".home-deck-chapter").nth(1)).toBeFocused();
+    await expectFocused(page.locator(".home-deck-chapter").nth(1));
     await expect(page.locator("#stage")).toBeHidden();
     expect(page.url()).toBe(before);
   });
@@ -209,7 +210,8 @@ test.describe("@build @ui browser smoke", () => {
 
   test("@ui Enter starts the drill from Home (#27 keyboard resume)", async ({ page }) => {
     await page.locator("#heroTitle").click();
-    await page.keyboard.press("Enter");
+    // Element-scoped press so the key is delivered even if the page lost focus (#69).
+    await page.locator("body").press("Enter");
     await expect(page.locator("#stage")).toBeVisible();
     await expect(page.locator("#homeHub")).toBeHidden();
   });

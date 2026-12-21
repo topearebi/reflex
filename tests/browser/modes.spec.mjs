@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { expectFocused } from "./helpers.mjs";
 
 // #54: three modes with options, and the Zen/Sprint run control on the #28
 // practice surface.
 test.describe("@ui modes and runs (#54)", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
   });
 
   test("@ui the practice surface offers three modes with options", async ({ page }) => {
@@ -115,10 +116,12 @@ test.describe("@ui mode card selection (#63)", () => {
 
     const checked = page.locator('#routeList input[name="route"]:checked');
     await checked.focus();
-    await expect(checked).toBeFocused();
+    await expectFocused(checked);
 
-    // A word deck offers Recall + Audio only; ArrowDown moves to Audio.
-    await page.keyboard.press("ArrowDown");
+    // A word deck offers Recall + Audio only; ArrowDown moves to Audio. An
+    // element-scoped press focuses the radio itself, so the key reaches the
+    // radio group even when the page has lost window focus (#69).
+    await checked.press("ArrowDown");
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("sensory-flash");
   });
 

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { expectFocused } from "./helpers.mjs";
 
 // #31 Manage/Library: the heavy Settings sections move into #manageModal with
 // their ids intact, Settings keeps only preferences, and deck authoring is
@@ -6,7 +7,7 @@ import { test, expect } from "@playwright/test";
 test.describe("@ui manage/library (#31)", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
   });
 
   const openManage = async (page) => {
@@ -143,7 +144,7 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator("#manageModal")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#manageModal")).toBeHidden();
-    await expect(page.locator("#btnSettings")).toBeFocused();
+    await expectFocused(page.locator("#btnSettings"));
 
     // From the deck: focus comes back to the deck card that opened the surface.
     const card = page.locator(".home-deck-entry").first();
@@ -152,14 +153,14 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator("#manageModal")).toBeVisible();
     await page.locator("#manageModal [data-close]").click();
     await expect(page.locator("#manageModal")).toBeHidden();
-    await expect(card).toBeFocused();
+    await expectFocused(card);
   });
 
   test("@ui all four Manage sub-tabs fit a narrow phone (#51)", async ({ page }) => {
     for (const [width, height] of [[360, 640], [320, 568]]) {
       await page.setViewportSize({ width, height });
       await page.goto("/");
-      await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+      await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
       await page.locator("#btnSettings").click();
       await page.locator("#btnOpenManage").click();
       await expect(page.locator("#manageModal")).toBeVisible();

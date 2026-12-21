@@ -45,10 +45,11 @@ delivered the substance:
   (`js/normalizer.js:73-80`) reads the target field's `system`; `modesForSystem`
   (`:83-99`) offers the levels; Practice Setup `#modeSelect` (`index.html:161-162`,
   filled at `js/app.js:974`) selects one, persisted per deck by `store.mode`
-  (`js/state.js:673-681`). Criterion 3 is met; criterion 1 is deliberately
-  *not* wanted (the locked brief: "no per-deck toggle").
+  (`js/state.js:673-681`). Practice Setup is the session's level control; the
+  originally requested deck-level strictness property is deliberately *not*
+  wanted (the locked brief: "no per-deck toggle").
 - **The deck-builder pinyin control is gone.** `#tabularDeckPinyin` was removed
-  by the v14 slice-3 editor rework (#42); `grep -rn tabularDeckPinyin index.html js tests`
+  by the v14 slice-3 editor rework (#42); `grep -rn tabularDeckPinyin index.html js`
   finds nothing.
 - **The inert global control remains.** Settings → Options "Default strictness"
   `#optDefaultStrictness` (`index.html:418-419`) writes `prefs.defaultStrictness`

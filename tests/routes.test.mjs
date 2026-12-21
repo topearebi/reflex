@@ -312,11 +312,11 @@ test("D2. Sensory Stage Pacing Expiration: timer hitting zero transitions prompt
    ========================================================================= */
 
 test("E1. Humanized Route Identifiers: user-facing labels eliminate developer jargon", () => {
-  assert.equal(ROUTE_LABELS[Routes.REFLEX], "Speed Sprint");
-  assert.equal(ROUTE_LABELS[Routes.CONTEXT_CLOZE], "Sentence Cloze");
-  assert.equal(ROUTE_LABELS[Routes.VARIABLE_CLOZE], "Grammar Gym");
+  assert.equal(ROUTE_LABELS[Routes.REFLEX], "Recall");
+  assert.equal(ROUTE_LABELS[Routes.CONTEXT_CLOZE], "Cloze");
+  assert.equal(ROUTE_LABELS[Routes.VARIABLE_CLOZE], "Cloze");
   assert.equal(ROUTE_LABELS[Routes.SENSORY_FLASH], "Audio Flashcards");
-  assert.equal(ROUTE_LABELS[Routes.STRICT_PRODUCTION], "Native Typing");
+  assert.equal(ROUTE_LABELS[Routes.STRICT_PRODUCTION], "Recall");
 });
 
 test("E2. Input capability is a property of the system, not the language (#43)", () => {

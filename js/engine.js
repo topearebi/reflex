@@ -23,6 +23,9 @@ export class RecallEngine extends EventTarget {
     this.card = null;
     this.phase = "empty";
     this._timer = null;
+    // Run shape (#54): 0 deals endlessly (Zen); >0 stops after that many cards.
+    this.dealLimit = 0;
+    this.dealt = 0;
     // Active roles are field ids (format 2); null means "use the deck's defaultPair".
     this.activePromptRole = null;
     this.activeTargetRole = null;
@@ -160,7 +163,7 @@ export class RecallEngine extends EventTarget {
     if (pool.length === 0) return null;
     if (pool.length > 1 && this.card) pool = pool.filter((c) => c.id !== this.card.id);
     const now = Date.now();
-    const weights = pool.map((c) => this.store.weight(c, now));
+    const weights = pool.map((c) => this.store.weight(c, now) * this.store.todayFreshness(c));
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < pool.length; i++) {
       r -= weights[i];
@@ -169,11 +172,50 @@ export class RecallEngine extends EventTarget {
     return this.#prepareCard(pool[pool.length - 1]);
   }
 
+  /** Starts a run: `limit` 0 = endless (Zen), >0 = a gated sprint (#54). */
+  beginRun(limit = 0) {
+    this.dealLimit = Number(limit) > 0 ? Number(limit) : 0;
+    this.dealt = 0;
+  }
+
   next() {
     clearTimeout(this._timer);
+    if (this.dealLimit > 0 && this.dealt >= this.dealLimit) {
+      this.card = null;
+      this.phase = "empty";
+      this.#emit("sprint-complete");
+      return;
+    }
     this.card = this.pick();
+    if (this.card) {
+      this.dealt++;
+      this.store?.recordSeenToday(this.card._source || this.card);
+    }
     this.phase = this.card ? "answering" : "empty";
     this.#emit("card");
+  }
+
+  /**
+   * Enter submission for the Script direction (strict production, #54): grade on
+   * the explicit commit instead of auto-advancing mid-composition.
+   */
+  submit(value) {
+    if (!this.card) return;
+    if (this.phase === "answering" && this.#matches(value)) {
+      this.phase = "advancing";
+      this.store.record(this.card, true);
+      const canonical = (this.card.answers && this.card.answers[0]) || this.card.prompt || "";
+      this.#emit("correct", { card: this.card, canonical, isSpeedMode: false });
+      this._timer = setTimeout(() => this.next(), ADVANCE_DELAY);
+    } else if (this.phase === "correcting" && this.#matches(value)) {
+      this.phase = "advancing";
+      this.#emit("corrected");
+      this._timer = setTimeout(() => this.next(), CORRECTION_DELAY);
+    } else if (this.phase === "answering") {
+      this.phase = "correcting";
+      this.store.record(this.card, false);
+      this.#emit("miss", { card: this.card, attempt: value, answer: this.card.answers[0] });
+    }
   }
 
   #onPoolChange() {

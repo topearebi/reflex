@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v28
+  // 1. Verify cache name in sw.js is updated to reflex-v29
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v28["']/,
-    "sw.js must define CACHE_NAME as reflex-v28"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v29["']/,
+    "sw.js must define CACHE_NAME as reflex-v29"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,13 +143,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=28["']/,
-    "index.html must reference css/app.css?v=28"
+    /<link[^>]+href=["']css\/app\.css\?v=29["']/,
+    "index.html must reference css/app.css?v=29"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=28["']/,
-    "index.html must reference js/app.js?v=28"
+    /<script[^>]+src=["']js\/app\.js\?v=29["']/,
+    "index.html must reference js/app.js?v=29"
   );
   assert.ok(
     !/navigator\.serviceWorker\.register/.test(htmlContent),
@@ -164,8 +164,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=28["']\)/,
-    "js/app.js must register sw.js with ?v=28 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=29["']\)/,
+    "js/app.js must register sw.js with ?v=29 query parameter"
   );
   assert.match(
     appContent,
@@ -244,7 +244,8 @@ test("Practice chooser lists only available routes (#24, #28)", () => {
     /routesForDeck\(deck\)/,
     "the mode chooser must be gated through routesForDeck"
   );
-  assert.match(appContent, /\.filter\(\(r\) => r\.available\)/, "only available routes are selectable");
+  assert.match(appContent, /info\?\.available/, "only available options are offered");
+  assert.match(appContent, /input\.disabled = !o\.info\?\.available/, "an unavailable option is disabled");
   assert.ok(!appContent.includes("isNativeTypingCompatible"), "app.js must use the capability descriptor, not the legacy inference");
 });
 
@@ -256,19 +257,17 @@ test("Deck-detail surface: no deck switcher, mode cards, home entry (#28)", () =
   assert.ok(!html.includes("routeSelect"), "index.html must not contain the old route select");
   assert.match(html, /id="routeList"/, "index.html must contain the mode-card list #routeList");
   assert.ok(!appContent.includes("deckSelect") && !appContent.includes("routeSelect"), "js/app.js must not reference the removed controls");
-  // Mode cards render a description and a scored/exposure tag per route.
-  assert.match(appContent, /ROUTE_BLURBS\[r\.value\]/, "the surface must look up ROUTE_BLURBS per route");
-  assert.match(appContent, /ROUTE_TAG_LABELS\[blurb\.tag\]/, "the surface must render the scoring tag");
+  // Mode cards render a description and a scored/exposure tag per mode (#54).
+  assert.match(appContent, /MODES\.map/, "the surface must render the three modes (#54)");
+  assert.match(appContent, /text\.textContent = anyAvailable/, "a mode card must show its blurb or its reason");
+  assert.match(appContent, /ROUTE_TAG_LABELS\[mode\.tag\]/, "the surface must render the scoring tag");
   // The cards are native radios (keyboard arrow navigation) wired to switchRoute.
-  assert.match(appContent, /input\.type = "radio"/, "mode cards must be radio inputs");
+  assert.match(appContent, /input\.type = "radio"/, "mode options must be radio inputs");
   assert.match(appContent, /el\.routeList\?\.addEventListener\("change"/, "the radiogroup must switch route on change");
   // Strictness stays the single control, listing modesForDeck.
   assert.match(appContent, /modesForDeck\(deck\)/, "the strictness control must list modesForDeck");
   // A deck change falls back when the active route is unavailable.
-  assert.match(appContent, /routes\.some\(\(r\) => r\.available && r\.value === this\.routeController\.activeRoute\)/, "an unavailable active route must fall back");
-  // Absent families render their reason, grouped by reason (the two cloze routes share one).
-  assert.match(appContent, /const byReason = new Map\(\)/, "absent families must be grouped by reason");
-  assert.match(appContent, /text\.textContent = reason/, "absent cards must show their reason");
+  assert.match(appContent, /if \(!avail\.get\(active\)\?\.available\)/, "an unavailable active route must fall back");
   // A home deck card opens the surface, not a drill; the hero keeps quick resume.
   assert.match(appContent, /store\.setDeck\(id\);\s*this\.openPractice\(\);/s, "a home deck card must open the practice surface");
   assert.match(appContent, /el\.quickResumeHero\.addEventListener\("click"/, "the hero quick resume must stay");

@@ -138,3 +138,19 @@ part of a sprint.
 ## Build
 
 (pending approval)
+
+## Build (2026-12-21, branch `opencode/54-modes-refinement`, v29)
+
+Built as decided. `js/routes.js`: `ROUTE_LABELS`/`ROUTE_BLURBS` renamed (Recall /
+Cloze / Audio Flashcards) and a `MODES` table (three modes with options) added.
+`js/state.js`: `prefs.run` (Zen/Sprint + size) and a day-scoped `seenToday` count
+(`todaySeen`/`recordSeenToday`/`todayFreshness`, `dayKey`), reset at the day
+change and not exported. `js/engine.js`: `beginRun(limit)` (a gated sprint stops
+after N and emits `sprint-complete`), the daily-freshness weight in `pick()`, and
+`submit()` for the Script direction's Enter commit. `js/app.js`: the mode chooser
+renders the three modes with option radios, a Zen/Sprint run control with a size
+select, the Script direction sets the reading→script roles, Enter submits for
+Script (no auto-advance mid-IME), and the summary sheet opens on `sprint-complete`.
+`index.html`/`css/app.css`: the run control and mode options; the sheet copy is
+"Sprint complete". Tests: `tests/modes.test.mjs` (6) and
+`tests/browser/modes.spec.mjs` (3). Version v28 → v29 plus a CHANGELOG entry.

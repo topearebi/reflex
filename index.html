@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=28" />
+  <link rel="stylesheet" href="css/app.css?v=29" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -238,6 +238,19 @@
 
         <div class="field-group">
           <span class="section-title">Mode</span>
+          <div class="run-control" id="runControl" role="group" aria-label="Run length">
+            <button type="button" id="runZen" class="chip run-control__chip" aria-pressed="true">Zen · endless</button>
+            <button type="button" id="runSprint" class="chip run-control__chip" aria-pressed="false">Sprint</button>
+            <label class="field run-control__size" id="sprintSizeField" hidden>
+              <span class="field__label">Cards</span>
+              <select id="sprintSize">
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="0">All</option>
+              </select>
+            </label>
+          </div>
           <div id="routeList" class="mode-list" role="radiogroup" aria-label="Practice mode"></div>
           <div id="routeAbsent" class="mode-absent"></div>
         </div>
@@ -522,15 +535,15 @@
   <dialog id="milestoneModal" class="sheet sheet--milestone" aria-labelledby="milestoneTitle">
     <div class="sheet__inner">
       <header class="sheet__header">
-        <h2 id="milestoneTitle">Sprint Cleared! 🎉</h2>
+        <h2 id="milestoneTitle">Sprint complete</h2>
         <button type="button" class="icon-button" data-close aria-label="Close">✕</button>
       </header>
       <div class="sheet__body milestone-body">
-        <p class="milestone-sub">Nice run. Here's your session.</p>
+        <p class="milestone-sub">Here's your sprint.</p>
         <div class="milestone-stats">
           <div class="milestone-stat">
             <span class="milestone-stat__value" id="milestoneCards">15</span>
-            <span class="milestone-stat__label">Cards Cleared</span>
+            <span class="milestone-stat__label">Cards</span>
           </div>
           <div class="milestone-stat">
             <span class="milestone-stat__value" id="milestonePace">1.4s</span>
@@ -543,13 +556,13 @@
         </div>
       </div>
       <footer class="sheet__footer">
-        <button id="btnNextSet" class="primary-button" type="button" data-close>Start Next Set</button>
+        <button id="btnNextSet" class="primary-button" type="button" data-close>New sprint</button>
       </footer>
     </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=28"></script>
+  <script type="module" src="js/app.js?v=29"></script>
 </body>
 </html>

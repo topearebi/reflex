@@ -11,7 +11,7 @@ import { CloudSync } from "./cloud-sync.js";
 import { MediaStore, isMediaId } from "./media-store.js";
 import { AudioController, AutoplaySettings } from "./audio.js";
 import { renderCloze } from "./cloze.js";
-import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, routesForDeck, availableRoutes } from "./routes.js";
+import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, availableRoutes } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
 import { mountAppearance } from "../vendor/ui-themes/js/appearance.js";
 
@@ -29,11 +29,11 @@ const MIXED_GROUP = "Other / mixed";
 
 /** Short mode names for the Home card hint (#27); the full label is on #28. */
 const SHORT_MODE_LABELS = {
-  [Routes.REFLEX]: "Speed Sprint",
+  [Routes.REFLEX]: "Recall",
   [Routes.SENSORY_FLASH]: "Audio",
   [Routes.CONTEXT_CLOZE]: "Cloze",
-  [Routes.VARIABLE_CLOZE]: "Grammar",
-  [Routes.STRICT_PRODUCTION]: "Native"
+  [Routes.VARIABLE_CLOZE]: "Cloze",
+  [Routes.STRICT_PRODUCTION]: "Recall"
 };
 
 /** The Home group label for a deck's language code (#27); empty -> Other / mixed. */
@@ -41,7 +41,7 @@ function deckGroupName(lang) {
   return lang ? languageName(lang) : MIXED_GROUP;
 }
 
-/** A compact hint of the modes a deck can run (#24/#27), e.g. "Speed Sprint · Audio +1". */
+/** A compact hint of the modes a deck can run (#24/#27), e.g. "Recall · Audio +1". */
 function deckModeHint(deck) {
   const labels = availableRoutes(deck).map((r) => SHORT_MODE_LABELS[r.value] || r.label);
   if (labels.length <= 2) return labels.join(" · ");
@@ -86,6 +86,7 @@ class App {
       btnAuthorBack: $("btnAuthorBack"),
       newDeckTitle: $("newDeckTitle"),
       modeSelect: $("modeSelect"), routeList: $("routeList"), routeAbsent: $("routeAbsent"), unitList: $("unitList"),
+      runZen: $("runZen"), runSprint: $("runSprint"), sprintSize: $("sprintSize"), sprintSizeField: $("sprintSizeField"),
       deckDetailName: $("deckDetailName"), deckDetailMeta: $("deckDetailMeta"),
       roleFrontSelect: $("roleFrontSelect"), roleBackSelect: $("roleBackSelect"), btnRoleSwapModal: $("btnRoleSwapModal"),
       sessionShowHints: $("sessionShowHints"),
@@ -233,14 +234,21 @@ class App {
 
     input.addEventListener("input", () => {
       this.routeController.handleInput(input.value);
-      this.engine.input(input.value);
+      // #54: the Script direction commits on Enter, so never auto-advance mid-IME.
+      if (this.routeController.activeRoute !== Routes.STRICT_PRODUCTION) {
+        this.engine.input(input.value);
+      }
     });
 
     input.addEventListener("keydown", (e) => {
       this.routeController.handleKeyDown(e);
-      if (e.key === "Enter" && !e.isComposing && this.routeController.activeRoute !== Routes.STRICT_PRODUCTION) {
+      if (e.key === "Enter" && !e.isComposing) {
         e.preventDefault();
-        this.engine.giveUp(input.value);
+        if (this.routeController.activeRoute === Routes.STRICT_PRODUCTION) {
+          this.engine.submit(input.value);
+        } else {
+          this.engine.giveUp(input.value);
+        }
       }
     });
 
@@ -502,6 +510,7 @@ class App {
           el.milestoneModal.close();
         }
         this.sessionStartTime = Date.now();
+        this.beginRun();
         this.engine.next();
         if (el.input && !el.input.disabled) el.input.focus({ preventScroll: true });
       });
@@ -547,6 +556,7 @@ class App {
   }
 
   startQuickResume() {
+    this.beginRun();
     this.hideHomeHub();
     this.engine.next();
     if (this.activeClozeInput && document.body.contains(this.activeClozeInput)) {
@@ -556,11 +566,48 @@ class App {
     }
   }
 
+  /** Configures the engine for the run (#54): Zen deals endlessly; a sprint is a
+   *  gated set the user sizes (0 = the whole pool). Audio Flashcards is Zen. */
+  beginRun() {
+    const route = this.routeController.activeRoute;
+    const sprint = this.store.runMode === "sprint" && route !== Routes.SENSORY_FLASH;
+    const size = this.store.sprintSize;
+    const pool = this.store.pool().length;
+    const limit = sprint ? (size > 0 ? Math.min(size, pool || size) : pool) : 0;
+    this.engine.beginRun(limit);
+    this.sessionCardsCleared = 0;
+    this.sessionStartTime = Date.now();
+  }
+
+  /** Sets the prompt/target fields for a route (#54): the Script direction shows
+   *  the deck's reading and types its script; every other route uses the deck's
+   *  default pair. */
+  applyDirection(route) {
+    if (route === Routes.STRICT_PRODUCTION) {
+      const deck = this.store.currentDeck;
+      const writing = (deck?.fields || []).find((f) => f.role === "writing");
+      const reading = deck?.defaultPair?.target;
+      this.engine.setRoles(reading || null, writing?.id || null);
+    } else {
+      this.engine.setRoles(null, null);
+    }
+  }
+
+  /** Reflects the stored run (Zen / Sprint + size) on the practice surface (#54). */
+  renderRunControl() {
+    if (!this.el.runZen || !this.el.runSprint) return;
+    const sprint = this.store.runMode === "sprint";
+    this.el.runZen.setAttribute("aria-pressed", String(!sprint));
+    this.el.runSprint.setAttribute("aria-pressed", String(sprint));
+    if (this.el.sprintSizeField) this.el.sprintSizeField.hidden = !sprint;
+    if (this.el.sprintSize) this.el.sprintSize.value = String(this.store.sprintSize);
+  }
+
   renderHomeHub() {
     const { el, store } = this;
     const deck = store.currentDeck;
     const route = this.routeController?.activeRoute || Routes.REFLEX;
-    const routeLabel = ROUTE_LABELS[route] || "Speed Sprint";
+    const routeLabel = modeForRoute(route).label;
 
     if (el.heroTitle) {
       el.heroTitle.textContent = deck?.name || "Drill";
@@ -701,7 +748,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=28").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=29").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -834,9 +881,12 @@ class App {
       setTimeout(() => el.card.classList.remove("is-accent-flash"), 220);
 
       this.sessionCardsCleared++;
-      if (this.sessionCardsCleared > 0 && this.sessionCardsCleared % 15 === 0) {
-        this.showMilestoneModal();
-      }
+    });
+
+    // A gated sprint ends itself (#54): show the summary instead of the old
+    // every-15-correct modal. Zen never interrupts.
+    engine.addEventListener("sprint-complete", () => {
+      this.showMilestoneModal();
     });
 
     engine.addEventListener("miss", ({ detail }) => {
@@ -1015,7 +1065,23 @@ class App {
     el.modeSelect?.addEventListener("change", () => this.store.setMode(el.modeSelect.value));
 
     el.routeList?.addEventListener("change", (e) => {
-      if (e.target?.name === "route" && e.target.value) this.routeController.switchRoute(e.target.value);
+      if (e.target?.name === "route" && e.target.value) {
+        this.routeController.switchRoute(e.target.value);
+        this.applyDirection(e.target.value);
+      }
+    });
+
+    el.runZen?.addEventListener("click", () => {
+      this.store.setRun("zen", this.store.sprintSize);
+      this.renderRunControl();
+    });
+    el.runSprint?.addEventListener("click", () => {
+      this.store.setRun("sprint", this.store.sprintSize);
+      this.renderRunControl();
+    });
+    el.sprintSize?.addEventListener("change", () => {
+      this.store.setRun("sprint", Number(el.sprintSize.value));
+      this.renderRunControl();
     });
 
     // Module 2: Bidirectional Role Matrix
@@ -1136,6 +1202,8 @@ class App {
     }
 
     this.renderModeCards(deck);
+    this.renderRunControl();
+    this.applyDirection(this.routeController.activeRoute);
 
     if (el.roleFrontSelect && el.roleBackSelect) {
       // The role matrix lists the deck's own fields (#41); a fieldless deck
@@ -1164,36 +1232,32 @@ class App {
   }
 
   /**
-   * Mode cards for the practice surface (#28). Valid modes are native radio
-   * cards (a radiogroup, so arrow keys move between them) carrying a one-line
-   * description and a scored/exposure tag; an absent family is a dimmed card
-   * carrying its reason (#24). The two cloze routes share one reason, so they
-   * render as one family. Selecting a card fires `change` and does not
-   * re-render, so keyboard focus is preserved.
+   * The three modes (#54) as cards. A mode with variants (Recall, Cloze) shows
+   * its options as radios inside the card; an unavailable option is disabled
+   * with its reason. A mode whose routes are all unavailable renders dimmed with
+   * the reason. Selecting a route fires `change` (bound once), so focus stays.
    */
   renderModeCards(deck) {
     const el = this.el;
     if (!el.routeList) return;
     const routes = routesForDeck(deck);
-
-    // A deck change can hide the active route; fall back to Speed Sprint (#24).
-    if (!routes.some((r) => r.available && r.value === this.routeController.activeRoute)) {
-      this.routeController.switchRoute(Routes.REFLEX);
-    }
+    const avail = new Map(routes.map((r) => [r.value, r]));
     const active = this.routeController.activeRoute;
 
-    const options = routes.filter((r) => r.available).map((r) => {
-      const blurb = ROUTE_BLURBS[r.value];
-      const card = document.createElement("label");
-      card.className = "mode-card";
-      card.dataset.route = r.value;
+    // A deck change can hide the active route; fall back to Recall (#24).
+    if (!avail.get(active)?.available) {
+      this.routeController.switchRoute(Routes.REFLEX);
+      this.applyDirection(Routes.REFLEX);
+    }
+    const current = this.routeController.activeRoute;
 
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = "route";
-      input.value = r.value;
-      input.className = "mode-card__radio";
-      input.checked = r.value === active;
+    const cards = MODES.map((mode) => {
+      const options = mode.options.map((o) => ({ ...o, info: avail.get(o.route) }));
+      const anyAvailable = options.some((o) => o.info?.available);
+
+      const card = document.createElement("div");
+      card.className = `mode-card${anyAvailable ? "" : " mode-card--disabled"}`;
+      card.dataset.mode = mode.id;
 
       const body = document.createElement("span");
       body.className = "mode-card__body";
@@ -1201,47 +1265,57 @@ class App {
       head.className = "mode-card__head";
       const label = document.createElement("span");
       label.className = "mode-card__label";
-      label.textContent = r.label;
+      label.textContent = mode.label;
       head.append(label);
-      if (blurb) {
-        const tag = document.createElement("span");
-        tag.className = `mode-card__tag mode-card__tag--${blurb.tag}`;
-        tag.textContent = ROUTE_TAG_LABELS[blurb.tag] || blurb.tag;
-        head.append(tag);
-      }
+      const tag = document.createElement("span");
+      tag.className = `mode-card__tag mode-card__tag--${mode.tag}`;
+      tag.textContent = ROUTE_TAG_LABELS[mode.tag] || mode.tag;
+      head.append(tag);
       const text = document.createElement("span");
       text.className = "mode-card__text";
-      text.textContent = blurb ? blurb.text : "";
+      text.textContent = anyAvailable
+        ? mode.blurb
+        : (options.find((o) => !o.info?.available)?.info?.reason || mode.blurb);
       body.append(head, text);
-      card.append(input, body);
+
+      if (anyAvailable && mode.optionLabel) {
+        const opts = document.createElement("span");
+        opts.className = "mode-card__opts";
+        opts.setAttribute("role", "radiogroup");
+        opts.setAttribute("aria-label", `${mode.label} ${mode.optionLabel}`);
+        for (const o of options) {
+          const lab = document.createElement("label");
+          lab.className = "mode-opt";
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = "route";
+          input.className = "mode-card__radio";
+          input.value = o.route;
+          input.checked = o.route === current && o.info?.available;
+          input.disabled = !o.info?.available;
+          if (!o.info?.available && o.info?.reason) lab.title = o.info.reason;
+          const span = document.createElement("span");
+          span.textContent = o.label;
+          lab.append(input, span);
+          opts.append(lab);
+        }
+        body.append(opts);
+      } else if (anyAvailable) {
+        // A single option with no variant control (Audio Flashcards): the card
+        // itself carries the radio.
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "route";
+        input.className = "mode-card__radio";
+        input.value = options[0].route;
+        input.checked = options[0].route === current;
+        card.append(input);
+      }
+      card.append(body);
       return card;
     });
-    el.routeList.replaceChildren(...options);
-
-    if (el.routeAbsent) {
-      const byReason = new Map();
-      for (const r of routes.filter((r) => !r.available)) {
-        if (!byReason.has(r.reason)) byReason.set(r.reason, []);
-        byReason.get(r.reason).push(r.label);
-      }
-      const absent = [];
-      for (const [reason, labels] of byReason) {
-        const card = document.createElement("div");
-        card.className = "mode-card mode-card--disabled";
-        const head = document.createElement("span");
-        head.className = "mode-card__head";
-        const label = document.createElement("span");
-        label.className = "mode-card__label";
-        label.textContent = labels.join(" · ");
-        head.append(label);
-        const text = document.createElement("span");
-        text.className = "mode-card__text";
-        text.textContent = reason;
-        card.append(head, text);
-        absent.push(card);
-      }
-      el.routeAbsent.replaceChildren(...absent);
-    }
+    el.routeList.replaceChildren(...cards);
+    if (el.routeAbsent) el.routeAbsent.replaceChildren();
   }
 
   renderUnits() {

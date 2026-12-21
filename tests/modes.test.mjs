@@ -6,7 +6,7 @@ import { RecallEngine } from "../js/engine.js";
 import { Routes, ROUTE_LABELS, MODES } from "../js/routes.js";
 
 // #54: three modes with options (Recall: Answer/Script, Cloze: Deck's word /
-// Hardest token, Audio Flashcards), Zen/Sprint runs with a chosen sprint size,
+// Least practised, Audio Flashcards), Zen/Sprint runs with a chosen sprint size,
 // and a day-scoped freshness count that deals a card less as it repeats.
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
@@ -18,7 +18,7 @@ test("#54 the modes are Recall, Cloze and Audio Flashcards", () => {
   assert.equal(ROUTE_LABELS[Routes.REFLEX], "Recall");
   assert.equal(ROUTE_LABELS[Routes.STRICT_PRODUCTION], "Recall");
   assert.deepEqual(MODES[0].options.map((o) => o.label), ["Answer", "Script"]);
-  assert.deepEqual(MODES[1].options.map((o) => o.label), ["Deck's word", "Hardest token"]);
+  assert.deepEqual(MODES[1].options.map((o) => o.label), ["Deck's word", "Least practised"]);
   assert.equal(MODES[2].optionLabel, null, "Audio Flashcards has no variant");
 });
 

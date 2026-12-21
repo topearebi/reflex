@@ -19,12 +19,12 @@ test.describe("@ui modes and runs (#54)", () => {
     await expect(modes.nth(1)).toContainText("Cloze");
     await expect(modes.nth(2)).toContainText("Audio Flashcards");
 
-    // Recall: Answer / Script; Cloze: Deck's word / Hardest token.
+    // Recall: Answer / Script; Cloze: Deck's word / Least practised.
     await expect(modes.nth(0).locator(".mode-opt")).toHaveCount(2);
     await expect(modes.nth(0)).toContainText("Answer");
     await expect(modes.nth(0)).toContainText("Script");
     await expect(modes.nth(1)).toContainText("Deck's word");
-    await expect(modes.nth(1)).toContainText("Hardest token");
+    await expect(modes.nth(1)).toContainText("Least practised");
     // Audio Flashcards has no variant control.
     await expect(modes.nth(2).locator(".mode-opt")).toHaveCount(0);
     // Exactly one route is selected across the three modes (Recall by default).

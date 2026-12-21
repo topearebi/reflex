@@ -2,7 +2,7 @@
 
 Status: **design decided (2026-12-21) — three modes with options; ready to build**. Card #54, epic #33. Decisions: `docs/decisions/0007-runs-are-infinite.md`, `docs/decisions/0008-modes-two-axes.md`.
 
-The modes are made distinct with **two axes**: a **mode** (the mechanic) and a **run** (Zen, endless and silent, or Sprint, a gated set of the user's chosen size). The mode set is **three modes** with options — **Recall** (direction: Answer / Script), **Cloze** (blank: the deck's word / the hardest token) and **Audio Flashcards** (see "Mode set" below).
+The modes are made distinct with **two axes**: a **mode** (the mechanic) and a **run** (Zen, endless and silent, or Sprint, a gated set of the user's chosen size). The mode set is **three modes** with options — **Recall** (direction: Answer / Script), **Cloze** (blank: the deck's word / the least practised) and **Audio Flashcards** (see "Mode set" below).
 
 ## The card             (from the issue; never edited here — change the card, then recopy)
 
@@ -43,7 +43,7 @@ There are really **three interactions**: **retrieve** (type), **complete** (cloz
   is the reading/meaning, the IME commits with Enter). "Native Typing" was the
   Script direction, done properly.
 - **Cloze** — *complete*: fill one blank. Option **blank**: **the deck's word** or
-  **the hardest token** (what Grammar Gym did).
+  **the least practised** (what Grammar Gym did).
 - **Audio Flashcards** — *listen*: hands-free, unscored, Zen only.
 
 "Native Typing" and "Grammar Gym" become option labels inside Recall and Cloze.

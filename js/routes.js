@@ -49,7 +49,7 @@ export const ROUTE_TAG_LABELS = Object.freeze({
 /**
  * The three modes the practice surface offers (#54), each an interaction with
  * optional variants. A mode's options map onto the routes: Recall is Answer or
- * Script, Cloze is the deck's word or the hardest token, Audio Flashcards has no
+ * Script, Cloze is the deck's word or the least practised, Audio Flashcards has no
  * variant. `optionLabel` is the heading for the variant control, or null.
  */
 export const MODES = Object.freeze([
@@ -72,7 +72,7 @@ export const MODES = Object.freeze([
     optionLabel: "Blank",
     options: [
       { id: "word", label: "Deck's word", route: Routes.CONTEXT_CLOZE, script: false },
-      { id: "hardest", label: "Hardest token", route: Routes.VARIABLE_CLOZE, script: false }
+      { id: "least", label: "Least practised", route: Routes.VARIABLE_CLOZE, script: false }
     ]
   },
   {

@@ -1367,192 +1367,214 @@ body[data-route="strict-production"] .answer-input.is-composing {
   white-space: nowrap;
 }
 
-/* ---------- Home Hub & Quick Resume Hero ---------- */
+/* ---------- Home Hub — Console Index (#16) ---------- */
 .home-hub {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 16px 0 8px; /* .app already supplies the 16px plus the safe-area bottom */
+  padding: 16px 0 calc(8px + env(safe-area-inset-bottom, 0px)); /* .app supplies the rest */
 }
 
-.home-hub__primary {
+.home-hub__content {
   display: flex;
   flex-direction: column;
   gap: 24px;
   min-width: 0;
 }
 
-.home-hub__hero {
-  width: 100%;
+/* Contents navigation: a horizontal chip row on phone, a sticky rail on desktop */
+.home-contents { min-width: 0; }
+.home-contents__label { display: none; }
+.home-contents__list {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.home-contents__list::-webkit-scrollbar { display: none; }
+.home-contents__item { flex: none; }
+.home-contents__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 5px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.home-contents__link:hover { color: var(--text); border-color: var(--border-strong); }
+.home-contents__item.is-on .home-contents__link {
+  color: var(--text);
+  background: var(--accent-tint);
+  border-color: var(--accent);
+}
+.home-contents__tick {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--c, var(--accent));
+}
+.home-contents__count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--dim); }
 
-.hero-card {
+/* The console — Impulse's current-deck display, the first wide block (#16) */
+.console {
   position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  border: 2px solid var(--border-strong);
   box-shadow: var(--shadow);
   cursor: pointer;
-  transition: transform 120ms ease, border-color 120ms ease;
 }
-
-.hero-card:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-}
-
-.hero-card__title {
-  font-size: clamp(1.4rem, 5vw, 1.85rem);
-  font-weight: 700;
-  line-height: 1.2;
-  /* Deck names carry units like "HSK 1": fill lines greedily so a balanced split
-     cannot strand the number on the next line. */
-  text-wrap: pretty;
-}
-
-.hero-card__meta {
-  font-size: 0.95rem;
-  color: var(--muted);
-}
-
-.hero-card__cta {
-  width: 100%;
-  margin-top: 8px;
-  min-height: 48px;
-}
-
-.home-hub__secondary {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-/* Pins the list label while the decks scroll under it, so a clipped grid still
-   reads as "the list continues" instead of as a broken page. The bottom padding
-   replaces the former flex gap: cards must pass under the label, not through it. */
-.home-hub__browse-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 2;
-  padding: 6px 0 10px;
-  background: var(--bg);
-}
-
-/* Home library grouped by language (#27) */
-.home-deck-groups {
-  display: block;
-}
-
-.home-deck-group {
-  margin-bottom: 18px;
-}
-
-.home-deck-group:last-child {
-  margin-bottom: 0;
-}
-
-.home-deck-group__title {
-  margin: 0 0 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.home-deck-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.home-deck-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  border-radius: var(--radius);
-  background: var(--subtle);
-  border: 1px solid var(--border);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  min-height: 48px;
-}
-
-.home-deck-card:hover {
-  border-color: var(--border-strong);
-}
-
-.home-deck-card:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.home-deck-card__name {
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.home-deck-card__meta {
-  font-size: 0.8rem;
-  color: var(--dim);
-  text-wrap: pretty;
-}
-
-.home-deck-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.home-deck-card__badge {
-  flex: none;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--ok);
-  color: var(--bg);
-  font-size: 0.65rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.home-deck-card__modes {
-  font-size: 0.75rem;
-  color: var(--dim);
-}
-
-.home-deck-card.is-current {
-  border-color: var(--ok);
-}
-
-.home-deck-card__bar {
-  position: relative;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 999px;
-  background: var(--border);
-  overflow: hidden;
-}
-
-.home-deck-card__bar::after {
+.console::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: calc(var(--mastery, 0) * 100%);
+  width: 4px;
+  background: var(--accent);
+}
+.console__main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.console__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.console__title {
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  text-wrap: pretty;
+}
+.console__meta { font-size: 0.95rem; color: var(--muted); }
+
+/* The zero-Enter demonstration: types then advances on a loop (CSS only).
+   Decorative (aria-hidden) and static under reduced motion. */
+.console__demo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: var(--radius);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+}
+.console__demo-prompt { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+.console__demo-arrow { color: var(--dim); font-size: 1.1rem; }
+.console__demo-field {
+  min-width: 4.5ch;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.console__demo-typed {
+  display: inline-block;
+  width: 3ch;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  animation: homeDemoType 3.8s steps(3, end) infinite;
+}
+.console__demo-field::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  background: var(--accent);
+  vertical-align: -0.15em;
+  animation: homeDemoBlink 1s steps(1) infinite;
+}
+.console__demo-flash {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ok);
+  opacity: 0;
+  animation: homeDemoFlash 3.8s steps(1) infinite;
+}
+.console__demo-flash::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   background: var(--ok);
-  border-radius: inherit;
+}
+@keyframes homeDemoType { 0% { width: 0; } 38%, 80% { width: 3ch; } 92%, 100% { width: 0; } }
+@keyframes homeDemoBlink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+@keyframes homeDemoFlash { 0%, 42% { opacity: 0; } 46%, 78% { opacity: 1; } 88%, 100% { opacity: 0; } }
+.console__demo-cap { font-size: 0.8rem; color: var(--dim); }
+
+.console__cta { width: 100%; min-height: 52px; margin-top: 2px; font-size: 1.05rem; }
+.console__kbd { text-align: center; font-size: 0.75rem; color: var(--dim); }
+.console__kbd kbd {
+  font-family: var(--font-mono);
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--subtle);
+  color: var(--muted);
+}
+@media (hover: none) {
+  .console__kbd { display: none; }
+}
+
+/* Instrument meter row (#16): mono readouts, decorative duplicates */
+.console__meters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 12px;
+  background: var(--surface);
+}
+.meter__k {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.meter__v { font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; }
+.meter__v small { font-size: 0.75rem; color: var(--dim); font-weight: 600; }
+
+/* Reduced motion: hold the demo on its final frame */
+@media (prefers-reduced-motion: reduce) {
+  .console__demo-typed { width: 3ch; animation: none; }
+  .console__demo-field::after { animation: none; }
+  .console__demo-flash { opacity: 1; animation: none; }
 }
 
 /* First-run cue: explains zero-Enter auto-advance */
@@ -1601,48 +1623,152 @@ body[data-route="strict-production"] .answer-input.is-composing {
 .quick-tile__label { font-weight: 600; font-size: 0.95rem; }
 .quick-tile__hint { font-size: 0.8rem; color: var(--dim); }
 
-.hero-card__kbd {
-  font-size: 0.8rem;
-  color: var(--dim);
-  text-align: center;
-}
-.hero-card__kbd kbd {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  padding: 1px 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  background: var(--subtle);
-  color: var(--muted);
-}
-@media (hover: none) {
-  .hero-card__kbd { display: none; }
+/* The library: numbered language chapters with index entries (#16) */
+.home-hub__library { display: flex; flex-direction: column; }
+
+/* Pins the list label while the index scrolls under it, so a clipped chapter
+   still reads as "the index continues" instead of as a broken page. */
+.home-hub__browse-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  padding: 6px 0 10px;
+  background: var(--bg);
 }
 
+.home-deck-groups { display: block; }
+
+.home-deck-chapter {
+  position: relative;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 72px;
+}
+.home-deck-chapter:first-child { margin-top: 6px; }
+.home-deck-chapter__ghost {
+  position: absolute;
+  top: 8px;
+  right: -4px;
+  font-size: clamp(3.5rem, 18vw, 6rem);
+  font-weight: 900;
+  line-height: 0.8;
+  color: var(--text);
+  opacity: 0.05;
+  pointer-events: none;
+  user-select: none;
+}
+.home-deck-chapter__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.home-deck-chapter__tab {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--c, var(--accent));
+}
+.home-deck-chapter__num { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--dim); }
+.home-deck-chapter__name { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
+.home-deck-chapter__native { font-size: 1rem; font-weight: 700; color: var(--muted); }
+.home-deck-chapter__count { margin-left: auto; font-family: var(--font-mono); font-size: 0.75rem; color: var(--dim); }
+
+.home-deck-entries { margin-top: 6px; }
+.home-deck-entry {
+  display: grid;
+  grid-template-columns: 1.1em minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: start;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.home-deck-entry:hover { background: var(--subtle); }
+.home-deck-entry:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.home-deck-entry__mark { font-size: 0.8rem; font-weight: 700; line-height: 1.6; color: var(--accent); }
+.home-deck-entry__label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-deck-entry__name-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.home-deck-entry__name { min-width: 0; font-weight: 700; font-size: 1rem; }
+.home-deck-entry__cur {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.home-deck-entry__modes { font-size: 0.8rem; color: var(--dim); }
+.home-deck-entry__dots {
+  flex: 1 1 12px;
+  align-self: baseline;
+  height: 0.7em;
+  border-bottom: 1px dotted var(--border-strong);
+}
+.home-deck-entry__mastery { flex: none; font-family: var(--font-mono); font-weight: 700; font-size: 0.95rem; }
+.home-deck-entry__mastery small { font-size: 0.75rem; color: var(--dim); }
+.home-deck-entry.is-current { background: var(--accent-tint); }
+
 /* Inline load-failure state, shown inside the Home Hub instead of the hidden stage */
-.home-hub[data-state="error"] .home-hub__primary,
-.home-hub[data-state="error"] .home-hub__secondary {
+.home-hub[data-state="error"] .home-contents,
+.home-hub[data-state="error"] .home-hub__content {
   display: none;
 }
 
-/* Wide screens: the hub earns the space the drill cannot use. Resume and the quick
-   actions sit in the left column, the deck library becomes a browsable right column. */
+/* Wide screens: the ToC rail beside the console and the chapter index (#16) */
 @media (min-width: 1024px) {
   body[data-view="home"] .app {
     max-width: 1120px;
   }
   body[data-view="home"] .home-hub {
     display: grid;
-    grid-template-columns: minmax(300px, 0.85fr) minmax(460px, 1.15fr);
+    grid-template-columns: 224px minmax(0, 1fr);
     gap: 40px;
     align-items: start;
   }
   body[data-view="home"] .home-hub[data-state="error"] {
     grid-template-columns: 1fr;
   }
-  body[data-view="home"] .app:has(.home-hub[data-state="error"]) {
-    max-width: var(--max);
+  body[data-view="home"] .home-error {
+    grid-column: 1 / -1;
   }
+
+  .home-contents { position: sticky; top: 24px; }
+  .home-contents__label {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .home-contents__list { flex-direction: column; gap: 2px; padding: 0; overflow: visible; }
+  .home-contents__item { flex: initial; }
+  .home-contents__link {
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font-size: 0.9rem;
+  }
+  .home-contents__link:hover { background: var(--subtle); }
+  .home-contents__item.is-on .home-contents__link { background: var(--accent-tint); }
+  .home-contents__count { margin-left: auto; }
+
+  /* Desktop: the console's meters run down its right side (instrument cluster). */
+  .console { display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 20px; align-items: start; }
+  .console__meters { grid-template-columns: 1fr; }
 }
 
 .home-error {
@@ -2226,8 +2352,7 @@ body[data-view="author"] .topbar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .nudge { animation: none; }
 
-  .hero-card { transition: border-color 120ms ease; }
-  .hero-card:hover { transform: none; }
+  .home-deck-entry { transition: none; }
 
   .sensory-tap-surface__hint { animation: none; }
 

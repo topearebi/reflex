@@ -48,11 +48,16 @@ Console", and F, "Docked Console", were the alternatives).
 
 ## Open before build
 
-- The hero demo as a **loop vs a single static `我 → wo3` frame** (default: loop,
-  static under reduced motion).
-- **Language colour-coding** via `--category-*` (default: keep).
-- The **meter row** (default: keep).
-- Console **micro-copy** (default: the existing "Current deck" / "Resume").
+Resolved at build (Tope's stated defaults, 2026-12-21; built as v30 on
+`opencode/16-bolder-home`):
+
+- The hero demo is a **loop**, collapsing to a **static** `我 → wo3` frame under
+  `prefers-reduced-motion`.
+- **Language colour-coding** via `--category-*` is kept (a stable token per
+  language, from the `LANGS` order).
+- The **meter row** is kept (mastery % / cards / streak, monospace, `aria-hidden`).
+- Console **micro-copy** stays "Current deck"; the CTA keeps #27's Start/Resume
+  label logic ("Resume Recall" until a deck has progress).
 
 ## Consequences
 
@@ -63,5 +68,6 @@ Console", and F, "Docked Console", were the alternatives).
   themes; a distinctive Reflex palette, if wanted, is a **`ui-themes` theme
   proposal** (its own repository, board, `THEME-SHEET.md` → `themes/<id>/` →
   `validate.js` → `registry.json`), not app code.
-- A visible change: per `AGENTS.md` it **waits for Tope** before any merge, and
-  the build starts only on Tope's go.
+- A visible change: per `AGENTS.md` it **waits for Tope** before any merge. Built
+  as **v30** on `opencode/16-bolder-home` (2026-12-21), left unmerged for Tope's
+  test.

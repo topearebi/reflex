@@ -27,6 +27,32 @@ const LANGS = [
 ];
 const MIXED_GROUP = "Other / mixed";
 
+/** Native names for the Home chapter watermarks and the contents rail (#16). */
+const LANG_NATIVE = {
+  ar: "العربية", zh: "中文", nl: "Nederlands", en: "English", fr: "Français",
+  de: "Deutsch", el: "Ελληνικά", he: "עברית", hi: "हिन्दी", it: "Italiano",
+  ja: "日本語", ko: "한국어", pl: "Polski", pt: "Português", ru: "Русский",
+  es: "Español", sw: "Kiswahili", tr: "Türkçe", uk: "Українська",
+  vi: "Tiếng Việt", yo: "Yorùbá"
+};
+
+/** The base language code for a tag (`zh-Hans` -> `zh`). */
+function baseLang(lang) {
+  return String(lang || "").split("-")[0].toLowerCase();
+}
+
+/** A stable `--category-*` token per language (#16), from the `LANGS` order. */
+function categoryForLang(lang) {
+  const base = baseLang(lang);
+  const idx = LANGS.findIndex(([code]) => code && code === base);
+  return `--category-${(idx < 0 ? 5 : idx % 6) + 1}`;
+}
+
+/** The native name for a language tag, or "" when none is known (#16). */
+function nativeLanguageName(lang) {
+  return LANG_NATIVE[baseLang(lang)] || "";
+}
+
 /** Short mode names for the Home card hint (#27); the full label is on #28. */
 const SHORT_MODE_LABELS = {
   [Routes.REFLEX]: "Recall",
@@ -129,6 +155,8 @@ class App {
       heroTitle: $("heroTitle"), heroMeta: $("heroMeta"), btnQuickResume: $("btnQuickResume"),
       homeDeckGrid: $("homeDeckGrid"), btnOpenPractice: $("btnOpenPractice"),
       homeDecksTitle: $("homeDecksTitle"),
+      homeContents: $("homeContents"), homeContentsList: $("homeContentsList"),
+      meterMastery: $("meterMastery"), meterCards: $("meterCards"), meterStreak: $("meterStreak"),
       homeError: $("homeError"), btnRetryDecks: $("btnRetryDecks"),
       homeIntro: $("homeIntro"), btnDismissIntro: $("btnDismissIntro"),
       heroKbdHint: $("heroKbdHint"), btnKidMode: $("btnKidMode"), btnNewDeckHome: $("btnNewDeckHome"),
@@ -637,26 +665,36 @@ class App {
       el.btnQuickResume.hidden = false;
     }
     if (el.heroKbdHint) el.heroKbdHint.hidden = false;
+
+    // Instrument meter row (#16) — aria-hidden duplicates of values announced elsewhere.
+    if (el.meterMastery) el.meterMastery.textContent = String(Math.round(store.unitMastery(deck?.cards || []) * 100));
+    if (el.meterCards) el.meterCards.textContent = String(pool.length);
+    if (el.meterStreak) el.meterStreak.textContent = String(streak);
+
     if (el.homeHub) el.homeHub.setAttribute("aria-busy", "false");
     if (el.homeIntro) el.homeIntro.hidden = Boolean(store.state.prefs.seenIntro);
 
-    // The library, grouped by language (#27).
-    if (el.homeDeckGrid) {
-      const ids = store.deckIds();
-      if (el.homeDecksTitle) {
-        el.homeDecksTitle.textContent = `${ids.length} deck${ids.length === 1 ? "" : "s"}`;
-      }
-      el.homeDeckGrid.replaceChildren(...this.renderDeckGroups(ids));
+    // The library: numbered language chapters, with a table-of-contents nav (#16).
+    const ids = store.deckIds();
+    if (el.homeDecksTitle) {
+      el.homeDecksTitle.textContent = `${ids.length} deck${ids.length === 1 ? "" : "s"}`;
     }
+    const groups = this.buildDeckGroups(ids);
+    if (el.homeDeckGrid) {
+      el.homeDeckGrid.replaceChildren(...groups.map((g, i) => this.renderDeckChapter(g, i, deck?.lang)));
+    }
+    if (el.homeContentsList) {
+      el.homeContentsList.replaceChildren(...groups.map((g, i) => this.renderContentsItem(g, i, deck?.lang)));
+    }
+    if (el.homeContents) el.homeContents.hidden = groups.length === 0;
   }
 
   /**
-   * The Home library as language-group sections (#27). Groups follow the `LANGS`
+   * The Home library as ordered language groups (#16). Groups follow the `LANGS`
    * order, with decks that declare no language (or one not listed) last.
    */
-  renderDeckGroups(ids) {
+  buildDeckGroups(ids) {
     const { store } = this;
-    const currentId = store.currentDeckId;
     const groups = new Map();
     for (const id of ids) {
       const d = store.getDeck(id);
@@ -666,84 +704,166 @@ class App {
     }
 
     const ordered = LANGS.slice(1).map(([, name]) => name);
-    const sections = [];
+    const out = [];
     for (const lang of ordered) {
-      const members = groups.get(lang);
-      if (members) sections.push(this.renderDeckGroup(lang, members, currentId));
+      if (groups.has(lang)) out.push({ lang, members: groups.get(lang) });
     }
     // The mixed bucket and any language not in the fixed order go last.
     for (const [lang, members] of groups) {
-      if (lang === MIXED_GROUP || !ordered.includes(lang)) {
-        sections.push(this.renderDeckGroup(lang, members, currentId));
-      }
+      if (lang === MIXED_GROUP || !ordered.includes(lang)) out.push({ lang, members });
     }
-    return sections;
+    return out;
   }
 
-  renderDeckGroup(lang, members, currentId) {
+  /** A numbered language chapter: head, watermark and index entries (#16). */
+  renderDeckChapter(group, index, currentLang) {
+    const { store } = this;
+    const currentId = store.currentDeckId;
+    const code = group.members[0]?.deck?.lang || "";
+    const native = nativeLanguageName(code);
+    const totalCards = group.members.reduce((sum, m) => sum + (m.deck.cards?.length || 0), 0);
+
     const section = document.createElement("section");
-    section.className = "home-deck-group";
-    section.setAttribute("aria-label", lang);
-    const title = document.createElement("h3");
-    title.className = "home-deck-group__title";
-    title.textContent = lang;
-    const grid = document.createElement("div");
-    grid.className = "home-deck-grid";
-    for (const { id, deck } of members) {
-      grid.append(this.renderDeckCard(id, deck, currentId));
+    section.className = "home-deck-chapter";
+    section.id = `home-chapter-${index + 1}`;
+    section.setAttribute("aria-label", group.lang);
+    section.style.setProperty("--c", `var(${categoryForLang(code)})`);
+
+    const ghost = document.createElement("span");
+    ghost.className = "home-deck-chapter__ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.textContent = native || group.lang;
+    if (code) ghost.setAttribute("lang", code);
+
+    const head = document.createElement("div");
+    head.className = "home-deck-chapter__head";
+    const tab = document.createElement("span");
+    tab.className = "home-deck-chapter__tab";
+    tab.setAttribute("aria-hidden", "true");
+    const num = document.createElement("span");
+    num.className = "home-deck-chapter__num";
+    num.setAttribute("aria-hidden", "true");
+    num.textContent = String(index + 1).padStart(2, "0");
+    const name = document.createElement("h3");
+    name.className = "home-deck-chapter__name";
+    name.textContent = group.lang;
+    head.append(tab, num, name);
+    if (native && native !== group.lang) {
+      const nat = document.createElement("span");
+      nat.className = "home-deck-chapter__native";
+      nat.textContent = native;
+      if (code) nat.setAttribute("lang", code);
+      head.append(nat);
     }
-    section.append(title, grid);
+    const count = document.createElement("span");
+    count.className = "home-deck-chapter__count";
+    const cardWord = totalCards === 1 ? "card" : "cards";
+    const deckWord = group.members.length === 1 ? "deck" : "decks";
+    count.textContent = `${group.members.length} ${deckWord} · ${totalCards} ${cardWord}`;
+    head.append(count);
+    section.append(ghost, head);
+
+    const entries = document.createElement("div");
+    entries.className = "home-deck-entries";
+    for (const { id, deck } of group.members) {
+      entries.append(this.renderDeckEntry(id, deck, currentId));
+    }
+    section.append(entries);
     return section;
   }
 
-  renderDeckCard(id, deck, currentId) {
+  /** One deck as an index entry: name, mode hint, dotted leader, mastery (#16). */
+  renderDeckEntry(id, deck, currentId) {
     const { store } = this;
     const isCurrent = id === currentId;
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "home-deck-card";
+    const entry = document.createElement("button");
+    entry.type = "button";
+    entry.className = "home-deck-entry";
     if (isCurrent) {
-      card.classList.add("is-current");
-      card.setAttribute("aria-current", "true");
+      entry.classList.add("is-current");
+      entry.setAttribute("aria-current", "true");
     }
-    card.setAttribute("aria-label", `${isCurrent ? "Current deck, " : "Open "}${deck.name}`);
+    entry.setAttribute("aria-label", `${isCurrent ? "Current deck, " : "Open "}${deck.name}`);
 
-    const head = document.createElement("span");
-    head.className = "home-deck-card__head";
+    const mark = document.createElement("span");
+    mark.className = "home-deck-entry__mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = isCurrent ? "▸" : "";
+
+    const label = document.createElement("span");
+    label.className = "home-deck-entry__label";
+
+    const nameRow = document.createElement("span");
+    nameRow.className = "home-deck-entry__name-row";
     const name = document.createElement("span");
-    name.className = "home-deck-card__name";
+    name.className = "home-deck-entry__name";
     name.textContent = deck.name;
-    head.append(name);
     if (isCurrent) {
-      const badge = document.createElement("span");
-      badge.className = "home-deck-card__badge";
-      badge.textContent = "Current";
-      head.append(badge);
+      const cur = document.createElement("span");
+      cur.className = "home-deck-entry__cur";
+      cur.textContent = "Current";
+      name.append(" ", cur);
     }
+
+    const dots = document.createElement("span");
+    dots.className = "home-deck-entry__dots";
+    dots.setAttribute("aria-hidden", "true");
 
     const mastery = Math.round(store.unitMastery(deck.cards) * 100);
-    const cardWord = deck.cards.length === 1 ? "card" : "cards";
-    const meta = document.createElement("span");
-    meta.className = "home-deck-card__meta";
-    meta.textContent = `${deck.cards.length} ${cardWord} · ${mastery}% known`;
+    const masteryEl = document.createElement("span");
+    masteryEl.className = "home-deck-entry__mastery";
+    masteryEl.textContent = String(mastery);
+    const pct = document.createElement("small");
+    pct.textContent = "%";
+    masteryEl.append(pct);
+    nameRow.append(name, dots, masteryEl);
 
     const modes = document.createElement("span");
-    modes.className = "home-deck-card__modes";
+    modes.className = "home-deck-entry__modes";
     modes.textContent = deckModeHint(deck);
+    label.append(nameRow, modes);
 
-    const bar = document.createElement("span");
-    bar.className = "home-deck-card__bar";
-    bar.setAttribute("aria-hidden", "true");
-    bar.style.setProperty("--mastery", (mastery / 100).toFixed(2));
-
-    card.append(head, meta, modes, bar);
-    card.addEventListener("click", () => {
-      // A deck card opens the deck-detail / mode-chooser surface (#28); the
-      // hero keeps the quick-resume path.
+    entry.append(mark, label);
+    entry.addEventListener("click", () => {
+      // A deck entry opens the deck-detail / mode-chooser surface (#28); the
+      // console keeps the quick-resume path.
       store.setDeck(id);
       this.openPractice();
     });
-    return card;
+    return entry;
+  }
+
+  /** One table-of-contents row/chip for a language chapter (#16). */
+  renderContentsItem(group, index, currentLang) {
+    const code = group.members[0]?.deck?.lang || "";
+    const isOn = baseLang(code) === baseLang(currentLang) && (code !== "" || currentLang === "");
+    const li = document.createElement("li");
+    li.className = "home-contents__item";
+    if (isOn) {
+      li.classList.add("is-on");
+      li.setAttribute("aria-current", "true");
+    }
+    const link = document.createElement("a");
+    link.className = "home-contents__link";
+    link.href = `#home-chapter-${index + 1}`;
+
+    const tick = document.createElement("span");
+    tick.className = "home-contents__tick";
+    tick.setAttribute("aria-hidden", "true");
+    tick.style.setProperty("--c", `var(${categoryForLang(code)})`);
+
+    const label = document.createElement("span");
+    label.className = "home-contents__name";
+    label.textContent = nativeLanguageName(code) || group.lang;
+    if (code) label.setAttribute("lang", code);
+
+    const count = document.createElement("span");
+    count.className = "home-contents__count";
+    count.textContent = String(group.members.length);
+
+    link.append(tick, label, count);
+    li.append(link);
+    return li;
   }
 
   showMilestoneModal() {
@@ -761,7 +881,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=29").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=30").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).

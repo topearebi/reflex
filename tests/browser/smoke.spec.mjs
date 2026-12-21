@@ -6,16 +6,16 @@ import { test, expect } from "@playwright/test";
 test.describe("@build @ui browser smoke", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-card").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
   });
 
   test("@ui @build Home loads the deck grid", async ({ page }) => {
-    expect(await page.locator(".home-deck-card").count()).toBeGreaterThan(0);
+    expect(await page.locator(".home-deck-entry").count()).toBeGreaterThan(0);
     await expect(page.locator("#heroTitle")).not.toHaveText("Loading your decks…");
   });
 
   test("@ui a deck card opens the deck-detail surface", async ({ page }) => {
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await expect(page.locator("#routeList .mode-card").first()).toBeVisible();
     await expect(page.locator("#btnKidStart")).toBeVisible();
@@ -23,7 +23,7 @@ test.describe("@build @ui browser smoke", () => {
   });
 
   test("@ui the kid lock suppresses chrome and the 2s hold unlocks it (#29)", async ({ page }) => {
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
 
     await page.locator("#btnKidStart").click();
@@ -42,7 +42,7 @@ test.describe("@build @ui browser smoke", () => {
   });
 
   test("@ui releasing the kid lock hold early keeps the stage locked (#29)", async ({ page }) => {
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await page.locator("#btnKidStart").click();
     await expect(page.locator("body")).toHaveClass(/locked-stage/);
 
@@ -57,20 +57,47 @@ test.describe("@build @ui browser smoke", () => {
     await expect(page.locator("#safetyLockGlyph")).toBeVisible();
   });
 
+  test("@ui the console shows the current deck, its zero-Enter demo and the meters (#16)", async ({ page }) => {
+    await expect(page.locator(".console__eyebrow")).toHaveText("Current deck");
+    await expect(page.locator("#heroTitle")).not.toHaveText("Loading your decks…");
+    await expect(page.locator(".console__demo-prompt")).toHaveText("我");
+    await expect(page.locator(".console__demo-typed")).toHaveText("wo3");
+    await expect(page.locator(".console__demo-flash")).toHaveText("Advance");
+    await expect(page.locator(".console__demo-cap")).toContainText("advances on its own");
+    await expect(page.locator(".console__meters .meter")).toHaveCount(3);
+    // The demo is decorative; the value meters duplicate announced readouts.
+    await expect(page.locator(".console__demo")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator(".console__meters")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator("#meterMastery")).not.toBeEmpty();
+    await expect(page.locator("#meterCards")).not.toBeEmpty();
+    await expect(page.locator("#meterStreak")).not.toBeEmpty();
+  });
+
   test("@ui Home groups decks by language and hints the modes (#27)", async ({ page }) => {
-    const titles = await page.locator(".home-deck-group__title").allTextContents();
+    const titles = await page.locator(".home-deck-chapter__name").allTextContents();
     expect(titles).toEqual(expect.arrayContaining(["Chinese", "French", "Yoruba"]));
 
-    const hints = await page.locator(".home-deck-card__modes").allTextContents();
+    const hints = await page.locator(".home-deck-entry__modes").allTextContents();
     expect(hints.length).toBeGreaterThan(0);
     expect(hints.every((t) => t.trim().length > 0)).toBe(true);
   });
 
+  test("@ui the table of contents lists the language chapters (#16)", async ({ page }) => {
+    const items = page.locator("#homeContentsList .home-contents__item");
+    expect(await items.count()).toBeGreaterThan(0);
+    const labels = await page.locator("#homeContentsList .home-contents__name").allTextContents();
+    expect(labels).toEqual(expect.arrayContaining(["中文", "Français", "Yorùbá", "English"]));
+    // Every entry is a link to its chapter, and the current language is marked.
+    const firstHref = await items.first().locator("a").getAttribute("href");
+    expect(firstHref).toMatch(/^#home-chapter-\d+$/);
+    await expect(page.locator("#homeContentsList .home-contents__item.is-on")).toHaveCount(1);
+  });
+
   test("@ui the current deck is marked (#27)", async ({ page }) => {
-    const current = page.locator(".home-deck-card.is-current");
+    const current = page.locator(".home-deck-entry.is-current");
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute("aria-current", "true");
-    await expect(current.locator(".home-deck-card__badge")).toHaveText("Current");
+    await expect(current.locator(".home-deck-entry__cur")).toHaveText("Current");
   });
 
   test("@ui a fresh deck offers Start, a drilled deck offers Resume (#27)", async ({ page }) => {
@@ -97,19 +124,28 @@ test.describe("@build @ui browser smoke", () => {
     });
     await page.goto("/");
     await expect(page.locator("#btnQuickResume")).toHaveText(/^Resume /);
-    const before = await page.locator(".home-deck-card.is-current .home-deck-card__name").innerText();
+    const before = await page.locator(".home-deck-entry.is-current .home-deck-entry__name").innerText();
 
     // Switch to a different, fresh deck (opens the surface), then close.
-    await page.locator(".home-deck-card:not(.is-current)").first().click();
+    await page.locator(".home-deck-entry:not(.is-current)").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#practiceModal")).toBeHidden();
 
     // Both the CTA and the mark flip live, with no reload.
     await expect(page.locator("#btnQuickResume")).toHaveText(/^Start /);
-    await expect(page.locator(".home-deck-card.is-current")).toHaveCount(1);
-    const after = await page.locator(".home-deck-card.is-current .home-deck-card__name").innerText();
+    await expect(page.locator(".home-deck-entry.is-current")).toHaveCount(1);
+    const after = await page.locator(".home-deck-entry.is-current .home-deck-entry__name").innerText();
     expect(after).not.toBe(before);
+  });
+
+  test("@ui the table-of-contents counts match the chapter entries (#16)", async ({ page }) => {
+    const entriesPerChapter = await page.locator(".home-deck-chapter").evaluateAll(
+      (chs) => chs.map((c) => c.querySelectorAll(".home-deck-entry").length)
+    );
+    const counts = (await page.locator("#homeContentsList .home-contents__count").allTextContents()).map(Number);
+    expect(counts).toEqual(entriesPerChapter);
+    expect(counts.every((c) => c >= 1)).toBe(true);
   });
 
   test("@ui Enter starts the drill from Home (#27 keyboard resume)", async ({ page }) => {

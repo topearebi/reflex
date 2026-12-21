@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=29" />
+  <link rel="stylesheet" href="css/app.css?v=30" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -43,26 +43,48 @@
       </div>
     </header>
 
-    <!-- Play First Home Hub -->
+    <!-- Play First Home Hub — Console Index (#16) -->
     <section id="homeHub" class="home-hub" aria-label="Home Hub" aria-busy="true">
       <div id="homeError" class="home-error" role="alert" hidden>
         <h2 class="home-error__title">Couldn't load your decks</h2>
         <p class="home-error__text">Check your connection and try again.</p>
         <button id="btnRetryDecks" class="primary-button" type="button">Retry</button>
       </div>
-      <div class="home-hub__primary">
-        <div class="home-hub__hero">
-          <article id="quickResumeHero" class="hero-card">
-            <h2 id="heroTitle" class="hero-card__title">Loading your decks…</h2>
-            <p id="heroMeta" class="hero-card__meta"></p>
-            <button id="btnQuickResume" class="hero-card__cta primary-button" type="button" hidden>Resume</button>
-            <p id="heroKbdHint" class="hero-card__kbd" aria-hidden="true" hidden><kbd>↵</kbd> to start</p>
-          </article>
-        </div>
+
+      <!-- Contents: a sticky language rail on desktop, a chip row on phone (#16). Filled by JS. -->
+      <nav id="homeContents" class="home-contents" aria-label="Language contents">
+        <p class="home-contents__label">Contents</p>
+        <ul id="homeContentsList" class="home-contents__list"></ul>
+      </nav>
+
+      <div class="home-hub__content">
+        <article id="quickResumeHero" class="console">
+          <div class="console__main">
+            <p class="console__eyebrow">Current deck</p>
+            <h2 id="heroTitle" class="console__title">Loading your decks…</h2>
+            <p id="heroMeta" class="console__meta"></p>
+            <div class="console__demo" aria-hidden="true">
+              <span class="console__demo-prompt" lang="zh-Hans">我</span>
+              <span class="console__demo-arrow">→</span>
+              <span class="console__demo-field"><span class="console__demo-typed">wo3</span></span>
+              <span class="console__demo-flash">Advance</span>
+            </div>
+            <p class="console__demo-cap">Type the answer — it advances on its own. No Enter.</p>
+            <button id="btnQuickResume" class="console__cta primary-button" type="button" hidden>Resume</button>
+            <p id="heroKbdHint" class="console__kbd" aria-hidden="true" hidden><kbd>↵</kbd> to start</p>
+          </div>
+          <div class="console__meters" aria-hidden="true">
+            <div class="meter"><span class="meter__k">Mastery</span><span class="meter__v"><span id="meterMastery">0</span><small>%</small></span></div>
+            <div class="meter"><span class="meter__k">Cards</span><span class="meter__v" id="meterCards">0</span></div>
+            <div class="meter"><span class="meter__k">Streak</span><span class="meter__v" id="meterStreak">0</span></div>
+          </div>
+        </article>
+
         <div id="homeIntro" class="home-intro" hidden>
           <p class="home-intro__text">Type the answer — it advances on its own.</p>
           <button id="btnDismissIntro" class="chip" type="button">Got it</button>
         </div>
+
         <div class="home-hub__quick-actions">
           <button id="btnKidMode" class="quick-tile" type="button">
             <span class="quick-tile__label">Kid mode</span>
@@ -73,13 +95,14 @@
             <span class="quick-tile__hint">Build your own</span>
           </button>
         </div>
-      </div>
-      <div class="home-hub__secondary">
-        <div class="home-hub__browse-header">
-          <span id="homeDecksTitle" class="section-title">Decks</span>
-          <button id="btnOpenPractice" class="text-button" type="button">Units &amp; Modes</button>
+
+        <div class="home-hub__library">
+          <div class="home-hub__browse-header">
+            <span id="homeDecksTitle" class="section-title">Decks</span>
+            <button id="btnOpenPractice" class="text-button" type="button">Units &amp; Modes</button>
+          </div>
+          <div id="homeDeckGrid" class="home-deck-groups"></div>
         </div>
-        <div id="homeDeckGrid" class="home-deck-groups"></div>
       </div>
     </section>
 
@@ -563,6 +586,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=29"></script>
+  <script type="module" src="js/app.js?v=30"></script>
 </body>
 </html>

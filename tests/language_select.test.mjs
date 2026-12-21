@@ -40,11 +40,11 @@ test("#52 editing seeds the select with the deck's own lang", () => {
   );
 });
 
-test("#52 the release version is v29 across the app, worker and tests", () => {
+test("#52 the release version is v30 across the app, worker and tests", () => {
   const html = read("index.html");
   const sw = read("sw.js");
-  assert.match(html, /css\/app\.css\?v=29/);
-  assert.match(html, /js\/app\.js\?v=29/);
-  assert.match(app, /sw\.js\?v=29/);
-  assert.match(sw, /const CACHE_NAME = "reflex-v29"/);
+  assert.match(html, /css\/app\.css\?v=30/);
+  assert.match(html, /js\/app\.js\?v=30/);
+  assert.match(app, /sw\.js\?v=30/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v30"/);
 });

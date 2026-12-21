@@ -1,8 +1,6 @@
 # #16: Bolder homepage redesign — options and mockups
 
-Status: **option chosen — D · Console Index (Tope, 2026-12-21)**. The mock gate
-is met, so #16 now qualifies for Ready. No app change made; the build has not
-started (it waits for Tope's go). Last checked against `main` `91632e6` (v29).
+Status: **built on `opencode/16-bolder-home` (v30, pushed, unmerged) — awaiting Tope's test. Not merged; card in Progress.** Option **D · Console Index** was chosen by Tope 2026-12-21 (the mock gate is met); the build spec is the option-D section below plus the Build note. Last checked against `main` `e63ccfd` (v29).
 
 Chosen: **D · Console Index** (round 2, below) — Impulse's current-deck console
 (the zero-Enter auto-advance display + meter row + Start/Resume) as the first
@@ -12,6 +10,34 @@ the hero demo as a **loop vs a static `我 → wo3` frame** (default: loop, stat
 under reduced motion), **keep language `--category-*` colour-coding** (default:
 keep), **keep the meter row** (default: keep), and **console micro-copy**
 (default: the existing "Current deck" / "Resume Recall").
+
+## Build — D · Console Index (2026-12-21, v30)
+
+Built on branch `opencode/16-bolder-home`, worktree `/tmp/opencode/wt-16`, off
+`main` `e63ccfd` (v29). Files: `index.html` (`#homeHub` restructured into
+`#homeContents` + `.home-hub__content`), `js/app.js` (`renderHomeHub`,
+`buildDeckGroups`, `renderDeckChapter`, `renderDeckEntry`, `renderContentsItem`;
+helpers `categoryForLang` / `nativeLanguageName`), `css/app.css` (the Home block
+replaced by the Console Index styles), version v29 → v30.
+
+- The **console** (`#quickResumeHero.console`): eyebrow "Current deck", the
+  display deck title (`#heroTitle`), the CSS-only `我 → wo3` demo + ADVANCE cue +
+  caption, the unchanged Start/Resume CTA and `↵ to start` hint, and the
+  `aria-hidden` meter row (`#meterMastery` / `#meterCards` / `#meterStreak`).
+- The **Index**: `#homeContents` (sticky rail ≥1024px, chip row on phone) over
+  numbered `.home-deck-chapter` blocks, each listing `.home-deck-entry` rows
+  (name, `deckModeHint`, dotted leader, mono mastery) with the current deck
+  `aria-current="true"` + "Current". Entries still open the #28 surface.
+- **Resolved defaults** (Tope's defaults, used): loop demo, static under
+  `prefers-reduced-motion`; keep `--category-*` per language; keep the meter row;
+  console micro-copy "Current deck" / "Resume Recall" (the CTA keeps #27's
+  `Start`/`Resume` + mode-label logic).
+- **Tests:** `tests/home_identity.test.mjs` (8, source/structure), extended
+  `tests/browser/smoke.spec.mjs` (console, contents, chapters, counts, states),
+  version pins bumped in `tests/integration.test.mjs` and the pin tests.
+  `npm test` 269 pass, `npm run test:browser` 34 pass, lint clean.
+- Screenshots: `/tmp/opencode/shots/16-build-{phone,desktop}.png` and
+  `16-build-theme-{monograph,earthy-forest,flowery,magic}.png`.
 
 **Colour is `ui-themes`, not app code (Tope, 2026-12-21).** Reflex takes its
 themes from the shared `ui-themes` library, so the D build adds **no palette**:

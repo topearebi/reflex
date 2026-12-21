@@ -350,7 +350,7 @@ test("visual.js C2. Minimum Target Sizing: all interactive controls outside full
     { selector: ".answer-input", minHeight: 48 },
     { selector: ".reveal-button", minWidth: 84, minHeight: 48 },
     { selector: ".hero-card__cta", minHeight: 48 },
-    { selector: ".home-deck-card", minHeight: 48 }
+    { selector: ".home-deck-entry", minHeight: 48 }
   ];
 
   for (const ctrl of controls) {

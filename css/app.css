@@ -308,6 +308,16 @@ body[data-view="stage"] .topbar__brand {
 .card.is-correct { border-color: var(--ok); background: linear-gradient(var(--ok-tint), var(--ok-tint)), var(--surface); }
 .card.is-miss { border-color: var(--bad); background: linear-gradient(var(--bad-tint), var(--bad-tint)), var(--surface); }
 
+/* (#68) A positioned wrapper so the speaker button can sit on the card while
+   staying outside the #card live region (its announcement stays clean). */
+.card-region { position: relative; }
+.card-region__speak {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  z-index: 5;
+}
+
 .card__badge {
   position: absolute;
   top: 10px;

@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v40 — 2026-12-21
+- A **speak button on the card** (#68, epic #64). A speaker button (`#btnSpeak`) sits on the card in the typing and cloze modes and speaks the current card's own side on demand, using the same text, voice and language as the mode (`AudioController.playCurrent`). It is shown only when speech is enabled and `speechSynthesis` exists, and is hidden in Audio Flashcards. Activating it returns focus to `#answerInput` (typing is not disturbed) and pressing it again restarts the utterance (`playCurrent` stops any in-flight speech first). The button lives in a `.card-region` wrapper **outside** the `#card` `aria-live` region, so the announcement stays clean, and reuses the `.icon-button` style (≥48px target). Version v39 → v40.
+
 ## v39 — 2026-12-21
 - A **Slow speech** option (#67, epic #64). Settings → Session Preferences gains a "Slow speech" toggle (`#optSlowSpeech`) that persists in `prefs.slowSpeech` and slows every utterance. `js/audio.js` gains `speechRate` with `setSpeechRate`/`getSpeechRate` and an exported `SLOW_SPEECH_RATE` (0.7); `_playSpeechSynthesis` sets `utterance.rate`, so both the drill and the "Speak cards aloud" reveal path slow. `js/app.js` `applyAudioPref` applies the stored preference on load (normal rate 1.0 when off) and the toggle reflects it; a bad rate falls back to 1. Version v38 → v39.
 

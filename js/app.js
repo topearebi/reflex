@@ -101,6 +101,7 @@ class App {
       btnPractice: $("btnPractice"), btnSettings: $("btnSettings"),
       btnHintToggle: $("btnHintToggle"), btnRoleFlip: $("btnRoleFlip"),
       stage: $("stage"), card: $("card"), cardBadge: $("cardBadge"), cardImage: $("cardImage"),
+      btnSpeak: $("btnSpeak"),
       prompt: $("cardPrompt"), hint: $("cardHint"), reveal: $("cardReveal"), answer: $("cardAnswer"),
       input: $("answerInput"), btnReveal: $("btnReveal"), helpLine: $("helpLine"),
       statStreak: $("statStreak"), statAccuracy: $("statAccuracy"), statPool: $("statPool"),
@@ -231,6 +232,7 @@ class App {
     this.audio.setSpeechRate(slow ? SLOW_SPEECH_RATE : 1);
     if (this.el.optAudio) this.el.optAudio.checked = enabled;
     if (this.el.optSlowSpeech) this.el.optSlowSpeech.checked = slow;
+    this.updateSpeakButton();
   }
 
   /** Mount the shared appearance controls once the engine has its manifest. */
@@ -296,6 +298,14 @@ class App {
 
     this.el.btnReveal.addEventListener("click", () => {
       this.engine.giveUp(input.value);
+      input.focus();
+    });
+
+    // (#68) Speak the card on demand: playCurrent stops any in-flight speech
+    // first, so pressing it again restarts; focus returns to the input.
+    this.el.btnSpeak?.addEventListener("click", () => {
+      const card = this.engine?.card;
+      if (card) void this.audio.playCurrent(card);
       input.focus();
     });
 
@@ -475,6 +485,21 @@ class App {
         this.el.input.disabled = false;
       }
     }
+
+    this.updateSpeakButton();
+  }
+
+  /**
+   * (#68) Shows the card speaker button only when speech is enabled, the browser
+   * supports speechSynthesis, and the route is not Audio Flashcards (which speaks
+   * on its own and hides chrome). The button lives outside the #card live region.
+   */
+  updateSpeakButton() {
+    if (!this.el.btnSpeak) return;
+    const route = this.routeController?.activeRoute;
+    const enabled = this.store.state.prefs.audioEnabled !== false;
+    const supported = typeof window !== "undefined" && Boolean(window.speechSynthesis);
+    this.el.btnSpeak.hidden = !(enabled && supported && route && route !== Routes.SENSORY_FLASH);
   }
 
   /* ---------------- home hub & quick resume ---------------- */
@@ -918,7 +943,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=39").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=40").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).

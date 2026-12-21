@@ -205,4 +205,7 @@ test("Settings has no dead global strictness control (#30)", () => {
   assert.ok(!/Default strictness/.test(html), "index.html must not offer a global 'Default strictness' control");
   assert.ok(!appContent.includes("optDefaultStrictness"), "js/app.js must not reference optDefaultStrictness");
   assert.ok(!appContent.includes("defaultStrictness"), "js/app.js must not read or write prefs.defaultStrictness");
+  // The deck-builder pinyin control (#tabularDeckPinyin) was removed by the v14 editor rework.
+  assert.ok(!html.includes("tabularDeckPinyin"), "index.html must not contain the removed #tabularDeckPinyin control");
+  assert.ok(!appContent.includes("tabularDeckPinyin"), "js/app.js must not reference #tabularDeckPinyin");
 });

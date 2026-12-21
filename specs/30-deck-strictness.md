@@ -10,22 +10,31 @@ remains is the inert global Settings control.
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 
-**Where:** `js/normalizer.js` (`modesForDeck`), deck schema, `#optDefaultStrictness`, `#tabularDeckPinyin`
+**Where:** `index.html` (`#optDefaultStrictness`), `js/app.js`
+
+**Re-scoped 2026-12-21** after card-model v2 (#38): the deck-level "strictness
+property" data change is obsolete — grading rules live on the field's `system`
+and the level is chosen by the session (`specs/typed-card-fields.md` §4). Only
+the inert Settings "Default strictness" control remains.
 
 ## Problem
-Answer-checking strictness is duplicated: it lives in Practice Setup, in Settings then Options ("Default strictness"), and in the deck builder ("Pinyin tones checking"), and the three can disagree.
+Answer-checking strictness was duplicated across Practice Setup, Settings and the
+deck builder. Card-model v2 resolved the design, leaving the Settings control
+inert: it writes `prefs.defaultStrictness`, which nothing reads.
 
 ## Proposed fix
-Make strictness a property of the deck (the data change) and remove the duplicate global and deck-builder controls. This ticket owns the data and the removal of duplicates; the single visible control is owned by #28.
+Remove the dead global control and its pref. Do not add a deck-level strictness
+property.
 
 ## Acceptance criteria
-- [ ] Strictness is stored as a deck property (with the existing inference/default fallback)
-- [ ] The duplicate controls in Settings and the deck builder are removed
-- [ ] Practice Setup reads the deck property (the override UI lives in #28)
+- [ ] The dead Settings control `#optDefaultStrictness` is removed; `js/app.js` no longer references it or `prefs.defaultStrictness`
+- [ ] The deck-builder pinyin control `#tabularDeckPinyin` is gone (already removed)
+- [ ] Practice Setup keeps reading the per-system level; no deck-level strictness property is added
 - [ ] No behaviour change to matching itself
+- [ ] Release version bumped v19 → v20
 
 ## Notes
-Owns data; #28 owns the visible control. Source: the deck-first design brief (2026-12-20).
+#28 owns the visible control.
 
 ## Re-scope (2026-12-21)
 
@@ -39,8 +48,8 @@ delivered the substance:
   (`js/state.js:673-681`). Criterion 3 is met; criterion 1 is deliberately
   *not* wanted (the locked brief: "no per-deck toggle").
 - **The deck-builder pinyin control is gone.** `#tabularDeckPinyin` was removed
-  by the v14 slice-3 editor rework (#42); `grep -rn tabularDeckPinyin` finds
-  nothing.
+  by the v14 slice-3 editor rework (#42); `grep -rn tabularDeckPinyin index.html js tests`
+  finds nothing.
 - **The inert global control remains.** Settings → Options "Default strictness"
   `#optDefaultStrictness` (`index.html:418-419`) writes `prefs.defaultStrictness`
   (`js/app.js:87`, `:1134-1135`, `:1518-1519`) which nothing reads. This is the

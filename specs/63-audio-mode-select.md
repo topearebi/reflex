@@ -1,6 +1,6 @@
 # #63: The Audio Flashcards card cannot be selected
 
-Status: built 2026-12-21 · Last verified against: `opencode/63-audio-mode-select` (v36)
+Status: merged 2026-12-21 · Last verified against: 4becbe4 (main, v36)
 
 The practice setup surface offers three mode cards (Recall, Cloze, Audio
 Flashcards). Two of them — Recall and Audio Flashcards — have no variant

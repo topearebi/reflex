@@ -1877,6 +1877,119 @@ body[data-route="sensory-flash"] .topbar,
   width: 95vw;
 }
 
+/* ---------- Module 4: full-screen deck authoring (#50) ---------- */
+
+/* Authoring takes the whole frame: no topbar, no width cap, no dialog. */
+body[data-view="author"] .app {
+  max-width: none;
+  padding: 0;
+}
+body[data-view="author"] .topbar { display: none; }
+
+.author {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.author[hidden] { display: none; }
+
+.author__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.author__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.02rem;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.author__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.author__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.author__foot .primary-button { flex: 1; }
+
+/* The card grid is the point of the view: it takes the free height and never
+   collapses to nothing the way it did inside the sheet (#50). */
+.author .deck-grid-container {
+  flex: 1 1 auto;
+  min-height: 240px;
+  max-height: none;
+  margin-top: 0;
+}
+
+/* Deck setup collapses, so the cards own the screen on a phone. */
+.author-fields { padding: 0; margin-bottom: 0; }
+
+.author-fields__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  margin-bottom: 0;
+  padding: 0 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.author-fields__head::-webkit-details-marker { display: none; }
+.author-fields__head::after {
+  content: "\25B8";
+  color: var(--dim);
+  font-size: 0.9rem;
+}
+.author-fields[open] .author-fields__head::after { content: "\25BE"; }
+
+.author-fields__count {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.author-fields__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.author-fields__actions { display: flex; justify-content: flex-end; }
+
+/* Phone-sized touch targets: a card is edited with a thumb (#50). */
+.author .deck-grid-table input,
+.author .deck-field-row select,
+.author .deck-field-row input {
+  min-height: 44px;
+}
+.author .deck-grid-table td { padding: 6px; }
+.author .deck-grid-table .btn-delete-row { min-width: 44px; min-height: 44px; }
+.author .chip { min-height: 44px; }
+.author .btn-mini { min-height: 44px; padding: 6px 10px; }
+
 .grid-actions-ribbon {
   display: flex;
   gap: 8px;

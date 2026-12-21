@@ -111,8 +111,9 @@ test("#31 deck authoring moves onto the deck, not the Settings tab", () => {
     "the deck surface's Edit cards must open the builder for the current deck"
   );
   assert.match(app, /el\.btnEditCardsDeck\.hidden = !deck/, "the deck surface must hide the action with no deck");
-  // One editor only.
-  assert.ok(html.includes('id="newDeckModal"'), "the single deck builder must stay");
+  // One editor only: the full-screen authoring view (#50).
+  assert.ok(html.includes('id="authorView"'), "the single deck builder must stay");
+  assert.equal((html.match(/id="authorView"/g) || []).length, 1, "there must be exactly one authoring surface");
 });
 
 test("#31 Manage is reached from Settings and from the deck", () => {
@@ -159,14 +160,14 @@ test("#31 the Manage dialog is a labelled tab pattern with Escape to close", () 
   }
   // The sheet closes on the shared data-close and Escape behaviour.
   assert.match(manage, /data-close/, "the Manage sheet must keep a close button");
-  assert.match(app, /for \(const dlg of \[el\.practice, el\.settings, el\.manage, el\.newDeckModal\]\)/, "Manage must join the shared dialog close handling");
+  assert.match(app, /for \(const dlg of \[el\.practice, el\.settings, el\.manage\]\)/, "Manage must join the shared dialog close handling");
   // Toasts must render above the open Manage sheet, not behind it.
   assert.match(app, /this\.el\.manage\?\.open/, "toasts must host inside the open Manage sheet");
 });
 
-test("#31 the release version is v25 across the app, worker and tests", () => {
-  assert.match(html, /css\/app\.css\?v=25/);
-  assert.match(html, /js\/app\.js\?v=25/);
-  assert.match(app, /sw\.js\?v=25/);
-  assert.match(sw, /const CACHE_NAME = "reflex-v25"/);
+test("#31/#50 the release version is v26 across the app, worker and tests", () => {
+  assert.match(html, /css\/app\.css\?v=26/);
+  assert.match(html, /js\/app\.js\?v=26/);
+  assert.match(app, /sw\.js\?v=26/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v26"/);
 });

@@ -108,7 +108,7 @@ test.describe("@ui manage/library (#31)", () => {
     await openManage(page);
     const deckName = await page.locator("#deckSummaryName").innerText();
     await page.locator("#btnEditCards").click();
-    await expect(page.locator("#newDeckModal")).toBeVisible();
+    await expect(page.locator("#authorView")).toBeVisible();
     await expect(page.locator("#newDeckTitle")).toHaveText(`Edit Deck · ${deckName}`);
   });
 
@@ -119,7 +119,7 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator("#btnEditCardsDeck")).toBeVisible();
     const deckName = await page.locator("#deckDetailName").innerText();
     await page.locator("#btnEditCardsDeck").click();
-    await expect(page.locator("#newDeckModal")).toBeVisible();
+    await expect(page.locator("#authorView")).toBeVisible();
     await expect(page.locator("#newDeckTitle")).toHaveText(`Edit Deck · ${deckName}`);
     await expect(page.locator("#tabularDeckName")).toHaveValue(deckName);
   });

@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 test.describe("@ui full-screen deck authoring (#50)", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-card").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
   });
 
   test("@ui New deck opens a full-screen view with a usable card grid", async ({ page }) => {
@@ -75,7 +75,7 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
   });
 
   test("@ui the deck surface's Edit cards opens the view for the current deck", async ({ page }) => {
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     const deckName = await page.locator("#deckDetailName").innerText();
 
@@ -122,7 +122,7 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
 
   test("@ui editing a built-in deck shows its language, not a blank select (#52)", async ({ page }) => {
     // The built-in Mandarin deck derives lang "zh-Hans", which the base list lacks.
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.locator("#btnEditCardsDeck").click();
     await expect(page.locator("#authorView")).toBeVisible();
@@ -143,7 +143,7 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
 
   test("@ui the same language shows at a phone viewport (#52)", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await page.locator("#btnEditCardsDeck").click();
     await expect(page.locator("#authorView")).toBeVisible();
     const select = page.locator("#tabularDeckLang");
@@ -153,7 +153,7 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
 
   test("@ui saving a built-in deck forks one labelled copy, not duplicates (#53)", async ({ page }) => {
     // The built-in Mandarin deck is current and first on the wall.
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.locator("#btnEditCardsDeck").click();
     await expect(page.locator("#authorView")).toBeVisible();
@@ -162,19 +162,19 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
 
     // Exactly one copy, visibly tagged with "(copy)".
     await expect(page.locator("#homeDeckGrid")).toContainText("Mandarin · HSK 1 vocabulary (copy)");
-    await expect(page.locator("#homeDeckGrid .home-deck-card", { hasText: "(copy)" })).toHaveCount(1);
+    await expect(page.locator("#homeDeckGrid .home-deck-entry", { hasText: "(copy)" })).toHaveCount(1);
 
     // Editing the built-in again updates that same copy, not a second one.
-    await page.locator('[aria-label="Open Mandarin · HSK 1 vocabulary"]').click();
+    await page.locator('[aria-label^="Open Mandarin · HSK 1 vocabulary —"]').click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.locator("#btnEditCardsDeck").click();
     await expect(page.locator("#authorView")).toBeVisible();
     await page.locator("#btnGridSave").click();
     await expect(page.locator("#homeHub")).toBeVisible();
-    await expect(page.locator("#homeDeckGrid .home-deck-card", { hasText: "(copy)" })).toHaveCount(1);
+    await expect(page.locator("#homeDeckGrid .home-deck-entry", { hasText: "(copy)" })).toHaveCount(1);
 
     // Editing the copy directly replaces it, still one custom deck.
-    await page.locator("#homeDeckGrid .home-deck-card", { hasText: "(copy)" }).click();
+    await page.locator("#homeDeckGrid .home-deck-entry", { hasText: "(copy)" }).click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.locator("#btnEditCardsDeck").click();
     await expect(page.locator("#authorView")).toBeVisible();

@@ -5,12 +5,12 @@ import { test, expect } from "@playwright/test";
 test.describe("@ui modes and runs (#54)", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-card").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
   });
 
   test("@ui the practice surface offers three modes with options", async ({ page }) => {
     // A sentence deck offers all three modes (a word deck dims Cloze).
-    await page.locator(".home-deck-card", { hasText: "Bilingual Cloze" }).click();
+    await page.locator(".home-deck-entry", { hasText: "Bilingual Cloze" }).click();
     await expect(page.locator("#practiceModal")).toBeVisible();
 
     const modes = page.locator("#routeList .mode-card");
@@ -31,7 +31,7 @@ test.describe("@ui modes and runs (#54)", () => {
   });
 
   test("@ui the run control switches Zen and Sprint and keeps a size", async ({ page }) => {
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
 
     await expect(page.locator("#runZen")).toHaveAttribute("aria-pressed", "true");
@@ -46,7 +46,7 @@ test.describe("@ui modes and runs (#54)", () => {
     // Remembered across a reopen.
     await page.locator("#practiceModal [data-close]").first().click();
     await expect(page.locator("#practiceModal")).toBeHidden();
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await expect(page.locator("#runSprint")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#sprintSize")).toHaveValue("20");
@@ -55,7 +55,7 @@ test.describe("@ui modes and runs (#54)", () => {
   test("@ui the Card sides matrix sets the face and Recall follows the field", async ({ page }) => {
     // The current (Mandarin) deck. Reverse = front pinyin, back hanzi; Recall
     // then takes the IME/Enter route because the typed field needs composing.
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.locator("#roleFrontSelect").selectOption("pinyin");
     await page.locator("#roleBackSelect").selectOption("hanzi");

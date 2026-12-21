@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
 test.describe("@ui manage/library (#31)", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-card").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
   });
 
   const openManage = async (page) => {
@@ -113,7 +113,7 @@ test.describe("@ui manage/library (#31)", () => {
   });
 
   test("@ui the deck surface carries Edit cards and opens the builder (#28)", async ({ page }) => {
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
 
     await expect(page.locator("#btnEditCardsDeck")).toBeVisible();
@@ -125,7 +125,7 @@ test.describe("@ui manage/library (#31)", () => {
   });
 
   test("@ui the deck surface opens Manage too (#31 decision 1)", async ({ page }) => {
-    await page.locator(".home-deck-card").first().click();
+    await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
 
     await expect(page.locator("#btnManageDeck")).toBeVisible();
@@ -146,7 +146,7 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator("#btnSettings")).toBeFocused();
 
     // From the deck: focus comes back to the deck card that opened the surface.
-    const card = page.locator(".home-deck-card").first();
+    const card = page.locator(".home-deck-entry").first();
     await card.click();
     await page.locator("#btnManageDeck").click();
     await expect(page.locator("#manageModal")).toBeVisible();
@@ -159,7 +159,7 @@ test.describe("@ui manage/library (#31)", () => {
     for (const [width, height] of [[360, 640], [320, 568]]) {
       await page.setViewportSize({ width, height });
       await page.goto("/");
-      await expect(page.locator(".home-deck-card").first()).toBeVisible();
+      await expect(page.locator(".home-deck-entry").first()).toBeVisible();
       await page.locator("#btnSettings").click();
       await page.locator("#btnOpenManage").click();
       await expect(page.locator("#manageModal")).toBeVisible();

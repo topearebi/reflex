@@ -482,3 +482,23 @@ test("#26 exposure: seen survives an export/merge round trip and merges by count
   assert.equal(Object.keys(store.state.progress).length, 0, "merge leaves progress untouched");
 });
 
+/* =========================================================================
+   #27 Home: Start vs Resume comes from scored progress
+   ========================================================================= */
+
+test("#27 Home: hasProgress reflects scored progress, not exposure", () => {
+  globalThis.localStorage = createMockStorage();
+  const store = new Store();
+  store.setDeck(store.createDeck({ name: "Home", lang: "en" }, [
+    { id: "h1", group: "G", unit: "U", prompt: "a", answers: ["A"] }
+  ]));
+  const card = store.currentDeck.cards[0];
+
+  assert.equal(store.hasProgress(store.currentDeckId), false, "a fresh deck offers Start");
+  store.recordSeen(card);
+  assert.equal(store.hasProgress(store.currentDeckId), false, "exposure alone is not progress");
+  store.record(card, true);
+  assert.equal(store.hasProgress(store.currentDeckId), true, "a scored answer counts as progress");
+  assert.equal(store.hasProgress("another-deck"), false, "the check is per deck");
+});
+

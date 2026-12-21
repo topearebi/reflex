@@ -56,4 +56,34 @@ test.describe("@build @ui browser smoke", () => {
     await expect(page.locator("body")).toHaveClass(/locked-stage/);
     await expect(page.locator("#safetyLockGlyph")).toBeVisible();
   });
+
+  test("@ui Home groups decks by language and hints the modes (#27)", async ({ page }) => {
+    const titles = await page.locator(".home-deck-group__title").allTextContents();
+    expect(titles).toEqual(expect.arrayContaining(["Chinese", "French", "Yoruba"]));
+
+    const hints = await page.locator(".home-deck-card__modes").allTextContents();
+    expect(hints.length).toBeGreaterThan(0);
+    expect(hints.every((t) => t.trim().length > 0)).toBe(true);
+  });
+
+  test("@ui the current deck is marked (#27)", async ({ page }) => {
+    const current = page.locator(".home-deck-card.is-current");
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute("aria-current", "true");
+    await expect(current.locator(".home-deck-card__badge")).toHaveText("Current");
+  });
+
+  test("@ui a fresh deck offers Start, a drilled deck offers Resume (#27)", async ({ page }) => {
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^Start /);
+
+    // Seed a scored progress record for the default deck, then re-load.
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "reflex_v3",
+        JSON.stringify({ version: 3, progress: { "zh-hsk1::seed": { w: 1, n: 1, c: 1, t: Date.now() } } })
+      );
+    });
+    await page.goto("/");
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^Resume /);
+  });
 });

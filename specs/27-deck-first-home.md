@@ -1,6 +1,6 @@
 # #27: Deck-first Home — group decks by language or topic, show mastery and modes
 
-Status: draft 2026-12-21 · Last verified against: 35feb3b (main, v23)
+Status: built 2026-12-21 (v24) · Last verified against: 35feb3b (main, v23)
 
 Home is deck-first only in name: the library is a flat grid with no grouping, the
 modes a deck can run are not legible, and the current deck is unmarked. This card
@@ -33,13 +33,14 @@ Folds in #21. Structural only: #16 applies the bolder identity on top. Depends o
 Checked against `main` `35feb3b` (v23). The structure is small; the one live defect
 the card exposes is the language source.
 
-- **The built-in decks have no language, so the card meta is wrong today.** Each
-  built-in deck JSON (`data/zh-hsk1.json` … `data/yo-core.json`) is `format: 2`
-  with `name`, `fields`, `defaultPair`, `speechField`, `cards` — and **no `lang`**.
-  `renderHomeHub` prints `languageName(d.lang)` (`js/app.js:574`), and
-  `languageName("")` returns `"Mixed"` (`js/app.js:32-37`), so every built-in card
-  reads "… cards · Mixed · N% known". The same call feeds the deck-detail surface
-  (`js/app.js` ~`1007`). Grouping by language needs a real language per deck.
+- **The language already exists, derived from the deck's speech field.** A built-in
+  deck JSON has no top-level `lang`, but `normalizeDeckMeta` sets `meta.lang` from
+  the speech field's `lang` (`js/state.js:409-410`): `zh-hsk1`/`zh-radicals` →
+  `zh-Hans` → Chinese, `fr-top500`/`fr-verbs` → `fr` → French, `yo-core` → `yo` →
+  Yoruba, `bilingual-cloze` → `en` → English. So `deck.lang` is populated and
+  grouping has a source — **no data change is needed**. (An earlier draft of this
+  spec read only the raw JSON, saw no `lang`, and wrongly claimed the cards showed
+  "Mixed"; corrected 2026-12-21.)
 - **The names already encode language and topic.** "Mandarin · HSK 1 vocabulary",
   "French · Top 500 words", "Yoruba · Core 50", "Bilingual Cloze Test Deck" — the
   `" · "` prefix is the language, the rest the topic. So the information exists;
@@ -86,10 +87,9 @@ the card exposes is the language source.
 
 ## Proposed design
 
-1. **A language per deck, declared.** Add `lang` to the six built-in deck JSONs
-   (`zh-CN`, `fr-FR`, `yo-NG`, and a mixed code for the bilingual deck). Group by
-   `languageName(d.lang)`; this also fixes the "Mixed" meta everywhere. Custom
-   decks already carry `lang` (the editor sets it). *(Open question 1.)*
+1. **A language per deck — already derived.** Group on `deck.lang`, which
+   `normalizeDeckMeta` fills from the deck's speech field (`js/state.js:409-410`);
+   no JSON change. Custom decks carry the `lang` the editor sets. *(Open question 1.)*
 2. **Grouped grid.** Replace the flat `.home-deck-grid` loop with group sections
    (`.home-deck-group` with a heading) under the browse header. Order groups by the
    `LANGS` order; decks with no language fall into a final "Other / mixed" group;
@@ -113,8 +113,8 @@ the card exposes is the language source.
 ## Tests                (one per criterion)
 
 - **Grouped by language.** Unit/browser: the built-in decks render under their
-  language headings (Mandarin, French, Yoruba, Other/mixed); a language code with a
-  single deck still gets a heading.
+  language headings (Chinese, French, Yoruba, English); a language with a single
+  deck still gets a heading.
 - **Mastery and modes on the card.** Unit: a card for a deck with progress shows the
   `unitMastery` percentage; the mode hint equals the short labels of
   `availableRoutes(deck)`.
@@ -140,26 +140,25 @@ the card exposes is the language source.
   not a start). The hero keeps the quick-resume path.
 - Touch targets ≥44–48px (`tests/visual.test.mjs`).
 
+## Decisions (Tope, 2026-12-21)
+
+The six open questions were answered with the recommended option. Record:
+`docs/decisions/0003-deck-first-home.md`.
+
+1. **Language source: the existing derived value.** Group on `deck.lang`, which
+   `normalizeDeckMeta` fills from the speech field (`js/state.js:409-410`); no JSON
+   change. (The earlier "declare `lang`" reading was corrected: the field is
+   already populated and a declared value would be overridden.)
+2. **Group by language**, ordered as `LANGS`, with an "Other / mixed" bucket last.
+3. **Mode hint: compact text** of the available modes (`Speed Sprint · Audio +1`),
+   the full list staying on the #28 surface.
+4. **Drilled = any progress record** for the deck (exposure-only does not count).
+5. **Current deck: `aria-current="true"` plus a "Current" badge.**
+6. **Structure only** on the existing visual language; #16 layers identity later.
+
 ## Open questions
 
-1. **Where does a deck's language come from?** Recommend: **declare `lang` in the
-   six built-in deck JSONs** (fixes the "Mixed" meta) and group on it; custom decks
-   keep their editor-set `lang`. Alternative: derive the language from the deck's
-   fields (no data change) — fuzzier, and the bilingual deck is English.
-2. **Grouping level and order.** Recommend: **group by language**, ordered as
-   `LANGS`, with an "Other / mixed" bucket last; the topic stays in the deck name.
-   Alternative: a two-level language → topic grouping (more nesting for little gain
-   at 6 decks).
-3. **Mode hint form.** Recommend: a **compact text hint** of the available modes
-   (1–2 short labels, `+N` beyond), e.g. `Speed Sprint · Audio +2`, leaving the
-   full list to the #28 surface. Alternative: icon-free counts only ("3 modes").
-4. **What counts as drilled (Start vs Resume)?** Recommend: **any progress record
-   for the deck** (`state.progress` key prefix). Alternative: only after a scored
-   correct answer; exposure-only (#26) does not count.
-5. **Current-deck mark.** Recommend: `aria-current="true"` plus a small "Current"
-   badge on the card.
-6. **Scope confirmation.** Confirm #27 ships structure only on the existing visual
-   language, with #16 layering identity on top after its mock.
+None.
 
 ## Open risk
 

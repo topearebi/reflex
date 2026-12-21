@@ -1424,6 +1424,28 @@ body[data-route="strict-production"] .answer-input.is-composing {
   background: var(--bg);
 }
 
+/* Home library grouped by language (#27) */
+.home-deck-groups {
+  display: block;
+}
+
+.home-deck-group {
+  margin-bottom: 18px;
+}
+
+.home-deck-group:last-child {
+  margin-bottom: 0;
+}
+
+.home-deck-group__title {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
 .home-deck-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -1463,6 +1485,34 @@ body[data-route="strict-production"] .answer-input.is-composing {
   font-size: 0.8rem;
   color: var(--dim);
   text-wrap: pretty;
+}
+
+.home-deck-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-deck-card__badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ok);
+  color: var(--bg);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-deck-card__modes {
+  font-size: 0.75rem;
+  color: var(--dim);
+}
+
+.home-deck-card.is-current {
+  border-color: var(--ok);
 }
 
 .home-deck-card__bar {

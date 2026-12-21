@@ -2246,17 +2246,46 @@ class App {
     el.btnGridSave?.addEventListener("click", () => {
       const deck = this.#deckFromEditor();
       if (!deck) return;
-      if (this._editingDeckId && this.store.state.customDecks[this._editingDeckId]) {
-        this.store.replaceDeck(this._editingDeckId, deck);
-      } else {
-        const deckId = this.store.createDeck(deck);
-        this.store.setDeck(deckId);
-      }
+      const savedId = this.#saveEditorDeck(deck);
+      this._editingDeckId = savedId;
+      const savedName = this.store.getDeck(savedId)?.name || deck.name;
       this.closeAuthorView();
-      this.toast(`Saved “${deck.name}” with ${deck.cards.length} cards.`);
+      this.toast(`Saved “${savedName}” with ${deck.cards.length} cards.`);
       this.renderDeck();
       this.renderHomeHub();
     });
+  }
+
+  /**
+   * Writes the editor's deck and returns its id. A custom deck is replaced in
+   * place. A built-in deck is sealed (its content comes from `data/*.json`), so
+   * it is forked once: the copy is linked by `forkOf` and tagged "<name>
+   * (copy)", and a later save of the same built-in updates that copy instead of
+   * piling up duplicates (#53).
+   */
+  #saveEditorDeck(deck) {
+    const store = this.store;
+    const editingId = this._editingDeckId;
+    if (editingId && store.state.customDecks[editingId]) {
+      store.replaceDeck(editingId, deck);
+      return editingId;
+    }
+    if (editingId && store.builtIn[editingId]) {
+      const builtInName = store.builtIn[editingId].name;
+      const meta = { ...deck };
+      if (deck.name === builtInName) meta.name = `${builtInName} (copy)`;
+      const existing = Object.keys(store.state.customDecks).find(
+        (id) => store.state.customDecks[id].forkOf === editingId
+      );
+      if (existing) {
+        store.replaceDeck(existing, meta);
+        store.setDeck(existing);
+        return existing;
+      }
+      meta.forkOf = editingId;
+      return store.createDeck(meta); // createDeck makes the copy current
+    }
+    return store.createDeck(deck);
   }
 
   /** Assembles a format-2 deck from the editor's fields, defaults and rows. */

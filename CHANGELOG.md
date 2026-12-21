@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v24 — 2026-12-21
+- Deck-first Home (#27, epic #32; folds #21). The library is grouped by language (Mandarin, French, Yoruba, then Other / mixed), in `LANGS` order; each `.home-deck-card` shows mastery (from #26) and a compact hint of the modes the deck can run (from #24), and the current deck carries a visible "Current" badge and `aria-current="true"`. The hero CTA is `Start {mode}` for a never-drilled deck and `Resume {mode}` once it has scored progress (`Store.hasProgress`), updating on a deck switch without a reload. A deck's language is the existing `deck.lang` that `normalizeDeckMeta` derives from its speech field, so no data change. Structure only; #16 layers the identity later. Keyboard resume unchanged. Version v23 → v24.
+
 ## v23 — 2026-12-21
 - Kid mode is a lock layer (#29, epic #33). The lock is now a state on the `RouteController` (`locked`, `enterLock`/`exitLock`), independent of the mode: it suppresses chrome (topbar/stats `inert`, `locked-stage`) and exits only on the 2s safety hold, which now returns to the deck-detail surface for the same deck instead of forcing Speed Sprint. Entry is from the deck-detail surface via a "Kid mode · locked" launch, so the deck is chosen first; the Home "Kid mode" tile opens that surface. Scoring follows the mode (audio stays unscored, #25); the audio-first stage is unchanged. Version v22 → v23.
 

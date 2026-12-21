@@ -557,3 +557,19 @@ test("A6. Unicode Enforcement & Canonical Fixtures: sample datasets assert again
   assert.equal(frElision.cards[8].answer, "fenêtre");
   assert.equal(frElision.cards[9].answer, "forêt");
 });
+
+/* =========================================================================
+   Home data (#27): each shipped deck resolves a language
+   ========================================================================= */
+
+test("#27 Home: each built-in deck carries a language on its speech field", () => {
+  // normalizeDeckMeta derives a deck's language from its speech field
+  // (js/state.js:409-410); the Home groups on that value.
+  const manifest = JSON.parse(readFileSync(new URL("../data/manifest.json", import.meta.url), "utf8"));
+  for (const entry of manifest.decks) {
+    const rel = entry.file.replace(/^\.\//, "");
+    const deck = JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+    const field = (deck.fields || []).find((f) => f.id === deck.speechField);
+    assert.ok(field && field.lang, `${entry.id} speech field must carry a lang`);
+  }
+});

@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v23
+  // 1. Verify cache name in sw.js is updated to reflex-v24
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v23["']/,
-    "sw.js must define CACHE_NAME as reflex-v23"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v24["']/,
+    "sw.js must define CACHE_NAME as reflex-v24"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,13 +143,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=23["']/,
-    "index.html must reference css/app.css?v=23"
+    /<link[^>]+href=["']css\/app\.css\?v=24["']/,
+    "index.html must reference css/app.css?v=24"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=23["']/,
-    "index.html must reference js/app.js?v=23"
+    /<script[^>]+src=["']js\/app\.js\?v=24["']/,
+    "index.html must reference js/app.js?v=24"
   );
   assert.ok(
     !/navigator\.serviceWorker\.register/.test(htmlContent),
@@ -164,8 +164,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=23["']\)/,
-    "js/app.js must register sw.js with ?v=23 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=24["']\)/,
+    "js/app.js must register sw.js with ?v=24 query parameter"
   );
   assert.match(
     appContent,

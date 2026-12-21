@@ -56,4 +56,66 @@ test.describe("@build @ui browser smoke", () => {
     await expect(page.locator("body")).toHaveClass(/locked-stage/);
     await expect(page.locator("#safetyLockGlyph")).toBeVisible();
   });
+
+  test("@ui Home groups decks by language and hints the modes (#27)", async ({ page }) => {
+    const titles = await page.locator(".home-deck-group__title").allTextContents();
+    expect(titles).toEqual(expect.arrayContaining(["Chinese", "French", "Yoruba"]));
+
+    const hints = await page.locator(".home-deck-card__modes").allTextContents();
+    expect(hints.length).toBeGreaterThan(0);
+    expect(hints.every((t) => t.trim().length > 0)).toBe(true);
+  });
+
+  test("@ui the current deck is marked (#27)", async ({ page }) => {
+    const current = page.locator(".home-deck-card.is-current");
+    await expect(current).toHaveCount(1);
+    await expect(current).toHaveAttribute("aria-current", "true");
+    await expect(current.locator(".home-deck-card__badge")).toHaveText("Current");
+  });
+
+  test("@ui a fresh deck offers Start, a drilled deck offers Resume (#27)", async ({ page }) => {
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^Start /);
+
+    // Seed a scored progress record for the default deck, then re-load.
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "reflex_v3",
+        JSON.stringify({ version: 3, progress: { "zh-hsk1::seed": { w: 1, n: 1, c: 1, t: Date.now() } } })
+      );
+    });
+    await page.goto("/");
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^Resume /);
+  });
+
+  test("@ui switching decks flips Start/Resume without a reload (#27)", async ({ page }) => {
+    // A drilled current deck offers Resume from the first paint.
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "reflex_v3",
+        JSON.stringify({ version: 3, progress: { "zh-hsk1::seed": { w: 1, n: 1, c: 1, t: Date.now() } } })
+      );
+    });
+    await page.goto("/");
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^Resume /);
+    const before = await page.locator(".home-deck-card.is-current .home-deck-card__name").innerText();
+
+    // Switch to a different, fresh deck (opens the surface), then close.
+    await page.locator(".home-deck-card:not(.is-current)").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#practiceModal")).toBeHidden();
+
+    // Both the CTA and the mark flip live, with no reload.
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^Start /);
+    await expect(page.locator(".home-deck-card.is-current")).toHaveCount(1);
+    const after = await page.locator(".home-deck-card.is-current .home-deck-card__name").innerText();
+    expect(after).not.toBe(before);
+  });
+
+  test("@ui Enter starts the drill from Home (#27 keyboard resume)", async ({ page }) => {
+    await page.locator("#heroTitle").click();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#stage")).toBeVisible();
+    await expect(page.locator("#homeHub")).toBeHidden();
+  });
 });

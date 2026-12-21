@@ -11,7 +11,7 @@ import { CloudSync } from "./cloud-sync.js";
 import { MediaStore, isMediaId } from "./media-store.js";
 import { AudioController, AutoplaySettings } from "./audio.js";
 import { renderCloze } from "./cloze.js";
-import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, routesForDeck } from "./routes.js";
+import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, routesForDeck, availableRoutes } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
 import { mountAppearance } from "../vendor/ui-themes/js/appearance.js";
 
@@ -25,6 +25,28 @@ const LANGS = [
   ["ru", "Russian"], ["es", "Spanish"], ["sw", "Swahili"], ["tr", "Turkish"], ["uk", "Ukrainian"],
   ["vi", "Vietnamese"], ["yo", "Yoruba"]
 ];
+const MIXED_GROUP = "Other / mixed";
+
+/** Short mode names for the Home card hint (#27); the full label is on #28. */
+const SHORT_MODE_LABELS = {
+  [Routes.REFLEX]: "Speed Sprint",
+  [Routes.SENSORY_FLASH]: "Audio",
+  [Routes.CONTEXT_CLOZE]: "Cloze",
+  [Routes.VARIABLE_CLOZE]: "Grammar",
+  [Routes.STRICT_PRODUCTION]: "Native"
+};
+
+/** The Home group label for a deck's language code (#27); empty -> Other / mixed. */
+function deckGroupName(lang) {
+  return lang ? languageName(lang) : MIXED_GROUP;
+}
+
+/** A compact hint of the modes a deck can run (#24/#27), e.g. "Speed Sprint · Audio +1". */
+function deckModeHint(deck) {
+  const labels = availableRoutes(deck).map((r) => SHORT_MODE_LABELS[r.value] || r.label);
+  if (labels.length <= 2) return labels.join(" · ");
+  return `${labels.slice(0, 2).join(" · ")} +${labels.length - 2}`;
+}
 const PREVIEW_TOKENS = 10;
 const $ = (id) => document.getElementById(id);
 
@@ -545,48 +567,119 @@ class App {
       el.heroMeta.textContent = `${routeLabel} · ${pool.length} card${pool.length === 1 ? "" : "s"} to go · ${streak} streak`;
     }
     if (el.btnQuickResume) {
-      el.btnQuickResume.textContent = `Resume ${routeLabel}`;
+      // Start for a deck with no scored progress, Resume once it has some (#27).
+      const verb = deck && store.hasProgress(deck.id) ? "Resume" : "Start";
+      el.btnQuickResume.textContent = `${verb} ${routeLabel}`;
       el.btnQuickResume.hidden = false;
     }
     if (el.heroKbdHint) el.heroKbdHint.hidden = false;
     if (el.homeHub) el.homeHub.setAttribute("aria-busy", "false");
     if (el.homeIntro) el.homeIntro.hidden = Boolean(store.state.prefs.seenIntro);
 
-    // Render deck cards in secondary browse grid
+    // The library, grouped by language (#27).
     if (el.homeDeckGrid) {
       const ids = store.deckIds();
       if (el.homeDecksTitle) {
         el.homeDecksTitle.textContent = `${ids.length} deck${ids.length === 1 ? "" : "s"}`;
       }
-      const frag = document.createDocumentFragment();
-      for (const id of ids) {
-        const d = store.getDeck(id);
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "home-deck-card";
-        card.setAttribute("aria-label", `Switch to ${d.name}`);
-        const name = document.createElement("span");
-        name.className = "home-deck-card__name";
-        name.textContent = d.name;
-        const mastery = Math.round(store.unitMastery(d.cards) * 100);
-        const meta = document.createElement("span");
-        meta.className = "home-deck-card__meta";
-        meta.textContent = `${d.cards.length} cards · ${languageName(d.lang)} · ${mastery}% known`;
-        const bar = document.createElement("span");
-        bar.className = "home-deck-card__bar";
-        bar.setAttribute("aria-hidden", "true");
-        bar.style.setProperty("--mastery", (mastery / 100).toFixed(2));
-        card.append(name, meta, bar);
-        card.addEventListener("click", () => {
-          // A deck card opens the deck-detail / mode-chooser surface (#28); the
-          // hero keeps the quick-resume path.
-          store.setDeck(id);
-          this.openPractice();
-        });
-        frag.append(card);
-      }
-      el.homeDeckGrid.replaceChildren(frag);
+      el.homeDeckGrid.replaceChildren(...this.renderDeckGroups(ids));
     }
+  }
+
+  /**
+   * The Home library as language-group sections (#27). Groups follow the `LANGS`
+   * order, with decks that declare no language (or one not listed) last.
+   */
+  renderDeckGroups(ids) {
+    const { store } = this;
+    const currentId = store.currentDeckId;
+    const groups = new Map();
+    for (const id of ids) {
+      const d = store.getDeck(id);
+      const lang = deckGroupName(d.lang);
+      if (!groups.has(lang)) groups.set(lang, []);
+      groups.get(lang).push({ id, deck: d });
+    }
+
+    const ordered = LANGS.slice(1).map(([, name]) => name);
+    const sections = [];
+    for (const lang of ordered) {
+      const members = groups.get(lang);
+      if (members) sections.push(this.renderDeckGroup(lang, members, currentId));
+    }
+    // The mixed bucket and any language not in the fixed order go last.
+    for (const [lang, members] of groups) {
+      if (lang === MIXED_GROUP || !ordered.includes(lang)) {
+        sections.push(this.renderDeckGroup(lang, members, currentId));
+      }
+    }
+    return sections;
+  }
+
+  renderDeckGroup(lang, members, currentId) {
+    const section = document.createElement("section");
+    section.className = "home-deck-group";
+    section.setAttribute("aria-label", lang);
+    const title = document.createElement("h3");
+    title.className = "home-deck-group__title";
+    title.textContent = lang;
+    const grid = document.createElement("div");
+    grid.className = "home-deck-grid";
+    for (const { id, deck } of members) {
+      grid.append(this.renderDeckCard(id, deck, currentId));
+    }
+    section.append(title, grid);
+    return section;
+  }
+
+  renderDeckCard(id, deck, currentId) {
+    const { store } = this;
+    const isCurrent = id === currentId;
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "home-deck-card";
+    if (isCurrent) {
+      card.classList.add("is-current");
+      card.setAttribute("aria-current", "true");
+    }
+    card.setAttribute("aria-label", `${isCurrent ? "Current deck, " : "Open "}${deck.name}`);
+
+    const head = document.createElement("span");
+    head.className = "home-deck-card__head";
+    const name = document.createElement("span");
+    name.className = "home-deck-card__name";
+    name.textContent = deck.name;
+    head.append(name);
+    if (isCurrent) {
+      const badge = document.createElement("span");
+      badge.className = "home-deck-card__badge";
+      badge.textContent = "Current";
+      head.append(badge);
+    }
+
+    const mastery = Math.round(store.unitMastery(deck.cards) * 100);
+    const cardWord = deck.cards.length === 1 ? "card" : "cards";
+    const meta = document.createElement("span");
+    meta.className = "home-deck-card__meta";
+    meta.textContent = `${deck.cards.length} ${cardWord} · ${mastery}% known`;
+
+    const modes = document.createElement("span");
+    modes.className = "home-deck-card__modes";
+    modes.textContent = deckModeHint(deck);
+
+    const bar = document.createElement("span");
+    bar.className = "home-deck-card__bar";
+    bar.setAttribute("aria-hidden", "true");
+    bar.style.setProperty("--mastery", (mastery / 100).toFixed(2));
+
+    card.append(head, meta, modes, bar);
+    card.addEventListener("click", () => {
+      // A deck card opens the deck-detail / mode-chooser surface (#28); the
+      // hero keeps the quick-resume path.
+      store.setDeck(id);
+      this.openPractice();
+    });
+    return card;
   }
 
   showMilestoneModal() {
@@ -604,7 +697,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=23").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=24").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -793,7 +886,12 @@ class App {
 
     engine.addEventListener("pool", () => this.updateStats());
     store.addEventListener("stats-changed", () => this.updateStats());
-    store.addEventListener("deck-changed", () => this.renderDeck());
+    store.addEventListener("deck-changed", () => {
+      this.renderDeck();
+      // Home shows the deck walls and the Start/Resume hero, so a deck switch
+      // must refresh them live (#27).
+      if (document.body.dataset.view === "home") this.renderHomeHub();
+    });
     store.addEventListener("deck-updated", () => this.renderDeck());
     store.addEventListener("units-changed", () => this.renderDeckButton());
     store.addEventListener("save-failed", () => this.toast("Storage is full or blocked — progress may not be saved.", true));

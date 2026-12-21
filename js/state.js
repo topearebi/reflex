@@ -897,6 +897,15 @@ export class Store extends EventTarget {
     this.dispatchEvent(new CustomEvent("deck-updated"));
   }
 
+  /**
+   * True when the deck has any scored progress record (#27). Exposure-only
+   * sessions (#26) do not count, so a deck seen only in audio still offers Start.
+   */
+  hasProgress(deckId = this.currentDeckId) {
+    const prefix = `${deckId}::`;
+    return Object.keys(this.state.progress || {}).some((k) => k.startsWith(prefix));
+  }
+
   /* ---------- backup / sync payload ---------- */
 
   exportData() {

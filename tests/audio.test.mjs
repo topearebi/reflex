@@ -451,3 +451,83 @@ test("#67 slow speech slows every utterance, and off restores the normal rate", 
   });
   assert.equal(badByOption.getSpeechRate(), 1, "an invalid injected rate falls back to normal");
 });
+
+test("#70 speech is reached even when the AudioContext resume never resolves", async () => {
+  class HangingContext {
+    constructor() {
+      this.state = "suspended";
+      this.destination = {};
+    }
+    resume() {
+      return new Promise(() => {}); // never settles, like a parked autoplay context
+    }
+    createBufferSource() {
+      throw new Error("no buffer in this test");
+    }
+  }
+
+  const synth = new MockVoiceSynthesis([]);
+  const controller = new AudioController({
+    audioContext: new HangingContext(),
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  const card = { id: "hang-1", prompt: "我", speech: "我", lang: "zh-Hans" };
+  // Guard with a race so a pre-fix hang fails the assert instead of the suite.
+  const res = await Promise.race([
+    controller.playCurrent(card),
+    new Promise((r) => setTimeout(() => r({ mode: "TIMEOUT" }), 1000))
+  ]);
+
+  assert.equal(res.mode, "speech", "a never-settling AudioContext must not block speech");
+  assert.equal(synth.spoken.length, 1, "the card is spoken without the context");
+  assert.equal(synth.spoken[0].text, "我");
+  assert.equal(synth.spoken[0].lang, "zh-CN");
+});
+
+test("#70 an idle synthesizer is not cancelled, and a needed cancel precedes the utterance", async () => {
+  const events = [];
+  class CountingSynth {
+    constructor() {
+      this.speaking = false;
+      this.pending = false;
+      this.spoken = [];
+    }
+    getVoices() {
+      return [];
+    }
+    addEventListener() {}
+    speak(u) {
+      events.push(`speak:${u.text}`);
+      this.spoken.push({ text: u.text, lang: u.lang });
+      setTimeout(() => u.onend?.(), 5);
+    }
+    cancel() {
+      events.push("cancel");
+      this.speaking = false;
+      this.pending = false;
+    }
+  }
+
+  const synth = new CountingSynth();
+  const controller = new AudioController({
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  // Nothing is playing: playing a card must not cancel first (the Android drop).
+  const idle = await controller.playCurrent({ id: "idle-1", prompt: "hi", speech: "hi", lang: "en" });
+  assert.equal(idle.mode, "speech");
+  assert.deepEqual(events, ["speak:hi"], "an idle synthesizer is not cancelled before speaking");
+
+  // A live utterance: stopAll cancels, and the new utterance is queued after it.
+  synth.speaking = true;
+  events.length = 0;
+  const busy = await controller.playCurrent({ id: "busy-1", prompt: "yo", speech: "yo", lang: "en" });
+  assert.equal(busy.mode, "speech");
+  assert.deepEqual(events, ["cancel", "speak:yo"], "a busy synthesizer is cancelled, then the utterance speaks");
+});
+

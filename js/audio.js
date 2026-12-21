@@ -7,6 +7,8 @@
  * Tier 3: Silence.
  */
 
+import { detectLanguage } from "./cloze.js";
+
 export const AutoplaySettings = Object.freeze({
   MOUNT: "mount",
   REVEAL: "reveal",
@@ -465,8 +467,10 @@ export class AudioController {
         // Speak the side being drilled, never the translated answer: for a
         // "我 -> wo3" card, "wo3" is romanisation, not a word to pronounce.
         const text = card.speech || card.prompt || card.answer || card.script || "";
-        const declared = card.lang || this.speechLang || card.answerLang || "en";
-        const locale = toSpokenLocale(declared);
+        // (#66) A declared language always wins; detection runs only when
+        // neither the card nor the deck names one, and never changes the text.
+        const declared = card.lang || this.speechLang || card.answerLang || "";
+        const locale = toSpokenLocale(declared || detectLanguage(text, "en"));
         const { voice, lang } = this._resolveSpeech(locale);
         const UtteranceClass =
           typeof SpeechSynthesisUtterance !== "undefined"

@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v38 — 2026-12-21
+- Speech detects the language when nothing declares one (#66, epic #64). The fallback chain used to end at `"en"`, so a custom deck that named no language read its cards in English. `js/cloze.js` gains `detectLanguage(text, fallback)`, a script-range check (kana → `ja`, hangul → `ko`, Han → `zh`, Cyrillic → `ru`, Greek → `el`, Arabic → `ar`, Hebrew → `he`, Devanagari → `hi`, Thai → `th`; Latin/none → the fallback, `"en"`). `_playSpeechSynthesis` runs it only when neither the card nor the deck declares a language — a declared language still wins — and it changes the language only, never the spoken text. The text rule is unchanged (`card.speech` first). Version v37 → v38.
+
 ## v37 — 2026-12-21
 - Speech chooses a matching voice and a spoken locale (#65, epic #64). `_playSpeechSynthesis` used to set only `utterance.lang`, so the browser guessed a voice: the Mandarin decks' `zh-Hans` tag rarely matches an installed voice (the pre-#40 tag was `zh-CN`) and a card came out silent or in the wrong accent. The controller now maps a script tag to a spoken locale (`zh-Hans` → `zh-CN`, `zh-Hant` → `zh-TW`; every other tag unchanged), reads `speechSynthesis.getVoices()`, and sets `utterance.voice`, choosing exact tag → base language → language prefix → default and re-resolving when `voiceschanged` fires. The choice is cached per language. With no matching voice the card is still spoken, with the base language and the default voice — never silent. The spoken text rule is unchanged (`card.speech` first, never a romanisation). Version v36 → v37.
 

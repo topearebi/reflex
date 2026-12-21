@@ -49,6 +49,43 @@ export function isCJK(str) {
   return RE_CJK.test(String(str ?? ""));
 }
 
+// (#66) Script ranges for speech-language detection when nothing declares one.
+// Kana and Hangul are wider than `RE_CJK` and are tested before Han, so a
+// Japanese or Korean string is not read as Chinese.
+const RE_KANA = /[\u3040-\u30ff\u31f0-\u31ff]/; // Hiragana, Katakana (+ phonetic ext.)
+const RE_HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/;
+const RE_HAN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const RE_CYRILLIC = /[\u0400-\u04ff\u0500-\u052f]/;
+const RE_GREEK = /[\u0370-\u03ff\u1f00-\u1fff]/;
+const RE_ARABIC = /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/;
+const RE_HEBREW = /[\u0590-\u05ff]/;
+const RE_DEVANAGARI = /[\u0900-\u097f]/;
+const RE_THAI = /[\u0e00-\u0e7f]/;
+
+/**
+ * Detects a spoken-language tag from a string's script. Used for speech only,
+ * and only when neither the card nor the deck declares a language (#66); a
+ * declared language is authoritative and never reaches this function. Text with
+ * no distinctive script (Latin, digits, punctuation) returns `fallback`.
+ *
+ * @param {string} text - the text about to be spoken
+ * @param {string} [fallback="en"] - the tag to use when the script is not distinctive
+ * @returns {string} a BCP-47 language tag
+ */
+export function detectLanguage(text, fallback = "en") {
+  const s = String(text ?? "");
+  if (RE_KANA.test(s)) return "ja";
+  if (RE_HANGUL.test(s)) return "ko";
+  if (RE_HAN.test(s)) return "zh";
+  if (RE_CYRILLIC.test(s)) return "ru";
+  if (RE_GREEK.test(s)) return "el";
+  if (RE_ARABIC.test(s)) return "ar";
+  if (RE_HEBREW.test(s)) return "he";
+  if (RE_DEVANAGARI.test(s)) return "hi";
+  if (RE_THAI.test(s)) return "th";
+  return fallback;
+}
+
 /**
  * Checks whether text or card uses legacy {{c1::...}} cloze syntax.
  */

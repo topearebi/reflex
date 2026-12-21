@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
 
 // #65: speech picks a matching voice and maps a script tag to a spoken locale.
+// #66: speech detects the language from the script when nothing declares one.
 // The real speechSynthesis is stubbed so the utterance actually handed to the
 // engine can be read back, without depending on the host's installed voices.
-test.describe("@audio speech voice selection (#65)", () => {
+test.describe("@audio speech voice selection (#65) and language detection (#66)", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       const voices = [
@@ -62,5 +63,21 @@ test.describe("@audio speech voice selection (#65)", () => {
     expect(spoken[0].voiceName).toBe("Chinese (Mainland)");
     // `zh-Hans` is mapped to its spoken locale before speaking.
     expect(spoken[0].lang).toBe("zh-CN");
+  });
+
+  test("@audio an undeclared language is detected from the card's script (#66)", async ({ page }) => {
+    await page.goto("/");
+
+    const spoken = await page.evaluate(async () => {
+      const { AudioController } = await import("/js/audio.js");
+      window.__spoken.length = 0;
+      const controller = new AudioController({ autoUnlock: false });
+      // A card and deck that name no language: the Cyrillic script must decide.
+      await controller.playCurrent({ id: "ru-1", prompt: "привет", speech: "привет" });
+      return window.__spoken[window.__spoken.length - 1];
+    });
+
+    expect(spoken.text).toBe("привет");
+    expect(spoken.lang).toBe("ru");
   });
 });

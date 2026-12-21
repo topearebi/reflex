@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AudioController, toSpokenLocale } from "../js/audio.js";
+import { detectLanguage } from "../js/cloze.js";
 
 // Helper to create mock cards
 function createMockCards(count = 10) {
@@ -351,4 +352,51 @@ test("#65 speech never goes silent: no matching voice speaks with the base langu
   assert.equal(res.status, "finished");
   assert.equal(synth.spoken[0].lang, "zh", "the base language is used when no voice matches");
   assert.equal(synth.spoken[0].voice, enVoice, "the default voice is used when no voice matches");
+});
+
+test("#66 detectLanguage maps a string's script to a spoken-language tag", () => {
+  assert.equal(detectLanguage("我"), "zh", "Han → zh");
+  assert.equal(detectLanguage("こんにちは"), "ja", "kana → ja");
+  assert.equal(detectLanguage("안녕하세요"), "ko", "hangul → ko");
+  assert.equal(detectLanguage("привет"), "ru", "Cyrillic → ru");
+  assert.equal(detectLanguage("γειά"), "el", "Greek → el");
+  assert.equal(detectLanguage("مرحبا"), "ar", "Arabic → ar");
+  assert.equal(detectLanguage("שלום"), "he", "Hebrew → he");
+  assert.equal(detectLanguage("नमस्ते"), "hi", "Devanagari → hi");
+  assert.equal(detectLanguage("สวัสดี"), "th", "Thai → th");
+  assert.equal(detectLanguage("hello"), "en", "Latin falls back to the default");
+  assert.equal(detectLanguage(""), "en", "empty falls back to the default");
+  assert.equal(detectLanguage("hello", "fr"), "fr", "an explicit fallback is honoured");
+  assert.equal(detectLanguage("漢字 and かな"), "ja", "kana wins over Han");
+});
+
+test("#66 speech detects the language only when nothing declares one", async () => {
+  const synth = new MockVoiceSynthesis([]); // no voices: the resolved lang is kept
+  const controller = new AudioController({
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  // No card or deck language: Cyrillic picks ru and the spoken text is unchanged.
+  await controller.playCurrent({ id: "ru-1", prompt: "привет", speech: "привет" });
+  assert.equal(synth.spoken[0].lang, "ru", "a Cyrillic string with no language → ru");
+  assert.equal(synth.spoken[0].text, "привет", "detection never changes the spoken text");
+
+  // A CJK string with no language → zh.
+  await controller.playCurrent({ id: "zh-1", prompt: "我", speech: "我" });
+  assert.equal(synth.spoken[1].lang, "zh", "a CJK string with no language → zh");
+
+  // Latin text with no language falls back to the default.
+  await controller.playCurrent({ id: "en-1", prompt: "hello", speech: "hello" });
+  assert.equal(synth.spoken[2].lang, "en", "Latin with no language falls back to the default");
+
+  // A card's declared language always wins, even when the text is CJK.
+  await controller.playCurrent({ id: "fr-1", prompt: "我", speech: "我", lang: "fr" });
+  assert.equal(synth.spoken[3].lang, "fr", "a declared card language is never overridden");
+
+  // The deck's language (speechLang) also wins over detection.
+  controller.setSpeechLang("de");
+  await controller.playCurrent({ id: "de-1", prompt: "привет", speech: "привет" });
+  assert.equal(synth.spoken[4].lang, "de", "the deck language beats detection");
 });

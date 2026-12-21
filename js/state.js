@@ -175,9 +175,16 @@ function emptyState() {
     deletedDecks: {},
     progress: {},
     seen: {},
-    prefs: { currentDeckId: "", decks: {} },
+    seenToday: {},
+    prefs: { currentDeckId: "", decks: {}, run: { mode: "zen", size: 10 } },
     sync: { lastSynced: null }
   };
+}
+
+/** Local calendar day as `YYYY-MM-DD`, for the daily-freshness count (#54). */
+export function dayKey(now = Date.now()) {
+  const d = new Date(now);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 /** Accepts `answer: "x"` or `answers: ["x", ...]`; returns a clean card. */
@@ -682,6 +689,53 @@ export class Store extends EventTarget {
     this.dispatchEvent(new CustomEvent("mode-changed"));
   }
 
+  /* ---------- run shape (#54) ---------- */
+
+  /** "zen" (endless, default) or "sprint" (a gated set). */
+  get runMode() {
+    return this.state.prefs.run?.mode === "sprint" ? "sprint" : "zen";
+  }
+
+  /** The gated sprint length in cards (default 10); 0 means "the whole pool". */
+  get sprintSize() {
+    const n = this.state.prefs.run?.size;
+    return Number.isFinite(n) && n >= 0 ? n : 10;
+  }
+
+  setRun(mode, size) {
+    const run = this.state.prefs.run || {};
+    run.mode = mode === "sprint" ? "sprint" : "zen";
+    if (Number.isFinite(size)) run.size = Math.max(0, Math.trunc(size));
+    this.state.prefs.run = run;
+    this.save();
+    this.dispatchEvent(new CustomEvent("run-changed"));
+  }
+
+  /* ---------- daily freshness (#54) ---------- */
+
+  /** Times this card has been dealt today (0 when it has not, or the date turned). */
+  todaySeen(card, deckId = this.currentDeckId, now = Date.now()) {
+    if (!card?.id) return 0;
+    const e = this.state.seenToday?.[`${deckId}::${card.id}`];
+    return e && e.d === dayKey(now) ? e.n : 0;
+  }
+
+  /** Records one deal of `card` today; resets the count when the day changes. */
+  recordSeenToday(card, deckId = this.currentDeckId, now = Date.now()) {
+    if (!card?.id) return;
+    const today = (this.state.seenToday ||= {});
+    const key = `${deckId}::${card.id}`;
+    const day = dayKey(now);
+    const prev = today[key];
+    today[key] = prev && prev.d === day ? { d: day, n: prev.n + 1 } : { d: day, n: 1 };
+    this.save();
+  }
+
+  /** A deal weight in (0, 1]: 1 unseen today, 1/(1+n) after n deals today. */
+  todayFreshness(card, deckId = this.currentDeckId, now = Date.now()) {
+    return 1 / (1 + this.todaySeen(card, deckId, now));
+  }
+
   /** { group: { unit: cards[] } } in file order. */
   hierarchy(deck = this.currentDeck) {
     const out = {};
@@ -900,6 +954,7 @@ export class Store extends EventTarget {
   resetProgress() {
     this.state.progress = {};
     this.state.seen = {};
+    this.state.seenToday = {};
     this.save();
     this.resetSession();
     this.dispatchEvent(new CustomEvent("deck-updated"));

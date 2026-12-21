@@ -204,6 +204,28 @@ body[data-view="stage"] .topbar__brand {
 .mode-card__tag--exposure { color: var(--dim); }
 .mode-card__text { font-size: 0.85rem; color: var(--muted); }
 
+/* Run control + mode options (#54) */
+.run-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.run-control__chip { min-height: 36px; }
+.run-control__chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--text); }
+.run-control__size { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.run-control__size .field__label { margin: 0; }
+.mode-card__opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.mode-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.mode-opt:has(.mode-card__radio:checked) { border-color: var(--accent); background: var(--accent-tint); color: var(--text); }
+.mode-opt:has(.mode-card__radio:disabled) { opacity: 0.5; cursor: default; }
+
 .icon-button {
   flex: none;
   width: var(--tap);

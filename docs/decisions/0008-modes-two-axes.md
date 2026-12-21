@@ -16,11 +16,13 @@ up less; and **Zen is fully silent**.
 ## Decision
 
 - **Two axes (Option A).** A **mode** is the mechanic — **three modes**:
-  **Recall** (option direction: Answer / Script), **Cloze** (option blank: the
-  deck's word / the hardest token), **Audio Flashcards**; a **run** is **Zen**
-  (endless, default) or **Sprint** (gated). Speed Sprint → **Recall**; Native
-  Typing is the Script direction of Recall; Grammar Gym is the hardest-token
-  blank of Cloze (chosen 2026-12-21: "A is the tightest and clearest").
+  **Recall** (no variant: the **Card sides** control picks Front/Back and Recall
+  follows the typed field), **Cloze** (option blank: the deck's word / the least
+  practised), **Audio Flashcards**; a **run** is **Zen** (endless, default) or
+  **Sprint** (gated). Speed Sprint → **Recall**; Native Typing is Recall driven by
+  the Card sides control (the route follows the typed field, IME when it needs
+  composing); Grammar Gym is the least-practised-token blank of Cloze (chosen
+  2026-12-21: "A is the tightest and clearest").
 - **Rename Speed Sprint → Recall.**
 - **The user chooses the sprint size** (N cards; a small set of choices, e.g.
   10 / 20 / 50 / the whole pool), remembered as a preference.

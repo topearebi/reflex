@@ -20,11 +20,11 @@ export const Routes = Object.freeze({
 });
 
 export const ROUTE_LABELS = Object.freeze({
-  [Routes.REFLEX]: "Speed Sprint",
-  [Routes.CONTEXT_CLOZE]: "Sentence Cloze",
-  [Routes.VARIABLE_CLOZE]: "Grammar Gym",
+  [Routes.REFLEX]: "Recall",
+  [Routes.CONTEXT_CLOZE]: "Cloze",
+  [Routes.VARIABLE_CLOZE]: "Cloze",
   [Routes.SENSORY_FLASH]: "Audio Flashcards",
-  [Routes.STRICT_PRODUCTION]: "Native Typing"
+  [Routes.STRICT_PRODUCTION]: "Recall"
 });
 
 /**
@@ -33,11 +33,11 @@ export const ROUTE_LABELS = Object.freeze({
  * when the route only shows the cards (Audio Flashcards, #25).
  */
 export const ROUTE_BLURBS = Object.freeze({
-  [Routes.REFLEX]: { text: "Type the answer; the card advances the moment it matches.", tag: "scored" },
-  [Routes.CONTEXT_CLOZE]: { text: "One blank in a sentence; type the missing word.", tag: "scored" },
-  [Routes.VARIABLE_CLOZE]: { text: "The blank moves around the sentence each pass.", tag: "scored" },
-  [Routes.SENSORY_FLASH]: { text: "Hands-free: the word is spoken and the loop runs itself.", tag: "exposure" },
-  [Routes.STRICT_PRODUCTION]: { text: "Type the deck's own script with your IME.", tag: "scored" }
+  [Routes.REFLEX]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" },
+  [Routes.CONTEXT_CLOZE]: { text: "Fill one blank in the sentence.", tag: "scored" },
+  [Routes.VARIABLE_CLOZE]: { text: "Fill the blank that needs the most practice.", tag: "scored" },
+  [Routes.SENSORY_FLASH]: { text: "Hands-free: hear and see the card; not scored.", tag: "exposure" },
+  [Routes.STRICT_PRODUCTION]: { text: "Type the deck's own script from its reading; Enter commits.", tag: "scored" }
 });
 
 /** Display label for a route's scoring tag. */
@@ -46,12 +46,64 @@ export const ROUTE_TAG_LABELS = Object.freeze({
   exposure: "Exposure — not scored"
 });
 
+/**
+ * The three modes the practice surface offers (#54), each an interaction with
+ * optional variants. A mode's `routes` are the routes it can take; Recall's
+ * route follows the field you type (the Card sides control picks the fields,
+ * and a field that needs composing uses strict production / IME), Cloze picks
+ * its blank (the deck's word or the least-practised token), Audio is fixed.
+ * `optionLabel` is the heading for a variant control, or null when there is none.
+ */
+export const MODES = Object.freeze([
+  {
+    id: "recall",
+    label: "Recall",
+    blurb: "Type the answer from memory; it advances the moment it matches.",
+    tag: "scored",
+    optionLabel: null,
+    routes: [Routes.REFLEX, Routes.STRICT_PRODUCTION],
+    options: []
+  },
+  {
+    id: "cloze",
+    label: "Cloze",
+    blurb: "Fill one blank in the sentence.",
+    tag: "scored",
+    optionLabel: "Blank",
+    routes: [Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE],
+    options: [
+      { id: "word", label: "Deck's word", route: Routes.CONTEXT_CLOZE },
+      { id: "least", label: "Least practised", route: Routes.VARIABLE_CLOZE }
+    ]
+  },
+  {
+    id: "audio",
+    label: "Audio Flashcards",
+    blurb: "Hands-free: hear and see the card; not scored.",
+    tag: "exposure",
+    optionLabel: null,
+    routes: [Routes.SENSORY_FLASH],
+    options: [{ id: "listen", label: "", route: Routes.SENSORY_FLASH }]
+  }
+]);
+
+/** The mode whose routes include `route` (#54). */
+export function modeForRoute(route) {
+  return MODES.find((m) => m.routes.includes(route)) || MODES[0];
+}
+
+/** The option whose route is `route`, or null for a mode with none (#54). */
+export function optionForRoute(route) {
+  const mode = modeForRoute(route);
+  return (mode.options || []).find((o) => o.route === route) || null;
+}
+
 export const DeckContent = Object.freeze({ TERMS: "terms", SENTENCES: "sentences" });
 export const DeckScript = Object.freeze({ NATIVE: "native", ROMANISED: "romanised" });
 
 /**
  * True when the deck's script side needs a composition buffer or a non-Latin
- * layout. Native Typing types the deck's own script (routes.js `mountCard` uses
+ * layout. The Script direction types the deck's own script (routes.js `mountCard` uses
  * `card.script`), so the writing field is the field to test; a deck with no
  * writing field falls back to the prompt/target fields (#43).
  */

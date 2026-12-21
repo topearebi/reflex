@@ -42,7 +42,7 @@ const MARK_SETS = {
  * listed marks and punctuation; "tonal" parses pinyin tones; null means no
  * tolerant key (exact only, e.g. audio). `input` is "native" when the learner
  * types the deck's own script with a composition buffer or non-Latin layout
- * (Native Typing), and "direct" otherwise (the default).
+ * (the Script direction), and "direct" otherwise (the default).
  */
 export const SYSTEMS = Object.freeze({
   plain: { tolerant: "fold", marks: [] },

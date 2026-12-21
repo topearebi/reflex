@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v25 — 2026-12-21
+- Manage/Library (#31, epic #35). Settings keeps only the everyday preferences (Appearance and Session preferences) and gains a "Manage library" button; the five-way tab bar is gone. A new `#manageModal` sheet holds the four heavy sections (Decks, Backup, GitHub Sync, Cloud Sync) as sub-tabs, with every element id intact so `bindSettings` and the `renderSettings*` helpers carry over; the deck-summary card stays in Manage and drops `% known` (mastery stays on Home and the deck surface, one calculation). Manage is reached from Settings and from the deck surface ("Manage this deck"). Deck authoring is reached from the deck too: the #28 practice surface gains an "Edit cards" action that opens the deck builder for the current deck; "New deck" stays on Home and in Manage, and `#newDeckModal` remains the only editor. No capability lost: cloud, backup, sync and publish behaviour are unchanged. Version v24 → v25.
+
 ## v24 — 2026-12-21
 - Deck-first Home (#27, epic #32; folds #21). The library is grouped by language (Mandarin, French, Yoruba, then Other / mixed), in `LANGS` order; each `.home-deck-card` shows mastery (from #26) and a compact hint of the modes the deck can run (from #24), and the current deck carries a visible "Current" badge and `aria-current="true"`. The hero CTA is `Start {mode}` for a never-drilled deck and `Resume {mode}` once it has scored progress (`Store.hasProgress`), updating on a deck switch without a reload. A deck's language is the existing `deck.lang` that `normalizeDeckMeta` derives from its speech field, so no data change. Structure only; #16 layers the identity later. Keyboard resume unchanged. Version v23 → v24.
 

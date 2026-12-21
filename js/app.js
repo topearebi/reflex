@@ -80,6 +80,7 @@ class App {
       statStreak: $("statStreak"), statAccuracy: $("statAccuracy"), statPool: $("statPool"),
       practice: $("practiceModal") || $("practiceSheet"),
       settings: $("settingsModal") || $("settingsSheet"),
+      manage: $("manageModal"),
       newDeckModal: $("newDeckModal"),
       newDeckTitle: $("newDeckTitle"),
       modeSelect: $("modeSelect"), routeList: $("routeList"), routeAbsent: $("routeAbsent"), unitList: $("unitList"),
@@ -88,11 +89,12 @@ class App {
       sessionShowHints: $("sessionShowHints"),
       sensoryTapSurface: $("sensoryTapSurface"), safetyLockGlyph: $("safetyLockGlyph"), pacingBar: $("pacingBar"),
       sensoryHud: $("sensoryHud"), sensoryHudText: $("sensoryHudText"),
-      btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnKidStart: $("btnKidStart"), btnDeleteDeck: $("btnDeleteDeck"),
+      btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnKidStart: $("btnKidStart"), btnDeleteDeck: $("btnDeleteDeck"), btnEditCardsDeck: $("btnEditCardsDeck"), btnManageDeck: $("btnManageDeck"),
 
-      // Settings Hub
-      tabDecks: $("tabDecks"), tabBackup: $("tabBackup"), tabSync: $("tabSync"), tabCloud: $("tabCloud"), tabOptions: $("tabOptions"),
+      // Manage / Library (#31): the heavy sections moved out of Settings.
+      tabDecks: $("tabDecks"), tabBackup: $("tabBackup"), tabSync: $("tabSync"), tabCloud: $("tabCloud"),
       panelDecks: $("panelDecks"), panelBackup: $("panelBackup"), panelSync: $("panelSync"), panelCloud: $("panelCloud"), panelOptions: $("panelOptions"),
+      btnOpenManage: $("btnOpenManage"),
       settingsDeckSelect: $("settingsDeckSelect"), deckSummaryCard: $("deckSummaryCard"),
       deckSummaryName: $("deckSummaryName"), deckSummaryOrigin: $("deckSummaryOrigin"), deckSummaryMetrics: $("deckSummaryMetrics"),
       btnNewDeckModal: $("btnNewDeckModal"), btnExportDeck: $("btnExportDeck"), btnEditCards: $("btnEditCards"),
@@ -697,7 +699,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=24").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=25").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -967,6 +969,25 @@ class App {
     el.btnPractice?.addEventListener("click", () => this.openPractice());
     el.btnSettings?.addEventListener("click", () => open(el.settings, () => this.renderSettings()));
 
+    // Manage / Library (#31): opened from Settings and from the deck surface,
+    // and holding the heavy sections.
+    el.btnOpenManage?.addEventListener("click", () => {
+      if (el.settings?.open) el.settings.close();
+      open(el.manage, () => this.renderManage());
+    });
+
+    el.btnManageDeck?.addEventListener("click", () => {
+      if (el.practice?.open) el.practice.close();
+      open(el.manage, () => this.renderManage());
+    });
+
+    // "Edit cards" on the deck surface (#31) edits the current deck (#28).
+    el.btnEditCardsDeck?.addEventListener("click", () => {
+      const deck = this.store.currentDeck;
+      if (!deck) return;
+      this.openTabularDeckBuilder(deck);
+    });
+
     // "Start · N cards" launches the drill with the chosen setup.
     el.btnStart?.addEventListener("click", () => this.startQuickResume());
 
@@ -977,7 +998,7 @@ class App {
       this.startQuickResume();
     });
 
-    for (const dlg of [el.practice, el.settings, el.newDeckModal]) {
+    for (const dlg of [el.practice, el.settings, el.manage, el.newDeckModal]) {
       if (!dlg) continue;
       dlg.addEventListener("click", (e) => {
         if (e.target === dlg || e.target.closest("[data-close]")) dlg.close();
@@ -1132,6 +1153,10 @@ class App {
 
     if (el.btnDeleteDeck) {
       el.btnDeleteDeck.hidden = !deck || deck.builtIn;
+    }
+    // Deck authoring lives on the deck surface now (#31): edit the current deck.
+    if (el.btnEditCardsDeck) {
+      el.btnEditCardsDeck.hidden = !deck;
     }
     this.renderUnits();
   }
@@ -1297,15 +1322,14 @@ class App {
     this.el.btnStart.disabled = n === 0;
   }
 
-  /* ---------------- Module 1: The 4-Tab Settings Hub ---------------- */
+  /* ---------------- Module 1: Manage / Library and Settings (#31) ---------------- */
 
-  switchSettingsTab(tabId) {
+  switchManageTab(tabId) {
     const tabs = [
       { btn: this.el.tabDecks, panel: this.el.panelDecks, id: "tabDecks" },
       { btn: this.el.tabBackup, panel: this.el.panelBackup, id: "tabBackup" },
       { btn: this.el.tabSync, panel: this.el.panelSync, id: "tabSync" },
-      { btn: this.el.tabCloud, panel: this.el.panelCloud, id: "tabCloud" },
-      { btn: this.el.tabOptions, panel: this.el.panelOptions, id: "tabOptions" }
+      { btn: this.el.tabCloud, panel: this.el.panelCloud, id: "tabCloud" }
     ];
 
     for (const t of tabs) {
@@ -1320,7 +1344,19 @@ class App {
     if (tabId === "tabBackup") this.renderSettingsBackup();
   }
 
+  /** Settings is preferences only (#31). */
   renderSettings() {
+    const { el, store } = this;
+    if (el.optDefaultHints) {
+      el.optDefaultHints.checked = store.state.prefs.defaultShowHints !== false;
+    }
+    if (el.optAudio) {
+      el.optAudio.checked = store.state.prefs.audioEnabled !== false;
+    }
+  }
+
+  /** The heavy sections that moved into Manage (#31). */
+  renderManage() {
     this.renderSettingsDecks();
     this.renderSettingsBackup();
     this.renderCloud();
@@ -1333,13 +1369,6 @@ class App {
     if (el.syncStatus) {
       el.syncStatus.textContent = last ? `Last synced ${timeAgo(last)}` : "";
       el.syncStatus.className = "status";
-    }
-
-    if (el.optDefaultHints) {
-      el.optDefaultHints.checked = store.state.prefs.defaultShowHints !== false;
-    }
-    if (el.optAudio) {
-      el.optAudio.checked = store.state.prefs.audioEnabled !== false;
     }
   }
 
@@ -1360,8 +1389,8 @@ class App {
     if (el.deckSummaryMetrics) {
       const cards = deck?.cards || [];
       const units = new Set(cards.map(unitKey)).size;
-      const mastery = Math.round(store.unitMastery(cards) * 100);
-      el.deckSummaryMetrics.textContent = `${cards.length} cards · ${units} unit${units === 1 ? "" : "s"} · ${mastery}% known`;
+      // Mastery stays on Home and the deck surface (#31); no "% known" here.
+      el.deckSummaryMetrics.textContent = `${cards.length} cards · ${units} unit${units === 1 ? "" : "s"}`;
     }
   }
 
@@ -1520,12 +1549,11 @@ class App {
   bindSettings() {
     const { el } = this;
 
-    // Tabs
-    el.tabDecks?.addEventListener("click", () => this.switchSettingsTab("tabDecks"));
-    el.tabBackup?.addEventListener("click", () => this.switchSettingsTab("tabBackup"));
-    el.tabSync?.addEventListener("click", () => this.switchSettingsTab("tabSync"));
-    el.tabCloud?.addEventListener("click", () => this.switchSettingsTab("tabCloud"));
-    el.tabOptions?.addEventListener("click", () => this.switchSettingsTab("tabOptions"));
+    // Tabs (Manage / Library, #31)
+    el.tabDecks?.addEventListener("click", () => this.switchManageTab("tabDecks"));
+    el.tabBackup?.addEventListener("click", () => this.switchManageTab("tabBackup"));
+    el.tabSync?.addEventListener("click", () => this.switchManageTab("tabSync"));
+    el.tabCloud?.addEventListener("click", () => this.switchManageTab("tabCloud"));
 
     // Panel A: Decks
     el.settingsDeckSelect?.addEventListener("change", () => {
@@ -1585,7 +1613,7 @@ class App {
       try {
         this.store.mergeData(await readJSONFile(file));
         this.toast("Backup restored and merged.");
-        this.renderSettings();
+        this.renderManage();
         this.renderPractice();
       } catch (err) {
         this.toast(err.message, true);
@@ -2202,7 +2230,13 @@ class App {
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => (t.className = "toast"), isError ? 6000 : 3000);
     // Show above an open modal
-    const host = this.el.practice.open ? this.el.practice : this.el.settings.open ? this.el.settings : document.body;
+    const host = this.el.practice.open
+      ? this.el.practice
+      : this.el.manage?.open
+        ? this.el.manage
+        : this.el.settings.open
+          ? this.el.settings
+          : document.body;
     if (t.parentElement !== host) host.append(t);
   }
 }

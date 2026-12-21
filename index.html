@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=24" />
+  <link rel="stylesheet" href="css/app.css?v=25" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -213,7 +213,11 @@
         </div>
         <div id="unitList" class="unit-list"></div>
 
-        <button type="button" id="btnDeleteDeck" class="text-button danger" hidden>Delete this deck</button>
+        <div class="action-row deck-actions">
+          <button type="button" id="btnEditCardsDeck" class="text-button">Edit cards</button>
+          <button type="button" id="btnManageDeck" class="text-button">Manage this deck</button>
+          <button type="button" id="btnDeleteDeck" class="text-button danger" hidden>Delete this deck</button>
+        </div>
       </div>
 
       <footer class="sheet__footer">
@@ -223,7 +227,7 @@
     </div>
   </dialog>
 
-  <!-- Module 1: The 4-Tab Settings Hub (Library, Persistence & Sync) -->
+  <!-- Module 1: Settings — everyday preferences only; heavy work is in Manage (#31) -->
   <dialog id="settingsModal" class="sheet sheet--settings" aria-labelledby="settingsTitle">
     <div class="sheet__inner">
       <header class="sheet__header">
@@ -231,14 +235,64 @@
         <button type="button" class="icon-button" data-close aria-label="Close">✕</button>
       </header>
 
+      <div class="sheet__body">
+        <!-- Preferences: the everyday settings that stay (#31) -->
+        <section id="panelOptions" aria-label="Preferences" class="settings-tab-panel">
+          <div class="panel">
+            <h3 class="section-title">Appearance</h3>
+            <label class="field">
+              <span class="field__label">Theme</span>
+              <select id="themeSelect"></select>
+            </label>
+            <label class="field">
+              <span class="field__label">Day or night</span>
+              <select id="colorModeSelect"></select>
+            </label>
+            <label class="field">
+              <span class="field__label">Night theme</span>
+              <select id="nightThemeSelect"></select>
+            </label>
+          </div>
+          <div class="panel">
+            <h3 class="section-title">Session Preferences</h3>
+            <label class="field field--check">
+              <input id="optDefaultHints" type="checkbox" checked />
+              <span>Show hints and subtitles on cards by default</span>
+            </label>
+            <label class="field field--check">
+              <input id="optAudio" type="checkbox" checked />
+              <span>Speak cards aloud when the answer is revealed</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Occasional, heavy work, one step away (#31) -->
+        <div class="panel">
+          <h3 class="section-title">Library</h3>
+          <p class="note">Decks, backup, GitHub sync and cloud sync.</p>
+          <div class="action-row">
+            <button type="button" id="btnOpenManage" class="secondary-button">Manage library</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Module 1b: Manage / Library — the occasional, heavy work moved out of Settings (#31) -->
+  <dialog id="manageModal" class="sheet sheet--settings" aria-labelledby="manageTitle">
+    <div class="sheet__inner">
+      <header class="sheet__header">
+        <h2 id="manageTitle">Manage library</h2>
+        <button type="button" class="icon-button" data-close aria-label="Close">✕</button>
+      </header>
+
       <!-- Segmented Top Tab Navigation -->
-      <nav class="settings-nav" aria-label="Settings Categories">
+      <nav class="settings-nav" aria-label="Manage Categories">
         <div class="tablist" role="tablist">
           <button type="button" role="tab" id="tabDecks" aria-selected="true" aria-controls="panelDecks" class="tab-button is-active">Decks</button>
-          <button type="button" role="tab" id="tabBackup" aria-selected="false" aria-controls="panelBackup" class="tab-button">Local Backup</button>
+          <button type="button" role="tab" id="tabBackup" aria-selected="false" aria-controls="panelBackup" class="tab-button">Backup</button>
           <button type="button" role="tab" id="tabSync" aria-selected="false" aria-controls="panelSync" class="tab-button">GitHub Sync</button>
           <button type="button" role="tab" id="tabCloud" aria-selected="false" aria-controls="panelCloud" class="tab-button">Cloud Sync</button>
-          <button type="button" role="tab" id="tabOptions" aria-selected="false" aria-controls="panelOptions" class="tab-button">Options</button>
         </div>
       </nav>
 
@@ -255,7 +309,7 @@
               <h3 id="deckSummaryName" class="deck-summary-card__title">Loading…</h3>
               <span id="deckSummaryOrigin" class="badge">Built-in deck</span>
             </div>
-            <p id="deckSummaryMetrics" class="deck-summary-card__metrics">0 cards · 0 units · 0% known</p>
+            <p id="deckSummaryMetrics" class="deck-summary-card__metrics">0 cards · 0 units</p>
           </div>
 
           <div class="action-row deck-actions">
@@ -381,36 +435,6 @@
             </div>
           </div>
         </section>
-
-        <!-- Panel E: Options (Global Session Defaults) -->
-        <section role="tabpanel" id="panelOptions" aria-labelledby="tabOptions" class="tab-panel" hidden>
-          <div class="panel">
-            <h3 class="section-title">Appearance</h3>
-            <label class="field">
-              <span class="field__label">Theme</span>
-              <select id="themeSelect"></select>
-            </label>
-            <label class="field">
-              <span class="field__label">Day or night</span>
-              <select id="colorModeSelect"></select>
-            </label>
-            <label class="field">
-              <span class="field__label">Night theme</span>
-              <select id="nightThemeSelect"></select>
-            </label>
-          </div>
-          <div class="panel">
-            <h3 class="section-title">Session Preferences</h3>
-            <label class="field field--check">
-              <input id="optDefaultHints" type="checkbox" checked />
-              <span>Show hints and subtitles on cards by default</span>
-            </label>
-            <label class="field field--check">
-              <input id="optAudio" type="checkbox" checked />
-              <span>Speak cards aloud when the answer is revealed</span>
-            </label>
-          </div>
-        </section>
       </div>
     </div>
   </dialog>
@@ -520,6 +544,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=24"></script>
+  <script type="module" src="js/app.js?v=25"></script>
 </body>
 </html>

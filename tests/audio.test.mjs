@@ -531,3 +531,40 @@ test("#70 an idle synthesizer is not cancelled, and a needed cancel precedes the
   assert.deepEqual(events, ["cancel", "speak:yo"], "a busy synthesizer is cancelled, then the utterance speaks");
 });
 
+test("#70 resumeContext is bounded, and a buffered card falls back to speech", async () => {
+  class HangingContext {
+    constructor() {
+      this.state = "suspended";
+      this.destination = {};
+    }
+    resume() {
+      return new Promise(() => {});
+    }
+    createBufferSource() {
+      throw new Error("the context never started");
+    }
+  }
+
+  const synth = new MockVoiceSynthesis([]);
+  const controller = new AudioController({
+    audioContext: new HangingContext(),
+    fetchAudio: async (card) => ({ id: card.id }),
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  // resumeContext returns instead of hanging on the pending resume().
+  const started = Date.now();
+  const state = await controller.resumeContext();
+  assert.equal(state, "suspended", "the unstarted context is reported suspended");
+  assert.ok(Date.now() - started < 2000, "resumeContext is bounded");
+
+  // A card with a buffer whose context cannot start still falls back to speech.
+  const card = { id: "buf-1", prompt: "hi", answer: "hi", audio: "https://example.com/a.mp3", lang: "en" };
+  const res = await controller.playCurrent(card);
+  assert.equal(res.mode, "speech", "a dead Web Audio context falls back to speech");
+  assert.equal(synth.spoken.length, 1);
+  assert.equal(synth.spoken[0].text, "hi");
+});
+

@@ -15,8 +15,8 @@
     {
       "binding": "DB",
       "database_name": "reflex-sync",
-      // EU jurisdiction, created 2026-12-21 by Tope; fixed at creation.
-      "database_id": "25365aef-9dbf-490b-8709-7d6c14c8f218",
+      // EU jurisdiction (created with --jurisdiction eu, 2026-12-21); fixed at creation.
+      "database_id": "26f1d455-5925-4dd1-88c7-c640ede07f5c",
       "migrations_dir": "migrations"
     }
   ]

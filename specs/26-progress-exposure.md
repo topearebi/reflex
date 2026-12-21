@@ -1,21 +1,21 @@
 # #26: Progress on the deck card — mastery, with exposure kept separate
 
-Status: draft · Last verified against: a3f618a (main, v21)
+Status: approved 2026-12-21 · Last verified against: a3f618a (main, v21)
 
 Re-scoped 2026-12-21 (board review). The original premise — "there is no single
 answer to how well do I know this deck?" — is stale: mastery already ships as one
 figure on four sites (see Review). The residual work is the **exposure track**
-(cards seen in unscored modes, never correct) and the **duplicate Settings mastery
-figure**. Mastery and exposure stay separate; mastery stays one calculation
-(Tope, 2026-12-21).
+(cards seen in unscored modes, never correct). The duplicate Settings mastery
+figure was split off to **#31** by Tope's decision (2026-12-21), so this card is
+data-only. Mastery and exposure stay separate; mastery stays one calculation.
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 
-**Where:** `js/state.js`, `js/app.js` (exposure tracking), the `#deckSummaryCard` in Settings
+**Where:** `js/state.js`, `js/app.js` (exposure tracking)
 
 **Re-scoped 2026-12-21**: mastery already ships as one figure, so the original
-premise is stale; the residual work is the exposure track and the duplicate
-Settings figure.
+premise is stale; the residual work is the exposure track. The Settings
+deck-summary figure moved to #31 (Tope, 2026-12-21).
 
 ## Problem
 
@@ -24,44 +24,51 @@ That is no longer true: mastery is one value (`store.unitMastery`) shown
 identically on the home deck card (`js/app.js:556-563`), the practice surface
 (`js/app.js:979-983`) and the Settings deck summary (`js/app.js:1241-1242`). What
 remains missing is the **exposure track** — audio and locked launches that count a
-card as *seen*, never correct (#25) — and the duplicate Settings figure.
+card as *seen*, never correct (#25).
 
 ## Proposed fix
 
 Add exposure as a separate, deck-anchored count (cards seen in unscored modes),
-never folded into mastery. Remove or unify the Settings deck-summary figure so
-there is one mastery number (coordinating with #31, which moves that Settings
-card). Mastery and exposure stay separate (Tope, 2026-12-21); mastery stays one
-calculation, shown the same everywhere. The surfaces that display them are #27
-(home) and #28 (practice surface).
+never folded into mastery. Data only: the surfaces that display it are #27 (home)
+and #28 (practice surface). Mastery and exposure stay separate; mastery stays one
+calculation, shown the same everywhere (Tope, 2026-12-21).
 
 ## Acceptance criteria
 - [ ] Exposure is tracked per deck (cards seen in audio/locked modes) and never changes the mastery figure
 - [ ] There is a single mastery calculation; no second mastery figure is introduced
-- [ ] The duplicate Settings deck-summary mastery figure is removed or unified (coordinating with #31)
 - [ ] Mastery stays consistent across the home card and the practice surface (both already read `store.unitMastery`)
 
 ## Out of scope
 The home deck-card layout (#27) and the practice-surface layout (#28) — both own
-their display; this card owns the values.
+their display; this card owns the values. The Settings deck-summary mastery
+figure — moved to #31, which restructures Settings.
 
 ## Notes
-Depends on #25 (shipped v10, `9f71591`). Touches the practice surface (#28,
-shipped v21) and the Settings card #31 moves; coordinate rather than duplicate.
-Source: the deck-first design brief (2026-12-20); re-scoped against
-`records/2026-12-21-reflex-board-review.md` (ops-hub).
+Depends on #25 (shipped v10, `9f71591`). The Settings card is #31's; coordinate
+rather than duplicate. Source: the deck-first design brief (2026-12-20); re-scoped
+against `records/2026-12-21-reflex-board-review.md` (ops-hub). Spec:
+`specs/26-progress-exposure.md` (branch `opencode/26-progress-exposure`).
 
 ## Verification
 - Command: `npm test`.
 - Test scope: unit tests for the exposure counter (proving it never feeds
-  mastery); source assertions for the single mastery calculation and the
-  removed/unified Settings figure.
+  mastery); a source assertion for the single mastery calculation.
 - Proof in the merge commit: one line per criterion.
+
+**Decisions already made (Tope, 2026-12-21):**
+- Data only: this card records exposure; home/practice display is #27/#28.
+- Exposure counts viewings per card; distinct-seen is derived.
+- "Reset progress" clears the exposure track too.
+- The Settings deck-summary mastery figure moved to #31.
+Record: `docs/decisions/0001-mastery-and-exposure.md`.
 
 **Audit log**
 - 2026-12-21: OpenCode (deepseek-v4.1-flash) re-scoped after the board review:
   mastery already ships as one figure; the residual is the exposure track plus
   the duplicate Settings figure. Recommended by Tope.
+- 2026-12-21: OpenCode (deepseek-v4.1-flash) applied Tope's decisions: data-only
+  exposure track, viewings per card, reset clears it, Settings figure moved to
+  #31.
 
 ## Review (2026-12-21, spec agent)
 
@@ -151,12 +158,11 @@ before the merge once reviewed.
    wins. Schema stays 3.
 5. **Leave mastery alone.** Change nothing in `weight`/`mastery`/`unitMastery`;
    criterion 2 is satisfied by not adding a second calculation.
-6. **Settings figure — per Open question 1.** Either drop the mastery from
-   `#deckSummaryMetrics` (`js/app.js:1238-1243`, keep cards/units) or leave the
-   whole `#deckSummaryCard` for #31. Do not do both; do not touch it if #31
-   owns it.
-7. **Reset — per Open question 3.** If agreed, clear `seen` in
-   `resetProgress()` (`js/state.js:863-868`) as well as `progress`.
+6. **Leave the Settings figure to #31.** Do not touch `#deckSummaryCard`
+   (`index.html:252-258`) or `#deckSummaryMetrics` (`js/app.js:1238-1243`); #31
+   removes or unifies it when it restructures Settings.
+7. **Reset clears exposure too.** Clear `seen` in `resetProgress()`
+   (`js/state.js:863-868`) as well as `progress`.
 8. **Version bump** v21 → v22 if `js/app.js` or `js/state.js` changes:
    `index.html`, `js/app.js`, `sw.js` and the version-pin tests together.
 
@@ -176,9 +182,6 @@ before the merge once reviewed.
 - **One mastery calculation.** Source assertion: `js/state.js` defines `mastery(`
   and `unitMastery(` exactly once; every display site calls `store.unitMastery`
   (no inline mastery maths). Guards against a second figure.
-- **Settings figure** (only if step 6 removes it): source assertion that
-  `#deckSummaryMetrics` (`js/app.js`) no longer contains `% known`, or that
-  `#deckSummaryCard` is gone — whichever Open question 1 decides.
 - **Sync.** Test: `seen` survives an `exportData()` → `mergeData()` round trip and
   merges by the higher `n`/later `t`; a payload without `seen` leaves local
   counts intact.
@@ -196,20 +199,19 @@ before the merge once reviewed.
 - Keep the schema at 3 (additive); older payloads and saved states must keep
   loading.
 
+## Decisions (Tope, 2026-12-21)
+
+The four open questions were answered; all with the recommended option. Record:
+`docs/decisions/0001-mastery-and-exposure.md`.
+
+1. **Settings mastery figure: deferred to #31** (not removed here). #26 is
+   data-only and touches no Settings markup.
+2. **Exposure counts viewings per card** (`n`); distinct-seen is derived by
+   `exposureOf` for later display.
+3. **`resetProgress()` clears the exposure track** as well as `progress`.
+4. **#26 ships data-only** (no user-visible change), so it does not wait for Tope
+   before the merge once reviewed.
+
 ## Open questions
 
-1. **The Settings mastery figure (criterion 3) — remove now, or defer to #31?**
-   Recommend **defer to #31**: it already moves `#deckSummaryCard` behind
-   Manage/Library, and two cards editing the same markup will conflict. That
-   also makes #26 a data-only change with no visible gate. If Tope prefers it
-   settled here, remove just `% known` from `#deckSummaryMetrics` and keep the
-   cards/units line.
-2. **Exposure unit: viewings or distinct cards?** Recommend **count viewings per
-   card** (`n`) and derive distinct-seen for display (`exposureOf`), because the
-   audio loop re-deals cards and the HUD already means viewings. Confirm.
-3. **Does Reset progress clear the exposure track?** Recommend **yes** — users
-   read "reset progress" as clearing everything, and a separate exposure reset
-   is not worth a control. Confirm.
-4. **Does #26 ship data-only (no visible change)?** Recommend **yes**, so it does
-   not wait for Tope before the merge; exposure becomes visible only when #27
-   renders it. Confirm the merge gate.
+None.

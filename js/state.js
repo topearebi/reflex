@@ -334,8 +334,17 @@ export function cardView(deck, card) {
   const meaning = fields.find((f) => f.role === Roles.MEANING);
   const context = fields.find((f) => f.role === Roles.CONTEXT);
   const promptField = byId(promptIds[0]);
+  const mediaField = fields.find((f) => f.system === "audio") || fields.find((f) => f.role === Roles.AUDIO);
+  const media = mediaField ? val(mediaField.id) : "";
   const speechId = deck.speechField || writing?.id || fields[0]?.id;
   const speechField = byId(speechId);
+  // A media field is an audio clip, not text: never read its id out loud.
+  const speechIsMedia = speechField?.system === "audio";
+  const speech = speechIsMedia
+    ? (writing ? val(writing.id) : "") || prompt
+    : speechField
+      ? val(speechField.id) || prompt
+      : prompt;
   return {
     ...card,
     prompt: prompt || answer,
@@ -346,8 +355,9 @@ export function cardView(deck, card) {
     script: writing ? val(writing.id) || null : null,
     phonetic: phonetic ? val(phonetic.id) : answer,
     gloss: meaning ? val(meaning.id) : "",
-    speech: speechField ? val(speechField.id) || prompt : prompt,
-    lang: speechField?.lang || deck.lang || "",
+    media,
+    speech,
+    lang: (speechIsMedia ? writing?.lang || "" : speechField?.lang || "") || deck.lang || "",
     isCloze: Boolean(card.isCloze) || promptField?.system === "sentence" || /\{\{c\d*::/.test(prompt)
   };
 }

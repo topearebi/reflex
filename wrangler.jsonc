@@ -19,5 +19,8 @@
       "database_id": "26f1d455-5925-4dd1-88c7-c640ede07f5c",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  // #46: audio clips for media fields. Tope creates `reflex-media` with EU
+  // jurisdiction; local `wrangler dev` simulates the binding.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "reflex-media" }]
 }

@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v18 — 2026-12-21
+- Card model v2 slice 7: audio media fields. A deck's `audio`-system field holds an opaque media id; clips live in a local IndexedDB blob store (`js/media-store.js`, the source of truth) and mirror to the `MEDIA` → `reflex-media` R2 bucket through `POST`/`GET /api/media/<id>` (auth = the device sync key, keyed by `SHA-256(key)`). The audio controller plays a clip through its Web Audio tier (`setMediaResolver`), legacy `card.audio` URLs still play, and the deck editor gets an attach/play/clear media cell. Audio only; CSP gains `blob:` for local clips. (#46)
+
 ## v17 — 2026-12-21
 - Card model v2 slice 6: optional D1 cloud sync. The Worker gains a `GET`/`PUT /api/sync` endpoint (`src/worker.js`, D1 `sync` table, `DB` binding) reached only for `/api/*`, so static assets stay free. A device opts in with a high-entropy sync key; the server stores only its SHA-256 hash plus an opaque `exportData()` payload, and `js/cloud-sync.js` syncs by pull → merge → push with a compare-and-swap (409 → re-pull and retry). Sync is off by default and skipped offline; the local copy stays the source of truth, and the GitHub sync is unchanged. New Cloud Sync tab in Settings. (#45)
 

@@ -1853,6 +1853,23 @@ body[data-route="sensory-flash"] .topbar,
   background: var(--danger-tint);
 }
 
+/* ---------- Deck grid: media field cell (#46) ---------- */
+.grid-media {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.grid-media__label {
+  font-size: 0.78rem;
+  color: var(--dim);
+}
+.btn-mini {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  min-height: 0;
+}
+
 /* ---------- Deck builder: fields strip (#42) ---------- */
 .deck-fields {
   border: 1px solid var(--border);

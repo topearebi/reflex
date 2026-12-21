@@ -6,7 +6,7 @@
  * new deploy is picked up on the next launch. No cache names to bump by hand.
  */
 
-const CACHE_NAME = "reflex-v17";
+const CACHE_NAME = "reflex-v18";
 const CACHE = CACHE_NAME;
 const CORE = [
   "./",
@@ -24,6 +24,7 @@ const CORE = [
   "./js/importer.js",
   "./js/github-sync.js",
   "./js/cloud-sync.js",
+  "./js/media-store.js",
   "./data/manifest.json",
   "./vendor/ui-themes/js/theme-init.js",
   "./vendor/ui-themes/themes/all.css",

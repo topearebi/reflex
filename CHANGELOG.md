@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v22 — 2026-12-21
+- Exposure track (#26, epic #34). A card seen in an unscored mode (Audio Flashcards today; locked launches later, #29) is recorded per deck in a `seen` map (`"<deckId>::<cardId>"` → `{ n, t }`), parallel to `progress`, written by `Store.recordSeen` and read by `Store.seen`/`Store.exposureOf`. Exposure never feeds mastery, accuracy or streak; the audio route still banks no scored result (#25). `resetProgress()` clears it too, and the backup/cloud-sync payload carries it (the merge keeps the higher count). Data only; the Home deck card and the practice surface show it when #27/#28 land. Matching and existing behaviour are unchanged.
+
 ## v21 — 2026-12-21
 - Deck-detail practice surface (#28, epic #33). Practice Setup becomes a deck-detail / mode chooser: it leads with the current deck (name, language, card count, mastery), replaces the mode select with selectable mode cards that carry a one-line description and a scored/exposure tag, and shows an absent mode family as a dimmed card with #24's reason. The in-surface deck switcher is removed; a Home deck card opens the surface (the hero keeps quick resume); and the topbar deck button becomes a modes/setup affordance (sliders icon, active mode as the secondary line) instead of a deck-switcher dropdown. One strictness control remains, unchanged; matching is untouched.
 

@@ -407,3 +407,78 @@ test("Brand Migration: GitHubSync default path is reflex-data.json with fallback
   assert.equal(sync.config.filePath, "reflex-data.json");
 });
 
+/* =========================================================================
+   #26: exposure track (cards seen in unscored modes, never scored)
+   ========================================================================= */
+
+test("#26 exposure: recordSeen counts viewings per card and never feeds mastery", () => {
+  globalThis.localStorage = createMockStorage();
+  const store = new Store();
+  const deckId = store.createDeck({ name: "Exposure", lang: "en" }, [
+    { id: "e1", group: "G", unit: "U", prompt: "a", answers: ["A"] },
+    { id: "e2", group: "G", unit: "U", prompt: "b", answers: ["B"] }
+  ]);
+  store.setDeck(deckId);
+  const [c1, c2] = store.currentDeck.cards;
+
+  store.recordSeen(c1);
+  store.recordSeen(c1);
+  store.recordSeen(c2);
+
+  assert.equal(store.seen(c1), 2, "viewings are counted per card");
+  assert.equal(store.seen(c2), 1);
+  assert.deepEqual(store.exposureOf(store.currentDeck.cards), { seen: 2, total: 2 });
+
+  // The key is scoped by deck: an explicit deckId counts separately and does not
+  // disturb the current deck's tally.
+  store.recordSeen(c1, "another-deck");
+  assert.equal(store.seen(c1, "another-deck"), 1, "an explicit deckId keeps its own count");
+  assert.equal(store.seen(c1), 2, "an explicit deckId does not change the current deck's count");
+
+  // Exposure must never move mastery or the scored progress map.
+  assert.equal(store.mastery(c1), 0, "a seen card is still unseen for mastery");
+  assert.equal(store.unitMastery(store.currentDeck.cards), 0);
+  assert.equal(Object.keys(store.state.progress).length, 0, "exposure writes no progress record");
+});
+
+test("#26 exposure: resetProgress clears the exposure track too", () => {
+  globalThis.localStorage = createMockStorage();
+  const store = new Store();
+  store.setDeck(store.createDeck({ name: "Reset", lang: "en" }, [
+    { id: "r1", group: "G", unit: "U", prompt: "a", answers: ["A"] }
+  ]));
+  const card = store.currentDeck.cards[0];
+  store.recordSeen(card);
+  assert.equal(store.seen(card), 1);
+
+  store.resetProgress();
+
+  assert.equal(store.seen(card), 0, "resetProgress clears exposure");
+  assert.deepEqual(store.state.seen, {});
+});
+
+test("#26 exposure: seen survives an export/merge round trip and merges by count", () => {
+  globalThis.localStorage = createMockStorage();
+  const store = new Store();
+  store.setDeck(store.createDeck({ name: "Sync", lang: "en" }, [
+    { id: "s1", group: "G", unit: "U", prompt: "a", answers: ["A"] }
+  ]));
+  const card = store.currentDeck.cards[0];
+  const key = `${store.currentDeckId}::s1`;
+  store.recordSeen(card);
+  assert.equal(store.exportData().seen[key].n, 1, "exportData carries the exposure track");
+
+  const payload = (seen) => ({ schema: 3, customDecks: {}, extraCards: {}, deletedDecks: {}, progress: {}, seen, prefs: {} });
+
+  // A higher count from another device wins.
+  store.mergeData(payload({ [key]: { n: 5, t: Date.now() + 1000 } }));
+  assert.equal(store.seen(card), 5, "the higher count wins on merge");
+  // A lower count does not overwrite.
+  store.mergeData(payload({ [key]: { n: 2, t: 0 } }));
+  assert.equal(store.seen(card), 5, "a lower count never lowers the local value");
+  // A payload without `seen` leaves local counts intact.
+  store.mergeData(payload(undefined));
+  assert.equal(store.seen(card), 5, "a payload without seen does not clear local counts");
+  assert.equal(Object.keys(store.state.progress).length, 0, "merge leaves progress untouched");
+});
+

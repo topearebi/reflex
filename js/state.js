@@ -174,6 +174,7 @@ function emptyState() {
     extraCards: {},
     deletedDecks: {},
     progress: {},
+    seen: {},
     prefs: { currentDeckId: "", decks: {} },
     sync: { lastSynced: null }
   };
@@ -748,6 +749,34 @@ export class Store extends EventTarget {
     return cards.reduce((s, c) => s + this.mastery(c), 0) / cards.length;
   }
 
+  /* ---------- exposure (unscored modes) ---------- */
+
+  /**
+   * Records that a card was seen in an unscored (exposure) route, keyed like
+   * progress but in its own `seen` map so it can never feed mastery (#26).
+   * Distinct from `TokenExposureLedger`, which tracks tokens, not cards.
+   */
+  recordSeen(card, deckId = this.currentDeckId) {
+    const seen = (this.state.seen ||= {});
+    const key = this.#pkey(card, deckId);
+    const prev = seen[key] || { n: 0, t: 0 };
+    seen[key] = { n: prev.n + 1, t: Date.now() };
+    this.save();
+    this.dispatchEvent(new CustomEvent("stats-changed"));
+  }
+
+  /** Viewings of this card in unscored modes (0 when never seen). */
+  seen(card, deckId = this.currentDeckId) {
+    return this.state.seen?.[this.#pkey(card, deckId)]?.n || 0;
+  }
+
+  /** How many of `cards` have been seen at least once, for later display (#27/#28). */
+  exposureOf(cards, deckId = this.currentDeckId) {
+    let seen = 0;
+    for (const c of cards) if (this.seen(c, deckId) > 0) seen++;
+    return { seen, total: cards.length };
+  }
+
   record(card, correct) {
     const key = this.#pkey(card);
     const w = this.weight(card);
@@ -862,6 +891,7 @@ export class Store extends EventTarget {
 
   resetProgress() {
     this.state.progress = {};
+    this.state.seen = {};
     this.save();
     this.resetSession();
     this.dispatchEvent(new CustomEvent("deck-updated"));
@@ -870,7 +900,7 @@ export class Store extends EventTarget {
   /* ---------- backup / sync payload ---------- */
 
   exportData() {
-    const { deletedDecks, progress, prefs } = this.state;
+    const { deletedDecks, progress, prefs, seen } = this.state;
     // Custom decks and extra cards are exported in format 2, whatever shape they
     // are stored in (#42).
     const customDecks = {};
@@ -882,7 +912,7 @@ export class Store extends EventTarget {
       const fields = (this.builtIn[deckId] || this.state.customDecks[deckId])?.fields || [];
       extraCards[deckId] = normalizeCards(fields, cards, `card-${Date.now()}`);
     }
-    return { app: "reflex", schema: 3, exported: new Date().toISOString(), customDecks, extraCards, deletedDecks, progress, prefs };
+    return { app: "reflex", schema: 3, exported: new Date().toISOString(), customDecks, extraCards, deletedDecks, progress, seen: seen || {}, prefs };
   }
 
   /**
@@ -942,6 +972,17 @@ export class Store extends EventTarget {
     for (const [k, p] of Object.entries(data.progress || {})) {
       if (!p || typeof p.w !== "number") continue;
       if (!s.progress[k] || (p.t || 0) > (s.progress[k].t || 0)) s.progress[k] = p;
+    }
+
+    // Exposure (#26): union by key; the higher count (later time) wins. A payload
+    // without `seen` leaves local counts intact.
+    s.seen ||= {};
+    for (const [k, e] of Object.entries(data.seen || {})) {
+      if (!e || typeof e.n !== "number") continue;
+      const cur = s.seen[k];
+      if (!cur || e.n > (cur.n || 0) || (e.n === (cur.n || 0) && (e.t || 0) > (cur.t || 0))) {
+        s.seen[k] = { n: e.n, t: e.t || 0 };
+      }
     }
 
     // Per-deck prefs: fill gaps (or adopt fully on first sync of a new device)

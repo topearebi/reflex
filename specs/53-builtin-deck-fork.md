@@ -102,6 +102,14 @@ two saves.
   carries it, `mergeData` keeps it.
 - **Version.** Source: v28 across app, worker and tests.
 
+## Storage boundary (record 0006)
+
+Built-in decks are read-only starter content: the fork is written only to user
+storage (`Store.state.customDecks` → `localStorage["reflex_v3"]`, backup export
+and cloud sync). The built-in object (`Store.builtIn`) is read, never mutated,
+and no app file is written at runtime. See
+`docs/decisions/0006-built-in-decks-are-read-only-starters.md`.
+
 ## Constraints          (only those not in AGENTS.md)
 
 - No new dependencies. One small reviewable change per layer.

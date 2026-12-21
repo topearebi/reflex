@@ -1,6 +1,22 @@
 # #46: Card model v2 slice 7 — media fields (R2)
 
-Status: draft · Last verified against: c51abbe
+Status: built · Last verified against: (pending merge)
+
+**Approved by Tope (2026-12-21):** **audio only** (no image system yet); **Worker-mediated R2 binding** (no presigned S3); the agent builds and verifies locally, Tope creates the EU `reflex-media` bucket and deploys.
+
+## As built (2026-12-21, branch `opencode/46-r2-media-fields`)
+
+- `js/media-store.js` (`MediaStore` + `IndexedDbStore`, `newMediaId`/`isMediaId`), the local source of truth for clips.
+- Media model: `cardView` gains `card.media` from the deck's `audio`-system field, and `speech` never reads a media field's id out loud.
+- Worker `POST`/`GET`/`HEAD /api/media/<id>` under `media/<sha256(syncKey)>/<id>` in the `MEDIA` binding; audio-only allowlist, 5 MB cap, 401/400/415/413 guards; 201 create.
+- `r2_buckets` binding `MEDIA`/`reflex-media` in `wrangler.jsonc`; `run_worker_first` already covers `/api/*`.
+- Editor: an audio-system field renders a media cell (Attach / ▶ / clear) that stores locally and mirrors to R2 when cloud sync is on; a system change re-renders the grid.
+- CSP `media-src`/`img-src` gain `blob:`; `sw.js` `CORE` gains `js/media-store.js`; release **v18**.
+- `npm test` 205 pass; `npm run lint` clean.
+- `wrangler dev` (local R2): POST no key 401, wrong type 415, bad id 400, audio 201; GET 200 with `Content-Type` and `Cache-Control: private,…`; another key 404; app 200; private paths 404.
+- Playwright on the Worker origin: 6 decks, an audio field's cell attaches a clip (`clip ✓`), the id lands in IndexedDB, `GET /api/media/<id>` after attach is **200** (browser → Worker → R2), the play button plays it, and **no console errors**. A regression pass confirms the slice-6 Cloud Sync tab still syncs.
+- Trap: the repo's `assets/audio/test-sample.opus` is a **0-byte placeholder**; an empty clip is now rejected by `MediaStore.put` ("That clip is empty.") and a 0-byte POST is a 400 at the Worker.
+- Remaining: Tope creates the EU `reflex-media` bucket and deploys; independent review.
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 

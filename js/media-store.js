@@ -100,6 +100,7 @@ export class MediaStore {
     if (!blob || typeof blob !== "object" || typeof blob.arrayBuffer !== "function") {
       throw new Error("Media must be a Blob.");
     }
+    if (!blob.size) throw new Error("That clip is empty.");
     await this.store.set(key, {
       blob,
       type: type || blob.type || "",

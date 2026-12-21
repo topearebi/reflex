@@ -88,6 +88,7 @@ test("#46 the media store rejects a bad id and a non-Blob", async () => {
   const store = new MediaStore({ store: new MemoryStore() });
   await assert.rejects(() => store.put("bad-id", new Blob([new Uint8Array([1])])), /Invalid media id/);
   await assert.rejects(() => store.put(null, "not a blob"), /Blob/);
+  await assert.rejects(() => store.put(null, new Blob([])), /empty/i);
 });
 
 /* ---------- card model ---------- */

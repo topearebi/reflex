@@ -185,10 +185,10 @@ renders the heavy sections. The toast host chain gained `el.manage` so toasts
 still show above the open sheet. Version v24 → v25.
 
 - Unit: `npm test` 236 pass (was 227; `tests/manage_library.test.mjs` adds 9).
-- Browser: `npm run test:browser` 16 pass (was 9; `tests/browser/manage.spec.mjs`
-  adds 7 for the Manage entry from Settings and from the deck, the four moved
-  panels, the sub-tab ARIA sync + Escape, a deck switch and backup download, and
-  both Edit cards entry points).
+- Browser: `npm run test:browser` 17 pass (was 9; `tests/browser/manage.spec.mjs`
+  adds 8 for the Manage entry from Settings and from the deck, the four moved
+  panels, the sub-tab ARIA sync + Escape, focus return on close, a deck switch
+  and backup download, and both Edit cards entry points).
 - Screenshots: `/tmp/opencode/shots/31-manage-{decks,backup,github,cloud}-phone.png`,
   `31-manage-desktop.png`, `31-settings-phone.png`, `31-surface-editcards-phone.png`.
 - Visible change: left on the branch for Tope's test, not merged.

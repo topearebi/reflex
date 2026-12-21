@@ -135,4 +135,23 @@ test.describe("@ui manage/library (#31)", () => {
     await expect(page.locator("#panelDecks")).toBeVisible();
     await expect(page.locator("#deckSummaryName")).not.toHaveText("Loading…");
   });
+
+  test("@ui closing Manage returns focus to its opener", async ({ page }) => {
+    // From Settings: focus comes back to the topbar Settings button.
+    await page.locator("#btnSettings").click();
+    await page.locator("#btnOpenManage").click();
+    await expect(page.locator("#manageModal")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#manageModal")).toBeHidden();
+    await expect(page.locator("#btnSettings")).toBeFocused();
+
+    // From the deck: focus comes back to the deck card that opened the surface.
+    const card = page.locator(".home-deck-card").first();
+    await card.click();
+    await page.locator("#btnManageDeck").click();
+    await expect(page.locator("#manageModal")).toBeVisible();
+    await page.locator("#manageModal [data-close]").click();
+    await expect(page.locator("#manageModal")).toBeHidden();
+    await expect(card).toBeFocused();
+  });
 });

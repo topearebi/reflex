@@ -1,8 +1,8 @@
 # #54: Refine the modes so each one is clear and distinct
 
-Status: **design in progress — the mode definitions are open for Tope's approval**. Card #54, epic #33. Decisions: `docs/decisions/0007-runs-are-infinite.md`, `docs/decisions/0008-modes-two-axes.md`.
+Status: **design decided (2026-12-21) — three modes with options; ready to build**. Card #54, epic #33. Decisions: `docs/decisions/0007-runs-are-infinite.md`, `docs/decisions/0008-modes-two-axes.md`.
 
-The modes are made distinct with **two axes**: a **mode** (the mechanic) and a **run** (Zen, endless and silent, or Sprint, a gated set of the user's chosen size). Before the build, the **mode set itself** is tightened: see "Mode definitions" below — two of the five names (Native Typing, Grammar Gym) are not distinct interactions today, and the recommendation is three modes with options.
+The modes are made distinct with **two axes**: a **mode** (the mechanic) and a **run** (Zen, endless and silent, or Sprint, a gated set of the user's chosen size). The mode set is **three modes** with options — **Recall** (direction: Answer / Script), **Cloze** (blank: the deck's word / the hardest token) and **Audio Flashcards** (see "Mode set" below).
 
 ## The card             (from the issue; never edited here — change the card, then recopy)
 
@@ -21,7 +21,7 @@ set.
    card less the more it has come up that day, so repeated short sprints across
    sessions spread over the whole pool instead of repeating.
 
-## Mode definitions (draft — needs Tope's approval)
+## Mode set: three modes with options (Option A — decided 2026-12-21)
 
 The five names are not five distinct interactions; two collapse (found 2026-12-21):
 
@@ -36,34 +36,24 @@ The five names are not five distinct interactions; two collapse (found 2026-12-2
 There are really **three interactions**: **retrieve** (type), **complete** (cloze), **listen**
 (audio).
 
-### Option A — three modes with options *(recommended)*
+### The three modes (decided)
 
 - **Recall** — *retrieve*: type the answer. Option **direction**: **Answer**
   (type the reading/meaning) or **Script** (type the deck's own script — the face
-  is the reading/meaning, the IME commits with Enter). "Native Typing" is the
-  Script direction.
+  is the reading/meaning, the IME commits with Enter). "Native Typing" was the
+  Script direction, done properly.
 - **Cloze** — *complete*: fill one blank. Option **blank**: **the deck's word** or
   **the hardest token** (what Grammar Gym did).
 - **Audio Flashcards** — *listen*: hands-free, unscored, Zen only.
 
-"Native Typing" and "Grammar Gym" become the option labels inside Recall and
-Cloze, so nothing is lost and the chooser shows three tight modes.
+"Native Typing" and "Grammar Gym" become option labels inside Recall and Cloze.
+Every capability is kept; the chooser shows three tight modes.
 
-### Option B — keep five, fix the two
+**Option B (keep five, fix the two) was not chosen** (Tope, 2026-12-21: "A is the
+tightest and clearest"). It is kept only as the alternative considered: fix
+Native Typing's face to the reading/meaning, and make Grammar Gym test grammar.
 
-- **Native Typing** shows the **reading/meaning** and you type the **script**
-  (fix the face; stop the auto-advance so Enter commits) — a real second skill
-  (script production, not recognition).
-- **Grammar Gym** must test **grammar**, not just a moving blank — e.g. word
-  order, agreement, or several blanks — or be stated plainly as "Cloze,
-  adaptively targeting the hardest token".
-- Keeps five names; two remain close cousins of Recall/Cloze.
-
-**Recommendation: A.** It is the tightest reading of "clear and distinct", keeps
-every capability as an option, and keeps the chooser short on a phone. **Tope to
-choose** before the build.
-
-## How it happens now (main `346df60`, v28)
+## How it happens now (main `04f7e52`, v28)
 
 - `js/routes.js`: `ROUTE_LABELS[reflex] = "Speed Sprint"`, `ROUTE_BLURBS` gives
   each route a one line + a scored/exposure tag; `routesForDeck` gates by deck

@@ -84,7 +84,12 @@ test.describe("@audio card speaker button (#68)", () => {
     // Typing is not disturbed: focus returns to the answer input.
     await expectFocused(page.locator("#answerInput"));
 
-    // Pressing it again restarts the utterance (it cancels in-flight speech).
+    // Pressing it again restarts the utterance while it is still live: the app
+    // cancels the in-flight speech first (#70 — an idle synthesizer is left
+    // alone, so signal a live one to exercise the restart).
+    await page.evaluate(() => {
+      window.speechSynthesis.speaking = true;
+    });
     const cancelsBefore = await page.evaluate(() => window.__cancels);
     await speak.click();
     await expect.poll(() => page.evaluate(() => window.__cancels)).toBeGreaterThan(cancelsBefore);

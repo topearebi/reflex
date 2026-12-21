@@ -1,13 +1,8 @@
 # #54: Refine the modes so each one is clear and distinct
 
-Status: **design approved (2026-12-21), awaiting Tope's go-ahead to build**. Card
-#54, epic #33. Decision: `docs/decisions/0008-modes-two-axes.md`; #36 answered
-(`docs/decisions/0007-runs-are-infinite.md`).
+Status: **design in progress — the mode definitions are open for Tope's approval**. Card #54, epic #33. Decisions: `docs/decisions/0007-runs-are-infinite.md`, `docs/decisions/0008-modes-two-axes.md`.
 
-The modes are made distinct with **two axes**: a **mode** (the mechanic — Recall,
-Sentence Cloze, Grammar Gym, Native Typing, Audio Flashcards) and a **run** (Zen,
-endless and silent, or Sprint, a gated set of the user's chosen size). The
-"sprint" a card was missing is now the gated run, and the endless run is Zen.
+The modes are made distinct with **two axes**: a **mode** (the mechanic) and a **run** (Zen, endless and silent, or Sprint, a gated set of the user's chosen size). Before the build, the **mode set itself** is tightened: see "Mode definitions" below — two of the five names (Native Typing, Grammar Gym) are not distinct interactions today, and the recommendation is three modes with options.
 
 ## The card             (from the issue; never edited here — change the card, then recopy)
 
@@ -26,7 +21,49 @@ set.
    card less the more it has come up that day, so repeated short sprints across
    sessions spread over the whole pool instead of repeating.
 
-## How it happens now (main `7779c63`, v28)
+## Mode definitions (draft — needs Tope's approval)
+
+The five names are not five distinct interactions; two collapse (found 2026-12-21):
+
+| Mode | Interaction | Today (main `346df60`) |
+|---|---|---|
+| **Recall** (Speed Sprint) | type the target from the prompt; auto-advance on match; 3s hesitation reveals | the core; works |
+| **Native Typing** | intended: produce the deck's **script** from its reading/meaning | **duplicate/broken**: it shows `card.prompt` (the script for the Mandarin deck, `js/app.js:796`) and the engine still auto-advances on the target (the reading, `js/app.js:236` → `engine.input`), so it is **Recall with an IME Enter badge** |
+| **Sentence Cloze** | fill one blank in a sentence | works |
+| **Grammar Gym** | intended: grammar | **duplicate**: the same cloze interaction, only the blank rotates to the least-drilled token (a *targeting* choice, not a different skill) |
+| **Audio Flashcards** | hear and see the card; hands-free, unscored | distinct |
+
+There are really **three interactions**: **retrieve** (type), **complete** (cloze), **listen**
+(audio).
+
+### Option A — three modes with options *(recommended)*
+
+- **Recall** — *retrieve*: type the answer. Option **direction**: **Answer**
+  (type the reading/meaning) or **Script** (type the deck's own script — the face
+  is the reading/meaning, the IME commits with Enter). "Native Typing" is the
+  Script direction.
+- **Cloze** — *complete*: fill one blank. Option **blank**: **the deck's word** or
+  **the hardest token** (what Grammar Gym did).
+- **Audio Flashcards** — *listen*: hands-free, unscored, Zen only.
+
+"Native Typing" and "Grammar Gym" become the option labels inside Recall and
+Cloze, so nothing is lost and the chooser shows three tight modes.
+
+### Option B — keep five, fix the two
+
+- **Native Typing** shows the **reading/meaning** and you type the **script**
+  (fix the face; stop the auto-advance so Enter commits) — a real second skill
+  (script production, not recognition).
+- **Grammar Gym** must test **grammar**, not just a moving blank — e.g. word
+  order, agreement, or several blanks — or be stated plainly as "Cloze,
+  adaptively targeting the hardest token".
+- Keeps five names; two remain close cousins of Recall/Cloze.
+
+**Recommendation: A.** It is the tightest reading of "clear and distinct", keeps
+every capability as an option, and keeps the chooser short on a phone. **Tope to
+choose** before the build.
+
+## How it happens now (main `346df60`, v28)
 
 - `js/routes.js`: `ROUTE_LABELS[reflex] = "Speed Sprint"`, `ROUTE_BLURBS` gives
   each route a one line + a scored/exposure tag; `routesForDeck` gates by deck

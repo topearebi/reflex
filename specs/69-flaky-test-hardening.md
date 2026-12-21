@@ -1,6 +1,6 @@
 # 69: Flaky tests: harden focus and wall-clock assertions
 
-Status: draft · Last verified against: (not merged yet)
+Status: built · Last verified against: deb9cc8 (main, 2026-12-21)
 
 ## The card             (copied from the issue by hand; never edit the copy here — change the card, then recopy)
 

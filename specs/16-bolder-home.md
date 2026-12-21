@@ -231,6 +231,81 @@ token-driven and survives the theme switch (mobile):
    the chosen identity ship its own micro-copy (A leans "instrument": e.g.
    "Ready", "Signal")?
 
+---
+
+# Round 2 — Impulse × Index hybrids (2026-12-21)
+
+Tope's feedback: he likes **Index's layout** — the table of contents for
+navigation and the **wide blocks** — and **Impulse's current-deck display** (the
+console that performs the zero-Enter advance). His picks, in order: **Impulse
+1st, Index 2nd**. Round 2 blends those two: every variant is the **Impulse
+identity on Index's layout**, differing only in how the console and the
+ToC/wide-block index sit together. Round 1 stays below for reference.
+
+Shared in all three: the **console** (eyebrow, display deck title, the
+auto-advance `我 → wo3` demo + caption, Start/Resume CTA, `↵ to start`, the
+instrument meter row), the **ToC navigation** (language list / chip row), the
+**wide chapter blocks** (numbered language chapters, index entries with leader
+dots and mastery), `--accent` as the single signal, `--category-*` per language,
+mono numerals, and the 12px floor / AA / #27 outcomes. `#stage` untouched.
+
+## D · **Console Index** — balanced *(recommended)*
+
+| | |
+|---|---|
+| Mockups | `/tmp/opencode/shots/16-r2-console-phone.png`, `16-r2-console-desktop.png` (full: `…-full.png`) |
+
+The console is the **first wide block in the content column**, the ToC rail
+sits beside it (desktop) and the wide chapter blocks follow. On desktop the
+console's meters run down its right side (an instrument cluster); on phone the
+console leads, then the library. Closest to "both at the same level": the
+console and the index are peers in one column, navigated by the rail.
+*(Full text: `specs/16-bolder-home.md`.)*
+
+## E · **Lead Console** — most Impulse
+
+| | |
+|---|---|
+| Mockups | `/tmp/opencode/shots/16-r2-lead-phone.png`, `16-r2-lead-desktop.png` (full) |
+
+The console **owns the first viewport** as a full-width banner (bigger title,
+meters as a horizontal strip to the right); the ToC rail and the wide blocks
+follow beneath. This is literally "Impulse first, Index second" at desktop; on
+phone it reads like D with a larger title.
+
+## F · **Docked Console** — most Index
+
+| | |
+|---|---|
+| Mockups | `/tmp/opencode/shots/16-r2-dock-phone.png`, `16-r2-dock-desktop.png` (full) |
+
+The console is **docked into the ToC rail** (a compact console above the
+language nav), so the **wide index blocks lead**. Phone: a compact console,
+then a language chip row, then the index. The most Index-led of the three.
+
+## Round-2 recommendation
+
+**D · Console Index.** It holds both things Tope liked at the same level — the
+console and the wide-block index are peers — and it is the cleanest to build on
+#27 (the console sits in the content column; the rail, chips and chapter blocks
+are additive). Choose **E** if the demo should own the first screen (closest to
+picks), or **F** if the index should lead.
+
+## Round-2 theme proofs (D)
+
+The same home under each theme, showing it stays token-driven:
+`/tmp/opencode/shots/16-r2-theme-monograph.png` ·
+`16-r2-theme-earthy-forest.png` · `16-r2-theme-flowery.png` ·
+`16-r2-theme-magic.png`.
+
+## Round-2 open questions
+
+1. Which of **D / E / F**? (D recommended.)
+2. Same round-1 questions still apply: loop vs still demo, language
+   colour-coding, the meter row, and identity micro-copy.
+
+---
+
 ## Constraints (from the repo, unchanged)
 
 - No new dependencies; no build step.

@@ -1,6 +1,6 @@
 # #31: Manage/Library — keep Settings lean, move heavy work behind Manage
 
-Status: draft 2026-12-21 · Last verified against: e307286 (main, v24)
+Status: approved 2026-12-21 · Last verified against: e307286 (main, v24)
 
 Settings is five tabs of mostly occasional, heavy work (decks, backup, GitHub
 sync, cloud sync, publishing) with the everyday preferences buried in the last
@@ -91,11 +91,10 @@ binding, not new logic.
 
 1. **A Manage / Library surface.** A new dialog `#manageModal` (`.sheet`, same
    idiom as Settings) reached from Settings (a "Manage library" button) and from
-   the #28 deck surface ("Manage this deck"). It holds the four heavy sections;
-   see Open question 1 for tabs vs one scroll.
+   the #28 deck surface ("Manage this deck"). It holds the four heavy sections as
+   sub-tabs (Decision 3).
 2. **Settings becomes lean.** `#settingsModal` keeps only Appearance and Session
-   Preferences and gains a "Manage library" button; the tab bar goes. *(Open
-   question 5.)*
+   Preferences and gains a "Manage library" button; the tab bar goes. *(Decision 5.)*
 3. **What moves into Manage** (ids intact, so the handlers carry over):
    - **Decks:** `#settingsDeckSelect`, `#deckSummaryCard`, new/export/edit, the
      quick importer.
@@ -105,10 +104,10 @@ binding, not new logic.
 4. **Deck authoring from the deck.** Add an "Edit cards" action to the #28 surface
    (`#practiceModal`, near `#btnDeleteDeck`) that opens
    `openTabularDeckBuilder(currentDeck)`. Keep "New deck" reachable (Home and
-   Manage); creation is not tied to an existing deck. *(Open question 2.)*
+   Manage); creation is not tied to an existing deck. *(Decision 2.)*
 5. **The deck-summary figure.** Keep `#deckSummaryCard` in Manage as the deck's
    management header but **drop `% known`** (mastery stays on Home and the #28
-   surface) — or keep the same figure. *(Open question 4.)*
+   surface). *(Decision 4.)*
 6. **No capability lost.** Every button keeps its id and handler; only the
    container moves. Cloud, backup, sync and publish behaviour is untouched.
 7. **Keyboard and screen readers.** The Manage dialog is a `.sheet` like Settings:
@@ -146,27 +145,24 @@ binding, not new logic.
 - Keep the deck builder (`#newDeckModal`) as the one authoring surface; do not
   build a second editor.
 
+## Decisions (Tope, 2026-12-21)
+
+The six open questions were answered with the recommended option. Record:
+`docs/decisions/0004-manage-library.md`.
+
+1. **Manage shape: a separate `#manageModal` sheet** reached from Settings and the
+   deck.
+2. **Deck authoring: an "Edit cards" action on the #28 surface** for the current
+   deck; "New deck" stays on Home and Manage.
+3. **Manage structure: four sub-tabs** (Decks, Backup, GitHub, Cloud), as today.
+4. **The deck-summary card stays in Manage but drops `% known`.**
+5. **Settings becomes a single Preferences panel** with a "Manage library" button;
+   the tab bar is removed.
+6. **Priority raised P3 → P2.**
+
 ## Open questions
 
-1. **Shape of Manage.** Recommend: a **separate `#manageModal` sheet** with the
-   four sections, reached from Settings and the deck; vs repurposing Settings with
-   a top-level "Preferences / Manage" split. A separate sheet keeps Settings a
-   small, calm screen and gives Manage room.
-2. **Deck-authoring entry.** Recommend: an **"Edit cards" action on the #28
-   surface** for the current deck; "New deck" stays on Home and Manage. Confirm
-   whether the surface action should instead be a "Manage this deck" that opens
-   Manage on the Decks tab.
-3. **Manage structure: sub-tabs or one scroll.** Recommend: **four sub-tabs**
-   (Decks, Backup, GitHub, Cloud) as today, so the move is mechanical and familiar;
-   one scrolling sheet is the alternative.
-4. **The deck-summary mastery figure.** Recommend: **keep the card in Manage, drop
-   `% known`** (mastery already shows on Home and the #28 surface). Alternative:
-   keep the same `unitMastery` figure there (unified, one calculation).
-5. **Settings after the move.** Recommend: `#settingsModal` becomes a **single
-   Preferences panel** (Appearance + Session) with a "Manage library" button; the
-   tab bar is removed. Confirm.
-6. **Priority.** Tope: "essential to usability". Propose raising #31 from P3 to
-   **P2** (important, critical-path for the deck-first UX); Tope confirms.
+None.
 
 ## Open risk
 

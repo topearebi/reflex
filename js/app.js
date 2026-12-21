@@ -66,7 +66,7 @@ class App {
       sessionShowHints: $("sessionShowHints"),
       sensoryTapSurface: $("sensoryTapSurface"), safetyLockGlyph: $("safetyLockGlyph"), pacingBar: $("pacingBar"),
       sensoryHud: $("sensoryHud"), sensoryHudText: $("sensoryHudText"),
-      btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnDeleteDeck: $("btnDeleteDeck"),
+      btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnKidStart: $("btnKidStart"), btnDeleteDeck: $("btnDeleteDeck"),
 
       // Settings Hub
       tabDecks: $("tabDecks"), tabBackup: $("tabBackup"), tabSync: $("tabSync"), tabCloud: $("tabCloud"), tabOptions: $("tabOptions"),
@@ -273,6 +273,13 @@ class App {
       this.renderDeckButton();
     });
 
+    // The kid lock is a layer, not a route (#29): re-apply chrome when it changes.
+    this.routeController.addEventListener("lock-changed", () => {
+      if (document.body.dataset.view === "stage") {
+        this.applyRouteChrome(this.routeController.activeRoute);
+      }
+    });
+
     // The audio stage advances itself; each route advance deals the engine's next card.
     this.routeController.addEventListener("advance", () => {
       if (this.routeController.activeRoute === Routes.SENSORY_FLASH) this.engine.next();
@@ -298,6 +305,12 @@ class App {
       if (this.el.safetyLockGlyph) {
         this.el.safetyLockGlyph.classList.remove("is-holding");
       }
+      // Leave the locked session: stop the drill and return to the deck-detail
+      // surface for the same deck (#29), instead of forcing a mode.
+      this.routeController.cancelTimers();
+      this.routeController.exitLock();
+      this.showHomeHub();
+      this.openPractice();
       this.toast("Stage unlocked.");
     });
 
@@ -342,26 +355,29 @@ class App {
   /** Applies all body/DOM chrome for a route; pass null for the neutral Home state. */
   applyRouteChrome(route) {
     const isSensory = route === Routes.SENSORY_FLASH;
+    // The audio stage and the kid lock both suppress chrome, but only the lock is
+    // a layer over an arbitrary route (#29).
+    const lockedStage = isSensory || Boolean(this.routeController?.locked);
     if (route) document.body.dataset.route = route;
     else delete document.body.dataset.route;
     if (this.el.sensoryTapSurface) this.el.sensoryTapSurface.hidden = !isSensory;
-    if (this.el.safetyLockGlyph) this.el.safetyLockGlyph.hidden = !isSensory;
+    if (this.el.safetyLockGlyph) this.el.safetyLockGlyph.hidden = !lockedStage;
     if (this.el.pacingBar) this.el.pacingBar.hidden = !isSensory;
     if (this.el.sensoryHud) this.el.sensoryHud.hidden = !isSensory;
     document.body.classList.toggle("route-sensory-flash", isSensory);
-    document.body.classList.toggle("locked-stage", isSensory);
+    document.body.classList.toggle("locked-stage", lockedStage);
 
     // DOM Isolation & Accessibility: inert background chrome
     const topbar = document.querySelector(".topbar");
     if (topbar) {
-      topbar.inert = isSensory;
-      if (isSensory) topbar.setAttribute("aria-hidden", "true");
+      topbar.inert = lockedStage;
+      if (lockedStage) topbar.setAttribute("aria-hidden", "true");
       else topbar.removeAttribute("aria-hidden");
     }
     const stats = document.querySelector(".stats");
     if (stats) {
-      stats.inert = isSensory;
-      if (isSensory) stats.setAttribute("aria-hidden", "true");
+      stats.inert = lockedStage;
+      if (lockedStage) stats.setAttribute("aria-hidden", "true");
       else stats.removeAttribute("aria-hidden");
     }
     if (this.el.imeCommitIndicator) {
@@ -433,10 +449,9 @@ class App {
     }
 
     if (el.btnKidMode) {
-      el.btnKidMode.addEventListener("click", async () => {
-        await this.routeController.switchRoute(Routes.SENSORY_FLASH);
-        this.startQuickResume();
-      });
+      // Deck chosen first (#29): the Home tile opens the deck-detail surface,
+      // where the locked launch lives, instead of jumping into a mode.
+      el.btnKidMode.addEventListener("click", () => this.openPractice());
     }
 
     if (el.btnNewDeckHome) {
@@ -589,7 +604,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=22").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=23").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -856,6 +871,13 @@ class App {
 
     // "Start · N cards" launches the drill with the chosen setup.
     el.btnStart?.addEventListener("click", () => this.startQuickResume());
+
+    // Kid mode: launch the selected mode locked (#29). The lock, not the mode,
+    // honours the 2s-hold exit; scoring still follows the mode.
+    el.btnKidStart?.addEventListener("click", () => {
+      this.routeController.enterLock();
+      this.startQuickResume();
+    });
 
     for (const dlg of [el.practice, el.settings, el.newDeckModal]) {
       if (!dlg) continue;

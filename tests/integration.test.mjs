@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v22
+  // 1. Verify cache name in sw.js is updated to reflex-v23
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v22["']/,
-    "sw.js must define CACHE_NAME as reflex-v22"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v23["']/,
+    "sw.js must define CACHE_NAME as reflex-v23"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,13 +143,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=22["']/,
-    "index.html must reference css/app.css?v=22"
+    /<link[^>]+href=["']css\/app\.css\?v=23["']/,
+    "index.html must reference css/app.css?v=23"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=22["']/,
-    "index.html must reference js/app.js?v=22"
+    /<script[^>]+src=["']js\/app\.js\?v=23["']/,
+    "index.html must reference js/app.js?v=23"
   );
   assert.ok(
     !/navigator\.serviceWorker\.register/.test(htmlContent),
@@ -164,8 +164,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=22["']\)/,
-    "js/app.js must register sw.js with ?v=22 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=23["']\)/,
+    "js/app.js must register sw.js with ?v=23 query parameter"
   );
   assert.match(
     appContent,
@@ -210,6 +210,31 @@ test("#26 exposure: one mastery calculation, no second figure", () => {
   const stateContent = readFileSync(new URL("../js/state.js", import.meta.url), "utf-8");
   assert.equal((stateContent.match(/^\s*mastery\(card\)/gm) || []).length, 1, "exactly one mastery() definition");
   assert.equal((stateContent.match(/^\s*unitMastery\(cards\)/gm) || []).length, 1, "exactly one unitMastery() definition");
+});
+
+test("#29 kid lock: a layer over a route, entered from the deck-detail surface", () => {
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf-8");
+  const routes = readFileSync(new URL("../js/routes.js", import.meta.url), "utf-8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
+
+  // The lock is a state on the controller, not a route.
+  assert.match(routes, /this\.locked = false/, "the controller must hold a lock flag");
+  assert.match(routes, /enterLock\(\)/, "the controller must expose enterLock");
+  assert.match(app, /Boolean\(this\.routeController\?\.locked\)/, "chrome suppression must key on the lock");
+
+  // Deck chosen first: the Home tile opens the surface, it does not jump into audio.
+  assert.match(app, /el\.btnKidMode\.addEventListener\("click", \(\) => this\.openPractice\(\)\)/);
+  assert.ok(
+    !/el\.btnKidMode[\s\S]{0,140}SENSORY_FLASH/.test(app),
+    "the kid tile must not jump straight into a mode"
+  );
+
+  // The locked launch lives on the surface and enters the lock.
+  assert.match(html, /id="btnKidStart"/, "the surface must carry a locked launch");
+  assert.match(app, /el\.btnKidStart\?\.addEventListener[\s\S]{0,160}enterLock\(\)/, "the launch enters the lock");
+
+  // Scoring still follows the mode, unchanged (#25).
+  assert.match(routes, /activeRoute === Routes\.SENSORY_FLASH\) return;/, "the exposure route still scores nothing");
 });
 
 test("Practice chooser lists only available routes (#24, #28)", () => {

@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=22" />
+  <link rel="stylesheet" href="css/app.css?v=23" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -65,8 +65,8 @@
         </div>
         <div class="home-hub__quick-actions">
           <button id="btnKidMode" class="quick-tile" type="button">
-            <span class="quick-tile__label">Audio Flashcards</span>
-            <span class="quick-tile__hint">Kid mode · no typing</span>
+            <span class="quick-tile__label">Kid mode</span>
+            <span class="quick-tile__hint">Pick a deck, then lock</span>
           </button>
           <button id="btnNewDeckHome" class="quick-tile" type="button">
             <span class="quick-tile__label">+ New deck</span>
@@ -218,6 +218,7 @@
 
       <footer class="sheet__footer">
         <button type="button" id="btnStart" class="primary-button" data-close>Start · 0 cards</button>
+        <button type="button" id="btnKidStart" class="secondary-button" data-close>Kid mode · locked</button>
       </footer>
     </div>
   </dialog>
@@ -519,6 +520,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=22"></script>
+  <script type="module" src="js/app.js?v=23"></script>
 </body>
 </html>

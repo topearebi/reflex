@@ -2,7 +2,7 @@
 
 Status: **design decided (2026-12-21) — three modes with options; ready to build**. Card #54, epic #33. Decisions: `docs/decisions/0007-runs-are-infinite.md`, `docs/decisions/0008-modes-two-axes.md`.
 
-The modes are made distinct with **two axes**: a **mode** (the mechanic) and a **run** (Zen, endless and silent, or Sprint, a gated set of the user's chosen size). The mode set is **three modes** with options — **Recall** (direction: Answer / Reverse), **Cloze** (blank: the deck's word / the least practised) and **Audio Flashcards** (see "Mode set" below).
+The modes are made distinct with **two axes**: a **mode** (the mechanic) and a **run** (Zen, endless and silent, or Sprint, a gated set of the user's chosen size). The mode set is **three modes** — **Recall** (no variant; the Card sides control picks the face and Recall follows the typed field), **Cloze** (blank: the deck's word / the least practised) and **Audio Flashcards** (see "Mode set" below).
 
 ## The card             (from the issue; never edited here — change the card, then recopy)
 
@@ -38,16 +38,18 @@ There are really **three interactions**: **retrieve** (type), **complete** (cloz
 
 ### The three modes (decided)
 
-- **Recall** — *retrieve*: type the answer. Option **direction**: **Answer**
-  (type the reading/meaning) or **Reverse** (type the deck's own script — the face
-  is the reading/meaning, the IME commits with Enter). "Native Typing" was the
-  Reverse direction, done properly.
+- **Recall** — *retrieve*: type the answer. No variant control: the **Card sides**
+  matrix (Front = show, Back = type) picks the fields, and Recall's route follows
+  the field you type — a field that needs composing (han, kana, zhuyin, Arabic
+  vocalised, Hebrew vocalised) uses IME + Enter, otherwise plain auto-advance. The
+  in-drill swap reverses front/back. This is "Native Typing" done properly.
 - **Cloze** — *complete*: fill one blank. Option **blank**: **the deck's word** or
   **the least practised** (what Grammar Gym did).
 - **Audio Flashcards** — *listen*: hands-free, unscored, Zen only.
 
-"Native Typing" and "Grammar Gym" become option labels inside Recall and Cloze.
-Every capability is kept; the chooser shows three tight modes.
+"Native Typing" becomes Recall driven by the Card sides control; "Grammar Gym"
+becomes Cloze's least-practised blank. Every capability is kept; the chooser shows
+three tight modes.
 
 **Option B (keep five, fix the two) was not chosen** (Tope, 2026-12-21: "A is the
 tightest and clearest"). It is kept only as the alternative considered: fix
@@ -142,15 +144,17 @@ part of a sprint.
 ## Build (2026-12-21, branch `opencode/54-modes-refinement`, v29)
 
 Built as decided. `js/routes.js`: `ROUTE_LABELS`/`ROUTE_BLURBS` renamed (Recall /
-Cloze / Audio Flashcards) and a `MODES` table (three modes with options) added.
-`js/state.js`: `prefs.run` (Zen/Sprint + size) and a day-scoped `seenToday` count
-(`todaySeen`/`recordSeenToday`/`todayFreshness`, `dayKey`), reset at the day
-change and not exported. `js/engine.js`: `beginRun(limit)` (a gated sprint stops
-after N and emits `sprint-complete`), the daily-freshness weight in `pick()`, and
-`submit()` for the Reverse direction's Enter commit. `js/app.js`: the mode chooser
-renders the three modes with option radios, a Zen/Sprint run control with a size
-select, the Reverse direction sets the reading→script roles, Enter submits for
-Reverse (no auto-advance mid-IME), and the summary sheet opens on `sprint-complete`.
-`index.html`/`css/app.css`: the run control and mode options; the sheet copy is
-"Sprint complete". Tests: `tests/modes.test.mjs` (6) and
+Cloze / Audio Flashcards) and a `MODES` table (three modes; Recall has no variant,
+Cloze lists its blanks). `js/state.js`: `prefs.run` (Zen/Sprint + size) and a
+day-scoped `seenToday` count (`todaySeen`/`recordSeenToday`/`todayFreshness`,
+`dayKey`), reset at the day change and not exported. `js/engine.js`:
+`beginRun(limit)` (a gated sprint stops after N and emits `sprint-complete`), the
+daily-freshness weight in `pick()`, and `submit()` for the Enter commit.
+`js/app.js`: the mode chooser renders the three modes, a Zen/Sprint run control
+with a size select, and **the Card sides matrix is the face control** — Recall's
+route follows the field you type (`#recallRoute`: IME/strict production when the
+field needs composing, else reflex; the in-drill swap re-syncs it), Enter submits
+for a composing field (no auto-advance mid-IME), and the summary sheet opens on
+`sprint-complete`. `index.html`/`css/app.css`: the run control and mode options;
+the sheet copy is "Sprint complete". Tests: `tests/modes.test.mjs` (6) and
 `tests/browser/modes.spec.mjs` (3). Version v28 → v29 plus a CHANGELOG entry.

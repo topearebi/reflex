@@ -4,7 +4,7 @@
 
 import { Store, unitKey, cardView, roleOptionsFor, deckForExport } from "./state.js";
 import { RecallEngine } from "./engine.js";
-import { modesForDeck } from "./normalizer.js";
+import { modesForDeck, isNativeInput } from "./normalizer.js";
 import { parseTSV, parseDeckTSV, readJSONFile, downloadJSON } from "./importer.js";
 import { GitHubSync } from "./github-sync.js";
 import { CloudSync } from "./cloud-sync.js";
@@ -579,18 +579,27 @@ class App {
     this.sessionStartTime = Date.now();
   }
 
-  /** Sets the prompt/target fields for a route (#54): the Reverse direction shows
-   *  the deck's reading and types its script; every other route uses the deck's
-   *  default pair. */
-  applyDirection(route) {
-    if (route === Routes.STRICT_PRODUCTION) {
-      const deck = this.store.currentDeck;
-      const writing = (deck?.fields || []).find((f) => f.role === "writing");
-      const reading = deck?.defaultPair?.target;
-      this.engine.setRoles(reading || null, writing?.id || null);
-    } else {
-      this.engine.setRoles(null, null);
-    }
+  /** The route Recall should use: strict production (IME + Enter) when the field
+   *  you type needs composing, otherwise the plain reflex route (#54). The Card
+   *  sides control picks that field; there is no direction option. */
+  #recallRoute() {
+    const deck = this.store.currentDeck;
+    const targetId = this.engine.activeTargetRole || deck?.defaultPair?.target;
+    const field = (deck?.fields || []).find((f) => f.id === targetId);
+    return field && isNativeInput(field.system) ? Routes.STRICT_PRODUCTION : Routes.REFLEX;
+  }
+
+  /** Keeps a Recall route in step with the field being typed (#54). */
+  #syncRecallRoute() {
+    if (modeForRoute(this.routeController.activeRoute).id !== "recall") return;
+    const route = this.#recallRoute();
+    if (route !== this.routeController.activeRoute) this.routeController.switchRoute(route);
+  }
+
+  /** After the Card sides change, refresh the Recall route and the mode cards. */
+  #onRolesChanged() {
+    this.#syncRecallRoute();
+    this.renderModeCards(this.store.currentDeck);
   }
 
   /** Reflects the stored run (Zen / Sprint + size) on the practice surface (#54). */
@@ -1067,7 +1076,6 @@ class App {
     el.routeList?.addEventListener("change", (e) => {
       if (e.target?.name === "route" && e.target.value) {
         this.routeController.switchRoute(e.target.value);
-        this.applyDirection(e.target.value);
       }
     });
 
@@ -1088,15 +1096,18 @@ class App {
     if (el.roleFrontSelect && el.roleBackSelect) {
       el.roleFrontSelect.addEventListener("change", () => {
         this.engine.setRoles(el.roleFrontSelect.value, el.roleBackSelect.value);
+        this.#onRolesChanged();
       });
       el.roleBackSelect.addEventListener("change", () => {
         this.engine.setRoles(el.roleFrontSelect.value, el.roleBackSelect.value);
+        this.#onRolesChanged();
       });
       el.btnRoleSwapModal?.addEventListener("click", () => {
         const temp = el.roleFrontSelect.value;
         el.roleFrontSelect.value = el.roleBackSelect.value;
         el.roleBackSelect.value = temp;
         this.engine.setRoles(el.roleFrontSelect.value, el.roleBackSelect.value);
+        this.#onRolesChanged();
       });
     }
 
@@ -1125,6 +1136,7 @@ class App {
           el.roleFrontSelect.value = this.engine.activePromptRole;
           el.roleBackSelect.value = this.engine.activeTargetRole;
         }
+        this.#onRolesChanged();
         this.toast("Swapped front and back.");
       });
     }
@@ -1141,6 +1153,7 @@ class App {
           el.roleFrontSelect.value = this.engine.activePromptRole;
           el.roleBackSelect.value = this.engine.activeTargetRole;
         }
+        this.#onRolesChanged();
         this.toast("Swapped front and back.");
       } else if (
         (e.key === "h" || e.key === "H") &&
@@ -1201,9 +1214,9 @@ class App {
       );
     }
 
-    this.renderModeCards(deck);
     this.renderRunControl();
-    this.applyDirection(this.routeController.activeRoute);
+    this.#syncRecallRoute();
+    this.renderModeCards(deck);
 
     if (el.roleFrontSelect && el.roleBackSelect) {
       // The role matrix lists the deck's own fields (#41); a fieldless deck
@@ -1247,13 +1260,17 @@ class App {
     // A deck change can hide the active route; fall back to Recall (#24).
     if (!avail.get(active)?.available) {
       this.routeController.switchRoute(Routes.REFLEX);
-      this.applyDirection(Routes.REFLEX);
     }
     const current = this.routeController.activeRoute;
 
     const cards = MODES.map((mode) => {
-      const options = mode.options.map((o) => ({ ...o, info: avail.get(o.route) }));
-      const anyAvailable = options.some((o) => o.info?.available);
+      // A mode with no options (Recall) reflects the field-driven route; one with
+      // options (Cloze) lists them.
+      const raw = mode.options.length
+        ? mode.options
+        : [{ id: mode.id, label: "", route: mode.id === "recall" ? this.#recallRoute() : mode.routes[0] }];
+      const options = raw.map((o) => ({ ...o, info: avail.get(o.route) }));
+      const anyAvailable = mode.routes.some((r) => avail.get(r)?.available);
 
       const card = document.createElement("div");
       card.className = `mode-card${anyAvailable ? "" : " mode-card--disabled"}`;
@@ -1301,14 +1318,14 @@ class App {
         }
         body.append(opts);
       } else if (anyAvailable) {
-        // A single option with no variant control (Audio Flashcards): the card
-        // itself carries the radio.
+        // A mode with no variant control (Recall, Audio Flashcards): the card
+        // itself carries the radio (Recall's value follows the field you type).
         const input = document.createElement("input");
         input.type = "radio";
         input.name = "route";
         input.className = "mode-card__radio";
         input.value = options[0].route;
-        input.checked = options[0].route === current;
+        input.checked = mode.options.length ? options[0].route === current : mode.routes.includes(current);
         card.append(input);
       }
       card.append(body);

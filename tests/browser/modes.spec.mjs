@@ -19,13 +19,11 @@ test.describe("@ui modes and runs (#54)", () => {
     await expect(modes.nth(1)).toContainText("Cloze");
     await expect(modes.nth(2)).toContainText("Audio Flashcards");
 
-    // Recall: Answer / Reverse; Cloze: Deck's word / Least practised.
-    await expect(modes.nth(0).locator(".mode-opt")).toHaveCount(2);
-    await expect(modes.nth(0)).toContainText("Answer");
-    await expect(modes.nth(0)).toContainText("Reverse");
+    // Recall has no variant control; Cloze is Deck's word / Least practised.
+    await expect(modes.nth(0).locator(".mode-opt")).toHaveCount(0);
+    await expect(modes.nth(1).locator(".mode-opt")).toHaveCount(2);
     await expect(modes.nth(1)).toContainText("Deck's word");
     await expect(modes.nth(1)).toContainText("Least practised");
-    // Audio Flashcards has no variant control.
     await expect(modes.nth(2).locator(".mode-opt")).toHaveCount(0);
     // Exactly one route is selected across the three modes (Recall by default).
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveCount(1);
@@ -54,14 +52,15 @@ test.describe("@ui modes and runs (#54)", () => {
     await expect(page.locator("#sprintSize")).toHaveValue("20");
   });
 
-  test("@ui the Reverse direction shows the reading and targets the script", async ({ page }) => {
-    // The current (Mandarin) deck: Reverse shows the pinyin reading and the
-    // typed target is the hanzi script.
+  test("@ui the Card sides matrix sets the face and Recall follows the field", async ({ page }) => {
+    // The current (Mandarin) deck. Reverse = front pinyin, back hanzi; Recall
+    // then takes the IME/Enter route because the typed field needs composing.
     await page.locator(".home-deck-card").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
-    await page.locator("#routeList .mode-card", { hasText: "Recall" })
-      .locator(".mode-opt", { hasText: "Reverse" })
-      .click();
+    await page.locator("#roleFrontSelect").selectOption("pinyin");
+    await page.locator("#roleBackSelect").selectOption("hanzi");
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("strict-production");
+
     await page.locator("#btnStart").click();
     await expect(page.locator("#stage")).toBeVisible();
     await expect(page.locator("#imeCommitIndicator")).toBeVisible();

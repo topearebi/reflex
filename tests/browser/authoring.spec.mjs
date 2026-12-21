@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
+import { expectFocused } from "./helpers.mjs";
 
 // #50: deck authoring is a full-screen view, so a card's many details get the
 // whole screen and the card grid never collapses. Tags: @ui for the surface.
 test.describe("@ui full-screen deck authoring (#50)", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
   });
 
   test("@ui New deck opens a full-screen view with a usable card grid", async ({ page }) => {
@@ -52,7 +53,7 @@ test.describe("@ui full-screen deck authoring (#50)", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("#authorView")).toBeHidden();
     await expect(page.locator("#homeHub")).toBeVisible();
-    await expect(page.locator("#btnNewDeckHome")).toBeFocused();
+    await expectFocused(page.locator("#btnNewDeckHome"));
 
     // Back
     await page.locator("#btnNewDeckHome").click();

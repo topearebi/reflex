@@ -87,21 +87,29 @@ test.describe("@build @ui browser smoke", () => {
     await expect(page.locator("#btnQuickResume")).toHaveText(/^Resume /);
   });
 
-  test("@ui switching decks moves the Current mark without a reload (#27)", async ({ page }) => {
-    const current = page.locator(".home-deck-card.is-current");
-    await expect(current).toHaveCount(1);
-    const before = await current.locator(".home-deck-card__name").innerText();
+  test("@ui switching decks flips Start/Resume without a reload (#27)", async ({ page }) => {
+    // A drilled current deck offers Resume from the first paint.
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "reflex_v3",
+        JSON.stringify({ version: 3, progress: { "zh-hsk1::seed": { w: 1, n: 1, c: 1, t: Date.now() } } })
+      );
+    });
+    await page.goto("/");
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^Resume /);
+    const before = await page.locator(".home-deck-card.is-current .home-deck-card__name").innerText();
 
-    // Open a different deck's card (sets the deck and opens the surface), then close.
+    // Switch to a different, fresh deck (opens the surface), then close.
     await page.locator(".home-deck-card:not(.is-current)").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator("#practiceModal")).toBeHidden();
 
+    // Both the CTA and the mark flip live, with no reload.
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^Start /);
     await expect(page.locator(".home-deck-card.is-current")).toHaveCount(1);
     const after = await page.locator(".home-deck-card.is-current .home-deck-card__name").innerText();
     expect(after).not.toBe(before);
-    await expect(page.locator("#btnQuickResume")).toHaveText(/^(Start|Resume) /);
   });
 
   test("@ui Enter starts the drill from Home (#27 keyboard resume)", async ({ page }) => {

@@ -60,7 +60,7 @@ class App {
       settings: $("settingsModal") || $("settingsSheet"),
       newDeckModal: $("newDeckModal"),
       newDeckTitle: $("newDeckTitle"),
-      modeSelect: $("modeSelect"), routeList: $("routeList"), unitList: $("unitList"),
+      modeSelect: $("modeSelect"), routeList: $("routeList"), routeAbsent: $("routeAbsent"), unitList: $("unitList"),
       deckDetailName: $("deckDetailName"), deckDetailMeta: $("deckDetailMeta"),
       roleFrontSelect: $("roleFrontSelect"), roleBackSelect: $("roleBackSelect"), btnRoleSwapModal: $("btnRoleSwapModal"),
       sessionShowHints: $("sessionShowHints"),
@@ -822,11 +822,18 @@ class App {
 
   renderDeckButton() {
     const deck = this.store.currentDeck;
+    const route = this.routeController?.activeRoute || Routes.REFLEX;
+    const modeLabel = ROUTE_LABELS[route] || "Practice";
     this.el.deckName.textContent = deck?.name || "No deck";
     // The button opens the modes/setup surface (#28), so it shows the deck and
     // the active mode, not a deck-switcher cue.
-    const route = this.routeController?.activeRoute || Routes.REFLEX;
-    this.el.deckMeta.textContent = deck ? (ROUTE_LABELS[route] || "Practice") : "";
+    this.el.deckMeta.textContent = deck ? modeLabel : "";
+    if (this.el.btnPractice) {
+      this.el.btnPractice.setAttribute(
+        "aria-label",
+        deck ? `${deck.name} — ${modeLabel}. Modes and setup.` : "Modes and setup"
+      );
+    }
     this.updateStats();
   }
 
@@ -853,10 +860,18 @@ class App {
       dlg.addEventListener("click", (e) => {
         if (e.target === dlg || e.target.closest("[data-close]")) dlg.close();
       });
-      dlg.addEventListener("close", () => el.input?.focus({ preventScroll: true }));
+      dlg.addEventListener("close", () => {
+        // Only grab the drill input when the stage is showing; on Home it would
+        // open a mobile keyboard and steal focus from the opener (#28).
+        if (document.body.dataset.view === "stage") el.input?.focus({ preventScroll: true });
+      });
     }
 
     el.modeSelect?.addEventListener("change", () => this.store.setMode(el.modeSelect.value));
+
+    el.routeList?.addEventListener("change", (e) => {
+      if (e.target?.name === "route" && e.target.value) this.routeController.switchRoute(e.target.value);
+    });
 
     // Module 2: Bidirectional Role Matrix
     if (el.roleFrontSelect && el.roleBackSelect) {
@@ -1000,10 +1015,12 @@ class App {
   }
 
   /**
-   * Mode cards for the practice surface (#28). Valid modes are selectable
-   * cards (a radiogroup) with a one-line description and a scored/exposure tag;
-   * an absent family is a dimmed card carrying its reason (#24). The two cloze
-   * routes share one reason, so they render as one family.
+   * Mode cards for the practice surface (#28). Valid modes are native radio
+   * cards (a radiogroup, so arrow keys move between them) carrying a one-line
+   * description and a scored/exposure tag; an absent family is a dimmed card
+   * carrying its reason (#24). The two cloze routes share one reason, so they
+   * render as one family. Selecting a card fires `change` and does not
+   * re-render, so keyboard focus is preserved.
    */
   renderModeCards(deck) {
     const el = this.el;
@@ -1016,17 +1033,21 @@ class App {
     }
     const active = this.routeController.activeRoute;
 
-    const frag = document.createDocumentFragment();
-    for (const r of routes.filter((r) => r.available)) {
+    const options = routes.filter((r) => r.available).map((r) => {
       const blurb = ROUTE_BLURBS[r.value];
-      const card = document.createElement("button");
-      card.type = "button";
+      const card = document.createElement("label");
       card.className = "mode-card";
       card.dataset.route = r.value;
-      card.setAttribute("role", "radio");
-      card.setAttribute("aria-checked", String(r.value === active));
-      if (r.value === active) card.classList.add("mode-card--selected");
 
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "route";
+      input.value = r.value;
+      input.className = "mode-card__radio";
+      input.checked = r.value === active;
+
+      const body = document.createElement("span");
+      body.className = "mode-card__body";
       const head = document.createElement("span");
       head.className = "mode-card__head";
       const label = document.createElement("span");
@@ -1039,42 +1060,39 @@ class App {
         tag.textContent = ROUTE_TAG_LABELS[blurb.tag] || blurb.tag;
         head.append(tag);
       }
-
       const text = document.createElement("span");
       text.className = "mode-card__text";
       text.textContent = blurb ? blurb.text : "";
-      card.append(head, text);
+      body.append(head, text);
+      card.append(input, body);
+      return card;
+    });
+    el.routeList.replaceChildren(...options);
 
-      card.addEventListener("click", () => {
-        this.routeController.switchRoute(r.value);
-        this.renderModeCards(deck);
-      });
-      frag.append(card);
+    if (el.routeAbsent) {
+      const byReason = new Map();
+      for (const r of routes.filter((r) => !r.available)) {
+        if (!byReason.has(r.reason)) byReason.set(r.reason, []);
+        byReason.get(r.reason).push(r.label);
+      }
+      const absent = [];
+      for (const [reason, labels] of byReason) {
+        const card = document.createElement("div");
+        card.className = "mode-card mode-card--disabled";
+        const head = document.createElement("span");
+        head.className = "mode-card__head";
+        const label = document.createElement("span");
+        label.className = "mode-card__label";
+        label.textContent = labels.join(" · ");
+        head.append(label);
+        const text = document.createElement("span");
+        text.className = "mode-card__text";
+        text.textContent = reason;
+        card.append(head, text);
+        absent.push(card);
+      }
+      el.routeAbsent.replaceChildren(...absent);
     }
-
-    const byReason = new Map();
-    for (const r of routes.filter((r) => !r.available)) {
-      if (!byReason.has(r.reason)) byReason.set(r.reason, []);
-      byReason.get(r.reason).push(r.label);
-    }
-    for (const [reason, labels] of byReason) {
-      const card = document.createElement("div");
-      card.className = "mode-card mode-card--disabled";
-      card.setAttribute("aria-disabled", "true");
-      const head = document.createElement("span");
-      head.className = "mode-card__head";
-      const label = document.createElement("span");
-      label.className = "mode-card__label";
-      label.textContent = labels.join(" · ");
-      head.append(label);
-      const text = document.createElement("span");
-      text.className = "mode-card__text";
-      text.textContent = reason;
-      card.append(head, text);
-      frag.append(card);
-    }
-
-    el.routeList.replaceChildren(frag);
   }
 
   renderUnits() {

@@ -206,12 +206,19 @@ test("Deck-detail surface: no deck switcher, mode cards, home entry (#28)", () =
   assert.ok(!html.includes("routeSelect"), "index.html must not contain the old route select");
   assert.match(html, /id="routeList"/, "index.html must contain the mode-card list #routeList");
   assert.ok(!appContent.includes("deckSelect") && !appContent.includes("routeSelect"), "js/app.js must not reference the removed controls");
-  // Mode cards carry a description and a scored/exposure tag.
-  assert.match(appContent, /ROUTE_BLURBS/, "the surface must render ROUTE_BLURBS");
-  assert.match(appContent, /ROUTE_TAG_LABELS/, "the surface must render the scoring tag");
+  // Mode cards render a description and a scored/exposure tag per route.
+  assert.match(appContent, /ROUTE_BLURBS\[r\.value\]/, "the surface must look up ROUTE_BLURBS per route");
+  assert.match(appContent, /ROUTE_TAG_LABELS\[blurb\.tag\]/, "the surface must render the scoring tag");
+  // The cards are native radios (keyboard arrow navigation) wired to switchRoute.
+  assert.match(appContent, /input\.type = "radio"/, "mode cards must be radio inputs");
+  assert.match(appContent, /el\.routeList\?\.addEventListener\("change"/, "the radiogroup must switch route on change");
+  // Strictness stays the single control, listing modesForDeck.
+  assert.match(appContent, /modesForDeck\(deck\)/, "the strictness control must list modesForDeck");
+  // A deck change falls back when the active route is unavailable.
+  assert.match(appContent, /routes\.some\(\(r\) => r\.available && r\.value === this\.routeController\.activeRoute\)/, "an unavailable active route must fall back");
   // A home deck card opens the surface, not a drill; the hero keeps quick resume.
   assert.match(appContent, /store\.setDeck\(id\);\s*this\.openPractice\(\);/s, "a home deck card must open the practice surface");
-  assert.match(appContent, /btnQuickResume/, "the hero quick resume must stay");
+  assert.match(appContent, /el\.quickResumeHero\.addEventListener\("click"/, "the hero quick resume must stay");
   // Topbar affordance: modes/setup, not a dropdown chevron.
   assert.ok(!html.includes('class="chev"'), "the topbar button must not keep the dropdown chevron");
   assert.match(html, /deck-button__icon/, "the topbar button must use the modes/setup icon");

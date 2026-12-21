@@ -27,7 +27,7 @@ Depends on #23, #24 (the gating logic) and #30 (the strictness data). Build orde
 - **No in-surface deck switcher.** `#deckSelect` goes; changing deck means going back to Home. This frees space in the menu.
 - **Strictness is left alone.** Do **not** build a new two-level model. The per-system levels the card-model v2 field system already provides are the abstraction, so keep them; this surface just renders the levels the model offers (`modesForDeck`). No new default is introduced: the control reflects `store.mode`, which falls back to the deck's system level.
 - **Home entry: a deck card opens this surface.** Keep `#btnQuickResume` and the hero quick-resume path as they are, but clicking a Home deck card opens this surface for that deck **now** (not deferred to #27). This is what makes #28 reachable from Home.
-- **Topbar affordance: modes/setup, not a deck switcher.** Rework `#btnPractice` (`index.html:26-32`) so it reads as "modes & setup for the current deck", not a deck-switcher dropdown: keep the deck name, drop the chevron-down cue, and adjust the label/meta accordingly.
+- **Topbar affordance: modes/setup, not a deck switcher.** Rework `#btnPractice` (`index.html:26-32`) so it reads as "modes & setup for the current deck", not a deck-switcher dropdown: keep the deck name as the label, show the **active mode** as the secondary line, and use a **sliders icon** in place of the chevron-down (confirmed by Tope, 2026-12-21).
 - **Mode descriptions and tags live in `js/routes.js`**, beside `ROUTE_LABELS`, so the surface and the tests share one source.
 - **Mastery and exposure stay separate** — no #26 rescope. Mastery is a single figure (cards seen, percentage correct across sessions), shown the same everywhere; the point is one mastery value, not two different mastery calculations.
 
@@ -45,7 +45,7 @@ Depends on #23, #24 (the gating logic) and #30 (the strictness data). Build orde
 
 1. **Lead with the deck.** A header block inside `#practiceModal`: deck name, language, card count and mastery (the single figure, `store.unitMastery`), then the controls. No deck select (decision above).
 2. **Mode cards replace `#routeSelect`.** Render one card per entry of `routesForDeck(deck)` (`js/routes.js:87-99`):
-   - **Available:** a selectable card — mode label (`ROUTE_LABELS`) + a one-line description + a tag. The card carries `role="radio"` in a `role="radiogroup"`, so arrow keys move and Enter/Space selects; the selected card is marked (`aria-checked`).
+   - **Available:** a native radio card (`<label>` wrapping `<input type="radio" name="route">`) inside a `role="radiogroup"`, so arrow keys move between cards. The card shows the mode label (`ROUTE_LABELS`) + a one-line description + a tag. Selecting fires `change` and switches the route without re-rendering, so keyboard focus is preserved.
    - **Unavailable:** a dimmed, non-selectable card for the family, showing its `reason` (`js/routes.js:75-77`) — the surface #24 deferred ("say why the others are missing"). The two cloze routes share one reason, so render them as one family.
 3. **Descriptions and tags.** A small data map beside `ROUTE_LABELS` (`js/routes.js`) — `ROUTE_BLURBS` plus a scored/exposure flag — so the surface and tests share one source. Proposed copy:
 
@@ -88,4 +88,4 @@ Visible change: the Practice Setup dialog is redesigned, a Home deck card opens 
 
 ## Open questions
 
-1. **Topbar button copy and icon.** Proposal: keep the deck name as the primary label, change the secondary to a modes/setup cue (e.g. "Modes & setup") and replace the chevron-down with a sliders icon. Confirm the wording and icon.
+None. The topbar copy/icon was confirmed by Tope (2026-12-21): deck name, active mode, sliders icon.

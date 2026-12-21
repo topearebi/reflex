@@ -100,8 +100,9 @@ test("#60: Settings and Manage wear the Console Index identity", () => {
   assert.match(html, /id="deckSummaryMeters" class="ci-meters"/, "the readout carries a meter row");
   assert.match(app, /el\.deckSummaryMeters\.replaceChildren\(/, "renderSettingsDecks fills the readout");
   assert.match(app, /el\.deckSummaryMeters\.replaceChildren\([\s\S]*?#meter\("Cards"[\s\S]*?#meter\("Units"/, "the readout meters cards and units");
-  // The tab rail is a ToC-style segment with the accent signal.
-  assert.match(css, /\.sheet \.tab-button\.is-active,[\s\S]*?background: var\(--accent-soft\) !important;[\s\S]*?color: var\(--accent\) !important/, "the active tab is the accent signal");
+  // The tab rail is a ToC-style segment: accent-soft active ground with primary
+  // ink (Home's `.is-on` pattern), never accent text on an accent tint.
+  assert.match(css, /\.sheet \.tab-button\.is-active,[^}]*background: var\(--accent-soft\) !important;[^}]*color: var\(--text\) !important/, "the active tab uses the accent signal with primary ink");
   // Numeric values are monospace.
   assert.match(css, /\.metric-card__value \{ font-family: var\(--font-mono\)/, "metric values are monospace");
   // The tab bar keeps all four tabs and their 44px height (#51).

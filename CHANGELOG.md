@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v35 — 2026-12-21
+- ui-themes token alignment (a #16/#58 follow-up). Every literal `border-radius` in `css/app.css` now comes from a `--radius-*` token, and every decorative easing curve is `var(--motion-ease)`. **This is a real geometry change:** the themes define different radius scales (Earthy Forest `sm/md/lg` = 8/14/22px, Flowery 10/18/24, Magic 6/8/12, Monograph 2/4/6), so a previously-fixed radius (e.g. a 4px authoring cell, a 6px chip) now follows the chosen theme's scale; even on Monograph the former 3px radii become `--radius-sm` (2px). `calc(var(--radius) - 2px)` and unitless `0`, `50%` circles and `999px` pills are unchanged (already token-derived or conventional). `linear` and `steps()` stay for progress bars and the console's typing loop. The Manage tab rail's active tab now uses `--accent-soft` with primary ink (`--text`) instead of `--accent` text, matching Home's active-row pattern and the ui-themes `--accent`/`--accent-ink` contract. A new assertion in `tests/theme.test.mjs` fails if any literal radius (shorthand or longhand, any unit) or bare easing keyword is reintroduced. Version v34 → v35.
+
 ## v34 — 2026-12-21
 - Console Index on the celebration and the toast (#62, epic #58). The sprint-complete sheet (`#milestoneModal`) now reads as a console readout: its three values (cards, pace, max streak) are big **monospace numerals in `--accent`**, held in a hairline instrument cluster, with the labels as tracked micro-labels; the copy ("Sprint complete", "New sprint") is unchanged. The **toast stays quiet**: it gains only identity-consistent monospace and tabular numerals, keeping its muted bar and the `--status-err` error variant. Everyday text is unchanged; colour, type and geometry are `ui-themes` tokens only. Version v33 → v34.
 

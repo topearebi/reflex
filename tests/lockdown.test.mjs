@@ -177,6 +177,58 @@ test("Lockdown B3: Successful Hold State Transition (2.0s hold unlocks stage)", 
 });
 
 /* =========================================================================
+   F. Kid lock is a layer, not a route (#29)
+   ========================================================================= */
+
+test("Lockdown F1: the lock is independent of the route and survives a switch", () => {
+  const controller = new RouteController({
+    defaultRoute: Routes.REFLEX,
+    queue: createMockCards(2)
+  });
+  assert.equal(controller.locked, false);
+
+  let changes = 0;
+  controller.addEventListener("lock-changed", () => changes++);
+
+  controller.enterLock();
+  assert.equal(controller.locked, true);
+  assert.equal(changes, 1);
+
+  controller.switchRoute(Routes.CONTEXT_CLOZE);
+  assert.equal(controller.locked, true, "the lock survives a mode switch");
+  assert.equal(controller.activeRoute, Routes.CONTEXT_CLOZE);
+
+  controller.enterLock();
+  assert.equal(changes, 1, "enterLock is idempotent");
+
+  controller.exitLock();
+  assert.equal(controller.locked, false);
+  assert.equal(changes, 2);
+  controller.exitLock();
+  assert.equal(changes, 2, "exitLock is idempotent");
+});
+
+test("Lockdown F2: the 2s hold announces the unlock without forcing a mode (#29)", async () => {
+  const controller = new RouteController({
+    defaultRoute: Routes.CONTEXT_CLOZE,
+    queue: createMockCards(2)
+  });
+  controller.enterLock();
+
+  let unlocked = false;
+  controller.addEventListener("safety-unlocked", () => {
+    unlocked = true;
+  });
+
+  controller.startSafetyHold();
+  await new Promise((r) => setTimeout(r, SAFETY_HOLD_DURATION_MS + 150));
+
+  assert.equal(unlocked, true, "the completed hold dispatches safety-unlocked");
+  assert.equal(controller.activeRoute, Routes.CONTEXT_CLOZE, "unlock does not switch the mode");
+  assert.equal(controller.locked, true, "the controller leaves the lock for the app to exit");
+});
+
+/* =========================================================================
    C. Tap Surface & Input Ergonomics Tests
    ========================================================================= */
 

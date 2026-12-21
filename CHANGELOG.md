@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v23 — 2026-12-21
+- Kid mode is a lock layer (#29, epic #33). The lock is now a state on the `RouteController` (`locked`, `enterLock`/`exitLock`), independent of the mode: it suppresses chrome (topbar/stats `inert`, `locked-stage`) and exits only on the 2s safety hold, which now returns to the deck-detail surface for the same deck instead of forcing Speed Sprint. Entry is from the deck-detail surface via a "Kid mode · locked" launch, so the deck is chosen first; the Home "Kid mode" tile opens that surface. Scoring follows the mode (audio stays unscored, #25); the audio-first stage is unchanged. Version v22 → v23.
+
 ## v22 — 2026-12-21
 - Exposure track (#26, epic #34). A card seen in an unscored mode (Audio Flashcards today; locked launches later, #29) is recorded per deck in a `seen` map (`"<deckId>::<cardId>"` → `{ n, t }`), parallel to `progress`, written by `Store.recordSeen` and read by `Store.seen`/`Store.exposureOf`. Exposure never feeds mastery, accuracy or streak; the audio route still banks no scored result (#25). `resetProgress()` clears it too, and the backup/cloud-sync payload carries it (the merge keeps the higher count). Data only; the Home deck card and the practice surface show it when #27/#28 land. Matching and existing behaviour are unchanged.
 

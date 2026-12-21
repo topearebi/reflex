@@ -1,6 +1,6 @@
 # #29: Kid mode is a locked launch of any mode, deck chosen first
 
-Status: draft 2026-12-21 · Last verified against: c6a2d1c (main, v22)
+Status: built 2026-12-21 (v23) · Last verified against: c6a2d1c (main, v22)
 
 Re-scoped reading: the card's "shared picker" is now the **#28 deck-detail
 surface** (`#practiceModal`, shipped v21), and its "Depends on #24" note is stale
@@ -10,13 +10,15 @@ a **mode**, with the deck chosen first.
 
 ## The card             (copied from the issue; never edited here — change the card, then recopy)
 
-**Where:** `js/routes.js` (safety lock), `#btnKidMode`, the shared picker
+**Where:** `js/routes.js` (the lock), `js/app.js` (chrome), the deck-detail surface (`#practiceModal`)
+
+**Re-scoped 2026-12-21**: the "shared picker" is the #28 deck-detail surface, and the "Depends on #24" note is stale (#24 was subsumed by the card model v2, #38/#43).
 
 ## Problem
 "Kid mode" is welded to Audio Flashcards and jumps straight into the locked stage without choosing a deck. A parent cannot pick what the child is learning, and the lock cannot be reused for other modes.
 
 ## Proposed fix
-Treat kid as a lock layer that can wrap any mode, starting with Audio Flashcards. Entry is from the shared picker, and a deck is chosen first. Generalise the 2s-hold unlock so it is not audio-specific. Scoring follows the mode (audio stays unscored per #25; scored modes stay scored).
+Treat kid as a lock layer that can wrap any mode, starting with Audio Flashcards. Entry is from the #28 deck-detail surface, and a deck is chosen first. Generalise the 2s-hold unlock so it is not audio-specific. Scoring follows the mode (audio stays unscored per #25; scored modes stay scored).
 
 ## Acceptance criteria
 - [ ] A deck is chosen before a kid session starts
@@ -24,8 +26,28 @@ Treat kid as a lock layer that can wrap any mode, starting with Audio Flashcards
 - [ ] A locked launch suppresses chrome and exits only on the 2s hold
 - [ ] Scoring follows the mode, not the lock (see #25; no separate scoring rule here)
 
+## Out of scope
+The practice surface itself (#28, shipped) — this card adds the locked launch to it and the lock layer behind it. Non-audio modes are launchable locked but get no special UI yet.
+
 ## Notes
-Depends on #24. Changes the lock behaviour that #20 verifies; #20 must be re-run after this. Source: the deck-first design brief (2026-12-20).
+The stale "#24" dependency is superseded by #43. Changes the lock behaviour that #20 verifies; #20 must be re-run after this. Source: the deck-first design brief (2026-12-20). Spec: `specs/29-kid-lock.md`.
+
+## Verification
+- Command: `npm test`.
+- Test scope: unit tests for the lock (independent of the route, idempotent, the 2s hold announces without forcing a mode) and source assertions for the entry and chrome.
+- Proof in the merge commit: one line per criterion.
+
+**Decisions already made (Tope, 2026-12-21):**
+- The lock is a route-agnostic layer (`RouteController.locked`), entered on the #28 surface with the deck chosen first.
+- It wraps the selected mode (default Audio Flashcards); unlock returns to the surface for the same deck.
+- Chrome is fully suppressed when locked; scoring follows the mode.
+- #20 is re-run after this merges.
+Record: `docs/decisions/0002-kid-lock.md`.
+
+**Audit log**
+- 2026-12-20: OpenCode filed from the deck-first brief.
+- 2026-12-21: OpenCode (deepseek-v4.1-flash) re-scoped against the #28 surface and the format-2 model (the "#24 dependency" is superseded by #43).
+- 2026-12-21: OpenCode (deepseek-v4.1-flash) applied Tope's decisions and built it: lock layer, surface entry, unlock to the surface, v23.
 
 ## Review (2026-12-21, spec agent)
 
@@ -139,23 +161,23 @@ gains the locked launch; scoring is untouched.
   `ui-themes` tokens; no raw colours (`tests/theme.test.mjs`).
 - Touch targets ≥44–48px (`tests/visual.test.mjs`).
 
+## Decisions (Tope, 2026-12-21)
+
+The five open questions were answered with the recommended option. Record:
+`docs/decisions/0002-kid-lock.md`.
+
+1. **Entry: the #28 surface, deck chosen first.** A "Kid mode · locked" launch on
+   the deck-detail surface; the Home tile opens that surface instead of jumping in.
+2. **The lock wraps the selected mode** (default Audio Flashcards); the lock code
+   is route-agnostic.
+3. **Unlock returns to the #28 surface for the same deck**, stopping the drill,
+   not Speed Sprint.
+4. **Full chrome suppression whenever locked.**
+5. **#20 is re-run after this merges.**
+
 ## Open questions
 
-1. **Where does a kid session start?** Recommend: a **locked launch on the #28
-   deck-detail surface** (deck + selected mode), and the Home tile opens that
-   surface for the current deck instead of jumping in ("deck chosen first"). A
-   separate global kid entry that first asks for a deck is the alternative.
-2. **What does the lock wrap now?** Recommend: the **mode selected on the
-   surface** (default Audio Flashcards). "Generic" means the lock code is
-   route-agnostic; confirm whether any non-audio mode should be launchable locked
-   now, or only audio until a later card (a locked typing mode can strand a child
-   on the keyboard).
-3. **Where does unlock land?** Recommend: back to the **#28 surface for the same
-   deck** with the session paused, not Speed Sprint (`js/routes.js:564`).
-4. **Chrome in a locked non-audio mode.** Recommend **full suppression** (topbar,
-   Home, stats hidden/`inert`) whenever `locked`, matching today's audio stage.
-5. **#20.** Confirm #20 is re-run after this merges, as a phone check of the
-   generalised lock.
+None.
 
 ## Open risk
 

@@ -137,6 +137,10 @@ export class RouteController extends EventTarget {
     this.store = options.store || null;
     this.audio = options.audio || null;
     this.activeRoute = options.defaultRoute || Routes.REFLEX;
+    // The kid lock is a layer over a route, not a route (#29). It suppresses
+    // chrome and is exited only by the 2s safety hold; the mode underneath it
+    // keeps its own scoring and controls.
+    this.locked = false;
 
     this.activeCard = null;
     this.phase = "answering"; // "answering" | "revealed" | "advancing"
@@ -235,11 +239,11 @@ export class RouteController extends EventTarget {
       await this.releaseWakeLock();
     }
 
-    // Topbar suppression guardrail for Route 4 Sensory Flash
+    // Topbar suppression guardrail: the audio stage and any locked route (#29).
     if (typeof document !== "undefined") {
       const topbar = document.getElementById("topbar");
       if (topbar) {
-        if (newRoute === Routes.SENSORY_FLASH) {
+        if (newRoute === Routes.SENSORY_FLASH || this.locked) {
           topbar.setAttribute("inert", "");
         } else {
           topbar.removeAttribute("inert");
@@ -556,12 +560,31 @@ export class RouteController extends EventTarget {
     this.revealCard("pacing-timeout");
   }
 
+  /** Enter the kid lock (#29): chrome-free, exits only on the safety hold. */
+  enterLock() {
+    if (this.locked) return;
+    this.locked = true;
+    this.dispatchEvent(new CustomEvent("lock-changed", { detail: { locked: true } }));
+  }
+
+  /** Leave the kid lock. Does not change the route; the caller decides where. */
+  exitLock() {
+    if (!this.locked) return;
+    this.locked = false;
+    this.dispatchEvent(new CustomEvent("lock-changed", { detail: { locked: false } }));
+  }
+
+  /**
+   * Completes the 2s hold. The controller only announces it; the app restores
+   * chrome and the surface (the lock is not a route, so there is no fixed
+   * destination here, #29).
+   */
   startSafetyHold() {
     this._safetyHoldStart = Date.now();
     this.cancelTimers();
     this._safetyHoldTimer = setTimeout(() => {
+      this._safetyHoldTimer = null;
       this.dispatchEvent(new CustomEvent("safety-unlocked"));
-      this.switchRoute(Routes.REFLEX);
     }, SAFETY_HOLD_DURATION_MS);
   }
 

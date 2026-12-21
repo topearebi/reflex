@@ -228,3 +228,89 @@ test("audio.js: speech speaks the drilled word, never the translated answer", as
   assert.equal(spoken[1].text, "你", "the prompt is spoken when no explicit speech text is set");
   assert.equal(spoken[1].lang, "zh-CN", "the controller's speech language applies when the card carries none");
 });
+
+// A speech synthesizer mock exposing a voice list and a fireable `voiceschanged`.
+class MockVoiceSynthesis {
+  constructor(voices = []) {
+    this.voices = voices;
+    this._listeners = new Map();
+    this.spoken = [];
+  }
+  getVoices() {
+    return this.voices;
+  }
+  addEventListener(evt, fn) {
+    if (!this._listeners.has(evt)) this._listeners.set(evt, []);
+    this._listeners.get(evt).push(fn);
+  }
+  removeEventListener(evt, fn) {
+    if (this._listeners.has(evt)) {
+      this._listeners.set(evt, this._listeners.get(evt).filter((f) => f !== fn));
+    }
+  }
+  fire(evt) {
+    for (const fn of this._listeners.get(evt) || []) fn();
+  }
+  speak(u) {
+    this.spoken.push({ text: u.text, lang: u.lang, voice: u.voice });
+    setTimeout(() => u.onend?.(), 5);
+  }
+  cancel() {}
+}
+
+class MockVoiceUtterance {
+  constructor(text) {
+    this.text = text;
+    this.lang = "";
+    this.voice = null;
+  }
+}
+
+test("#65 speech maps zh-Hans to a zh-CN voice and caches, re-resolving on voiceschanged", async () => {
+  const zhVoice = { name: "Chinese (Mainland)", lang: "zh-CN" };
+  const enVoice = { name: "English (US)", lang: "en-US", default: true };
+  const synth = new MockVoiceSynthesis([enVoice]);
+
+  const controller = new AudioController({
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  const card = { id: "m1", prompt: "我", answer: "wo3", speech: "我", lang: "zh-Hans" };
+
+  // The zh-CN voice is not loaded yet: the choice falls back, then is cached.
+  const first = await controller.playCurrent(card);
+  assert.equal(first.mode, "speech");
+  assert.equal(synth.spoken[0].lang, "zh", "no match yet falls back to the base language");
+  assert.equal(synth.spoken[0].voice, enVoice, "no match yet uses the default voice");
+
+  // The browser reports voices; `voiceschanged` must clear the cache.
+  synth.voices = [enVoice, zhVoice];
+  synth.fire("voiceschanged");
+
+  const second = await controller.playCurrent(card);
+  assert.equal(second.mode, "speech");
+  assert.equal(synth.spoken[1].lang, "zh-CN", "zh-Hans maps to the spoken locale zh-CN");
+  assert.equal(synth.spoken[1].voice, zhVoice, "the matching zh-CN voice is chosen and set on the utterance");
+  assert.equal(synth.spoken[1].text, "我", "the deck's own speech text is unchanged");
+});
+
+test("#65 speech never goes silent: no matching voice speaks with the base language and default voice", async () => {
+  const enVoice = { name: "English (US)", lang: "en-US", default: true };
+  const synth = new MockVoiceSynthesis([enVoice]);
+
+  const controller = new AudioController({
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  const card = { id: "n1", prompt: "我", speech: "我", lang: "zh-Hans" };
+  const res = await controller.playCurrent(card);
+
+  assert.equal(res.mode, "speech", "the card is still spoken, not silenced");
+  assert.equal(res.status, "finished");
+  assert.equal(synth.spoken[0].lang, "zh", "the base language is used when no voice matches");
+  assert.equal(synth.spoken[0].voice, enVoice, "the default voice is used when no voice matches");
+});

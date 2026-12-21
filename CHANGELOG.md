@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v37 — 2026-12-21
+- Speech chooses a matching voice and a spoken locale (#65, epic #64). `_playSpeechSynthesis` used to set only `utterance.lang`, so the browser guessed a voice: the Mandarin decks' `zh-Hans` tag rarely matches an installed voice (the pre-#40 tag was `zh-CN`) and a card came out silent or in the wrong accent. The controller now maps a script tag to a spoken locale (`zh-Hans` → `zh-CN`, `zh-Hant` → `zh-TW`; every other tag unchanged), reads `speechSynthesis.getVoices()`, and sets `utterance.voice`, choosing exact tag → base language → language prefix → default and re-resolving when `voiceschanged` fires. The choice is cached per language. With no matching voice the card is still spoken, with the base language and the default voice — never silent. The spoken text rule is unchanged (`card.speech` first, never a romanisation). Version v36 → v37.
+
 ## v36 — 2026-12-21
 - The practice-setup mode cards are selectable again (#63). #54 (v29) changed a mode card from a `<label>` to a `<div>`; the two modes with no variant control (Recall, Audio Flashcards) keep a bare, visually hidden radio, so with no label the card had no click target and **Audio Flashcards could not be chosen** (Cloze was fine — its radios sit in `<label class="mode-opt">` chips). A mode with no variant control now renders as a `<label>` again, so clicking anywhere on the card selects it; the Cloze card keeps its `<div>` (a `<label>` must not contain the chips). Presentation only: `MODES`, route values and matching are unchanged. Version v35 → v36.
 

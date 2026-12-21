@@ -29,7 +29,7 @@ test("#44 .assetsignore keeps every non-app path off the web", () => {
 test("#44 _headers sets a strict CSP, HSTS and the other security headers", () => {
   const headers = read("_headers");
   assert.match(headers, /^\/\*/m, "the header rules apply to the whole origin");
-  const directives = ["default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:", "media-src 'self' data:", "font-src 'self'", "connect-src 'self' https://api.github.com", "manifest-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'"];
+  const directives = ["default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:", "media-src 'self' data: blob:", "font-src 'self'", "connect-src 'self' https://api.github.com", "manifest-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'"];
   for (const d of directives) {
     assert.ok(headers.includes(d), `CSP must include ${d}`);
   }

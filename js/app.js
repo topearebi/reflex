@@ -8,6 +8,7 @@ import { modesForDeck } from "./normalizer.js";
 import { parseTSV, parseDeckTSV, readJSONFile, downloadJSON } from "./importer.js";
 import { GitHubSync } from "./github-sync.js";
 import { CloudSync } from "./cloud-sync.js";
+import { MediaStore, isMediaId } from "./media-store.js";
 import { AudioController, AutoplaySettings } from "./audio.js";
 import { renderCloze } from "./cloze.js";
 import { Routes, RouteController, ROUTE_LABELS, DeckScript, deckCapabilities, availableRoutes } from "./routes.js";
@@ -41,7 +42,9 @@ class App {
     this.engine = new RecallEngine(this.store);
     this.sync = new GitHubSync(this.store);
     this.cloud = new CloudSync(this.store);
+    this.media = new MediaStore();
     this.audio = new AudioController();
+    this.audio.setMediaResolver((card) => this.resolveMedia(card));
     this.theme = new ThemeEngine({ basePath: "./vendor/ui-themes", appGlyphSvg: null });
     this.missCount = 0;
 
@@ -588,7 +591,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=17").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=18").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1212,6 +1215,50 @@ class App {
     }
   }
 
+  /** Media id -> bytes: the local IndexedDB copy first, then R2 when online. */
+  async resolveMedia(card) {
+    const id = card?.media;
+    if (!isMediaId(id)) return null;
+    let blob = await this.media.get(id);
+    if (!blob && this.cloud.configured && navigator.onLine !== false) {
+      try {
+        const res = await fetch(`/api/media/${id}`, {
+          headers: { Authorization: `Bearer ${this.cloud.config.key}` }
+        });
+        if (res.ok) {
+          blob = await res.blob();
+          await this.media.put(id, blob);
+        }
+      } catch {
+        /* offline or server error — play what we already have */
+      }
+    }
+    return blob ? blob.arrayBuffer() : null;
+  }
+
+  /** Stores a clip locally (the source of truth) and mirrors it to R2 when on. */
+  async attachMedia(blob, type) {
+    const id = await this.media.put(null, blob, { type });
+    if (this.cloud.configured && navigator.onLine !== false) {
+      try {
+        // Read the bytes up front: a File captured from a file input can be
+        // invalidated after the input is reset, which would send an empty body.
+        const bytes = await blob.arrayBuffer();
+        await fetch(`/api/media/${id}`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.cloud.config.key}`,
+            "Content-Type": type || blob.type || "application/octet-stream"
+          },
+          body: bytes
+        });
+      } catch {
+        /* keep the local copy; it uploads on a later sync */
+      }
+    }
+    return id;
+  }
+
   bindSettings() {
     const { el } = this;
 
@@ -1516,7 +1563,10 @@ class App {
       const systemSelect = document.createElement("select");
       systemSelect.className = "deck-field__system";
       systemSelect.replaceChildren(...SYSTEM_OPTS.map(([v, l]) => new Option(l, v, false, v === field.system)));
-      systemSelect.addEventListener("change", () => { field.system = systemSelect.value; });
+      systemSelect.addEventListener("change", () => {
+        field.system = systemSelect.value;
+        this.renderGridRows(); // an audio system turns the cell into a media control (#46)
+      });
 
       const langInput = document.createElement("input");
       langInput.type = "text";
@@ -1587,6 +1637,102 @@ class App {
     for (const row of this._deckRows) this.addGridRow(row);
   }
 
+  /** A grid cell for an audio media field: attach, play and clear a clip. */
+  #buildMediaCell(td, row, field) {
+    const wrap = document.createElement("div");
+    wrap.className = "grid-media";
+
+    const label = document.createElement("span");
+    label.className = "grid-media__label";
+    const valueId = () => (row.values && field.id && row.values[field.id]) || "";
+
+    const file = document.createElement("input");
+    file.type = "file";
+    file.accept = "audio/*";
+    file.className = "sr-only";
+
+    const attachBtn = document.createElement("button");
+    attachBtn.type = "button";
+    attachBtn.className = "secondary-button btn-mini";
+    attachBtn.textContent = "Attach";
+
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = "secondary-button btn-mini";
+    playBtn.textContent = "▶";
+    playBtn.setAttribute("aria-label", "Play clip");
+
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "btn-delete-row";
+    clearBtn.textContent = "✕";
+    clearBtn.setAttribute("aria-label", "Remove clip");
+
+    const refresh = () => {
+      const id = valueId();
+      label.textContent = id ? "clip ✓" : "no clip";
+      label.title = id;
+      playBtn.hidden = !id;
+      clearBtn.hidden = !id;
+    };
+
+    attachBtn.addEventListener("click", () => file.click());
+    file.addEventListener("change", async () => {
+      const chosen = file.files[0];
+      if (!chosen) return;
+      attachBtn.disabled = true;
+      try {
+        const id = await this.attachMedia(chosen, chosen.type);
+        if (field.id) row.values[field.id] = id;
+        refresh();
+        this.toast("Clip attached.");
+      } catch (err) {
+        this.toast(err.message, true);
+      } finally {
+        file.value = "";
+        attachBtn.disabled = false;
+      }
+    });
+
+    playBtn.addEventListener("click", async () => {
+      const id = valueId();
+      if (!id) return;
+      try {
+        const bytes = await this.resolveMedia({ media: id });
+        if (!bytes) {
+          this.toast("Clip is not on this device yet.", true);
+          return;
+        }
+        const ctx = this.audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        this.audio.ctx = ctx;
+        const buffer = await ctx.decodeAudioData(bytes);
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.start(0);
+      } catch {
+        this.toast("Could not play the clip.", true);
+      }
+    });
+
+    clearBtn.addEventListener("click", async () => {
+      const id = valueId();
+      if (field.id) delete row.values[field.id];
+      if (id) {
+        try {
+          await this.media.delete(id);
+        } catch {
+          /* ignore */
+        }
+      }
+      refresh();
+    });
+
+    wrap.append(attachBtn, playBtn, clearBtn, label, file);
+    refresh();
+    td.appendChild(wrap);
+  }
+
   addGridRow(row = { values: {}, accepts: [], unit: "1" }) {
     const { el } = this;
     if (!el.deckGridTbody) return;
@@ -1597,6 +1743,12 @@ class App {
 
     for (const field of this._deckFields) {
       const td = document.createElement("td");
+      // A media field (audio system) holds a clip id, not text (#46).
+      if (field.system === "audio") {
+        this.#buildMediaCell(td, row, field);
+        fieldTds.push(td);
+        continue;
+      }
       const input = document.createElement("input");
       input.type = "text";
       input.className = "grid-input";

@@ -12,7 +12,10 @@
  */
 
 const MAX_PAYLOAD_BYTES = 512 * 1024;
+const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
 const MIN_KEY_LENGTH = 16;
+// #46: audio-only for now. `image/*` joins this allowlist when image fields ship.
+const ALLOWED_MEDIA_TYPES = [/^audio\//];
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -95,10 +98,60 @@ export async function handleSync(request, db, { now = () => Date.now() } = {}) {
   return json({ rev: row?.rev ?? baseRev + 1 });
 }
 
+/** True for a content type the media endpoint accepts. */
+export function isAllowedMediaType(type) {
+  return ALLOWED_MEDIA_TYPES.some((re) => re.test(type));
+}
+
+/** The media id from `/api/media/<id>`, or "" when the path is malformed. */
+export function mediaIdFromPath(pathname) {
+  const match = pathname.match(/^\/api\/media\/(m_[a-f0-9]{16,64})$/);
+  return match ? match[1] : "";
+}
+
+/**
+ * Handles one /api/media request against an R2-like bucket. Media lives under
+ * media/<sha256(syncKey)>/<id>, so a device can only reach its own clips.
+ *   POST /api/media/<id>  raw bytes + Content-Type -> 201 { id, key }
+ *   GET  /api/media/<id>  -> 200 bytes | 404
+ *   HEAD /api/media/<id>  -> 200 headers | 404
+ */
+export async function handleMedia(request, bucket) {
+  const key = keyFromRequest(request);
+  if (!key) return json({ error: "missing sync key" }, 401);
+  const url = new URL(request.url);
+  const id = mediaIdFromPath(url.pathname);
+  if (!id) return json({ error: "bad media id" }, 400);
+  const objectKey = `media/${await hashKey(key)}/${id}`;
+
+  if (request.method === "GET" || request.method === "HEAD") {
+    const obj = await bucket.get(objectKey);
+    if (!obj) return json({ error: "unknown" }, 404);
+    const headers = new Headers();
+    const type = obj.httpMetadata?.contentType;
+    if (type) headers.set("Content-Type", type);
+    headers.set("Cache-Control", "private, max-age=31536000, immutable");
+    if (obj.etag) headers.set("ETag", obj.etag);
+    return new Response(request.method === "HEAD" ? null : obj.body, { status: 200, headers });
+  }
+
+  if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
+
+  const type = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (!isAllowedMediaType(type)) return json({ error: "unsupported media type" }, 415);
+  const bytes = await request.arrayBuffer();
+  if (!bytes.byteLength) return json({ error: "empty body" }, 400);
+  if (bytes.byteLength > MAX_MEDIA_BYTES) return json({ error: "payload too large" }, 413);
+
+  await bucket.put(objectKey, bytes, { httpMetadata: { contentType: type } });
+  return json({ id, key: objectKey }, 201);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/sync") return handleSync(request, env.DB);
+    if (url.pathname.startsWith("/api/media/")) return handleMedia(request, env.MEDIA);
     return env.ASSETS.fetch(request);
   }
 };

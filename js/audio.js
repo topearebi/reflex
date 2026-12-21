@@ -30,6 +30,7 @@ export class AudioController {
       options.speechSynthesis ||
       (typeof window !== "undefined" && window.speechSynthesis ? window.speechSynthesis : null);
     this.fetchAudio = options.fetchAudio || this._defaultFetchAudio.bind(this);
+    this.mediaResolver = options.mediaResolver || null; // (card) => Promise<ArrayBuffer|null>
     this.autoplaySetting = options.autoplay || options.autoplaySetting || AutoplaySettings.MOUNT;
     this.speechLang = options.speechLang || "";
 
@@ -60,6 +61,15 @@ export class AudioController {
    */
   setSpeechLang(lang) {
     this.speechLang = lang || "";
+  }
+
+  /**
+   * Sets the resolver for media fields (#46): `(card) => Promise<ArrayBuffer|null>`.
+   * It runs before the legacy `card.audio` URL, so a clip stored locally (or
+   * fetched from R2) plays through the Web Audio tier.
+   */
+  setMediaResolver(resolver) {
+    this.mediaResolver = resolver || null;
   }
 
   /**
@@ -206,17 +216,29 @@ export class AudioController {
    * Default audio fetcher and decoder using Web Audio API.
    */
   async _defaultFetchAudio(card) {
-    const url = card?.audio || card?.audioUrl;
-    if (!url || typeof fetch === "undefined") return null;
+    let arrayBuffer = null;
+
+    if (this.mediaResolver && card?.media) {
+      try {
+        arrayBuffer = await this.mediaResolver(card);
+      } catch {
+        arrayBuffer = null;
+      }
+    }
+
+    if (!arrayBuffer) {
+      const url = card?.audio || card?.audioUrl;
+      if (!url || typeof fetch === "undefined") return null;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Audio fetch failed: HTTP ${res.status}`);
+      arrayBuffer = await res.arrayBuffer();
+    }
+    if (!arrayBuffer) return null;
 
     if (!this.ctx && typeof AudioContext !== "undefined") {
       this.ctx = new AudioContext();
     }
     if (!this.ctx) return null;
-
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Audio fetch failed: HTTP ${res.status}`);
-    const arrayBuffer = await res.arrayBuffer();
     return await this.ctx.decodeAudioData(arrayBuffer);
   }
 
@@ -280,7 +302,7 @@ export class AudioController {
     const cardId = card.id;
     let buffer = cardId ? this.bufferMap.get(cardId) : null;
 
-    if (!buffer && (card.audio || card.audioUrl)) {
+    if (!buffer && (card.media || card.audio || card.audioUrl)) {
       try {
         buffer = await this.fetchAudio(card);
         if (buffer && cardId) this.bufferMap.set(cardId, buffer);

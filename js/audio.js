@@ -32,6 +32,22 @@ export function toSpokenLocale(tag) {
   return SPOKEN_LOCALE_MAP[value.toLowerCase()] || value;
 }
 
+/**
+ * (#70) Normalises a speech voice language tag for cross-platform comparison:
+ * lowercased, the `#script` suffix stripped, underscores to hyphens, and
+ * trailing separators trimmed. Desktop BCP-47 (`zh-CN`, `en-US`) and Android
+ * Google TTS (`zh_CN_#Hans`, `en_AU`, `pt_PT`) then compare equal, so a voice
+ * for the card's language is actually found on Android.
+ */
+export function normalizeVoiceTag(tag) {
+  return String(tag || "")
+    .toLowerCase()
+    .split("#")[0]
+    .replace(/_/g, "-")
+    .replace(/-+$/, "")
+    .trim();
+}
+
 export class AudioController {
   /**
    * @param {object} [options={}]
@@ -467,31 +483,33 @@ export class AudioController {
   }
 
   /**
-   * (#65) Picks a voice and spoken language for a locale, caching per language:
-   * exact tag -> base language -> language prefix -> default. With a match the
-   * locale is kept; with no match the base language and the default voice are
-   * used, so a card is never silenced. With no voices at all the locale is kept
-   * and no voice is set (the browser default still speaks).
+   * (#65, #70) Picks a voice and spoken language for a locale, caching per
+   * language. Tags are normalised first (`normalizeVoiceTag`), so desktop
+   * BCP-47 (`zh-CN`, `en-US`) and Android Google TTS (`zh_CN_#Hans`, `en_AU`)
+   * compare equal; the match order is exact tag -> base language -> language
+   * prefix. Only a language-compatible voice is chosen: with no match the
+   * locale is kept and `voice` stays unset, so an unrelated default voice is
+   * never forced onto the text (which silences Android Chrome).
    */
   _resolveSpeech(locale) {
     if (this._voiceCache.has(locale)) return this._voiceCache.get(locale);
 
     const voices = this._getVoices();
-    const want = String(locale || "").toLowerCase();
+    const want = normalizeVoiceTag(locale);
     const base = want.split("-")[0];
-    const tagOf = (v) => String(v?.lang || "").toLowerCase();
+    const tagOf = (v) => normalizeVoiceTag(v?.lang);
 
     const match =
       voices.find((v) => tagOf(v) === want) ||
       voices.find((v) => tagOf(v) === base) ||
-      voices.find((v) => tagOf(v).startsWith(base + "-"));
+      voices.find((v) => base && tagOf(v).startsWith(base + "-"));
 
-    const decision = match
-      ? { voice: match, lang: locale }
-      : {
-          voice: voices.find((v) => v?.default) || voices[0] || null,
-          lang: voices.length ? base || locale : locale
-        };
+    // (#70) Never set a voice whose language disagrees with the text: Android
+    // Chrome renders nothing when `utterance.voice.lang` and `utterance.lang`
+    // differ. With no language-compatible voice, leave `voice` unset and let
+    // `lang` drive the engine (Google TTS then picks the right voice) — the
+    // previous "force the default voice" fallback is what silenced every deck.
+    const decision = { voice: match || null, lang: locale };
 
     this._voiceCache.set(locale, decision);
     return decision;

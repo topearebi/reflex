@@ -166,8 +166,8 @@ test("#31 the Manage dialog is a labelled tab pattern with Escape to close", () 
 });
 
 test("#31/#50 the release version is v41 across the app, worker and tests", () => {
-  assert.match(html, /css\/app\.css\?v=41/);
-  assert.match(html, /js\/app\.js\?v=41/);
-  assert.match(app, /sw\.js\?v=41/);
-  assert.match(sw, /const CACHE_NAME = "reflex-v41"/);
+  assert.match(html, /css\/app\.css\?v=42/);
+  assert.match(html, /js\/app\.js\?v=42/);
+  assert.match(app, /sw\.js\?v=42/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v42"/);
 });

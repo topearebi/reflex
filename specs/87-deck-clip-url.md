@@ -1,6 +1,6 @@
 # #87: A deck can carry its own media files (same-origin URL in an audio or image field)
 
-Status: built · Last verified against: (branch `opencode/87-deck-clip-url`)
+Status: merged · Last verified against: be0f640 (v43)
 
 ## The card
 

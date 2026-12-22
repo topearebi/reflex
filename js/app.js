@@ -8,7 +8,7 @@ import { modesForDeck, isNativeInput } from "./normalizer.js";
 import { parseTSV, parseDeckTSV, readJSONFile, downloadJSON } from "./importer.js";
 import { GitHubSync } from "./github-sync.js";
 import { CloudSync } from "./cloud-sync.js";
-import { MediaStore, isMediaId } from "./media-store.js";
+import { MediaStore, isMediaId, isSameOriginMediaPath } from "./media-store.js";
 import { AudioController, AutoplaySettings, SLOW_SPEECH_RATE } from "./audio.js";
 import { renderCloze } from "./cloze.js";
 import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, availableRoutes } from "./routes.js";
@@ -1870,8 +1870,17 @@ class App {
       img.hidden = true;
     }
     const id = card?.image;
-    if (!img || !isMediaId(id)) return;
+    if (!img || !id) return;
     const cardId = card.id;
+
+    // (#87) A deck may carry its own image file as a same-origin path.
+    if (!isMediaId(id)) {
+      if (!isSameOriginMediaPath(id) || this.engine?.card?.id !== cardId) return;
+      img.src = id.trim();
+      img.hidden = false;
+      return;
+    }
+
     const url = await this.resolveMediaUrl(id);
     // The card may have advanced while the resolve was in flight.
     if (!url || this.engine?.card?.id !== cardId) {
@@ -2418,6 +2427,10 @@ class App {
             thumb.hidden = false;
           })
           .catch(() => {});
+      } else if (isImage && isSameOriginMediaPath(id)) {
+        // (#87) A deck-bundled image path previews directly, no blob round-trip.
+        thumb.src = id.trim();
+        thumb.hidden = false;
       }
     };
 

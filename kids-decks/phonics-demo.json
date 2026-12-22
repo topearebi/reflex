@@ -1,0 +1,37 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "exported": "2026-12-22T00:00:00.000Z",
+  "customDecks": {
+    "phonics-demo": {
+      "format": 2,
+      "name": "Phonics demo (#87)",
+      "lang": "en",
+      "fields": [
+        { "id": "word", "label": "Word", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "say", "label": "Say", "role": "meaning", "system": "plain", "lang": "en", "required": true },
+        { "id": "sound", "label": "Sound", "role": "audio", "system": "audio", "lang": "", "required": false }
+      ],
+      "defaultPair": { "prompt": ["word"], "target": "say" },
+      "speechField": "say",
+      "cards": [
+        { "id": "d-01", "group": "Letter sounds", "unit": "Set 1", "values": { "word": "s", "say": "sun", "sound": "sounds/s.m4a" } },
+        { "id": "d-02", "group": "Letter sounds", "unit": "Set 1", "values": { "word": "a", "say": "ant", "sound": "sounds/a.m4a" } },
+        { "id": "d-03", "group": "Letter sounds", "unit": "Set 1", "values": { "word": "t", "say": "tap", "sound": "sounds/t.m4a" } },
+        { "id": "d-04", "group": "Letter sounds", "unit": "Set 1", "values": { "word": "p", "say": "pig", "sound": "sounds/p.m4a" } },
+        { "id": "d-05", "group": "Letter sounds", "unit": "Set 2", "values": { "word": "i", "say": "insect", "sound": "sounds/i.m4a" } },
+        { "id": "d-06", "group": "Letter sounds", "unit": "Set 2", "values": { "word": "n", "say": "net", "sound": "sounds/n.m4a" } },
+        { "id": "d-07", "group": "Letter sounds", "unit": "Set 2", "values": { "word": "m", "say": "map", "sound": "sounds/m.m4a" } },
+        { "id": "d-08", "group": "Letter sounds", "unit": "Set 2", "values": { "word": "d", "say": "dog", "sound": "sounds/d.m4a" } },
+        { "id": "d-09", "group": "Digraphs", "unit": "Digraphs", "values": { "word": "sh", "say": "ship", "sound": "sounds/sh.m4a" } },
+        { "id": "d-10", "group": "Digraphs", "unit": "Digraphs", "values": { "word": "ch", "say": "chin", "sound": "sounds/ch.m4a" } },
+        { "id": "d-11", "group": "Digraphs", "unit": "Digraphs", "values": { "word": "th", "say": "thin", "sound": "sounds/th.m4a" } }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

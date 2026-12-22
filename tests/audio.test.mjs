@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AudioController, toSpokenLocale, normalizeVoiceTag, SLOW_SPEECH_RATE, isSameOriginClipPath } from "../js/audio.js";
+import { AudioController, toSpokenLocale, normalizeVoiceTag, SLOW_SPEECH_RATE } from "../js/audio.js";
+import { isSameOriginMediaPath } from "../js/media-store.js";
 import { detectLanguage } from "../js/cloze.js";
 
 // Helper to create mock cards
@@ -653,29 +654,29 @@ class DecodingAudioContext {
 }
 
 test("#87 isSameOriginClipPath accepts relative paths and refuses everything else", () => {
-  assert.equal(isSameOriginClipPath("sounds/sh.m4a"), true);
-  assert.equal(isSameOriginClipPath("./sounds/a.m4a"), true);
-  assert.equal(isSameOriginClipPath(" sounds/sh.m4a "), true, "a whitespace-padded path is still a path");
-  assert.equal(isSameOriginClipPath("m_" + "a".repeat(32)), false, "a media id is not a path");
-  assert.equal(isSameOriginClipPath("https://evil.example/x.mp3"), false);
-  assert.equal(isSameOriginClipPath("http://evil.example/x.mp3"), false);
-  assert.equal(isSameOriginClipPath("//evil.example/x.mp3"), false);
-  assert.equal(isSameOriginClipPath("data:audio/wav;base64,AAAA"), false);
-  assert.equal(isSameOriginClipPath("blob:https://evil.example/x"), false);
+  assert.equal(isSameOriginMediaPath("sounds/sh.m4a"), true);
+  assert.equal(isSameOriginMediaPath("./sounds/a.m4a"), true);
+  assert.equal(isSameOriginMediaPath(" sounds/sh.m4a "), true, "a whitespace-padded path is still a path");
+  assert.equal(isSameOriginMediaPath("m_" + "a".repeat(32)), false, "a media id is not a path");
+  assert.equal(isSameOriginMediaPath("https://evil.example/x.mp3"), false);
+  assert.equal(isSameOriginMediaPath("http://evil.example/x.mp3"), false);
+  assert.equal(isSameOriginMediaPath("//evil.example/x.mp3"), false);
+  assert.equal(isSameOriginMediaPath("data:audio/wav;base64,AAAA"), false);
+  assert.equal(isSameOriginMediaPath("blob:https://evil.example/x"), false);
   // WHATWG URL treats `\` like `/` for special schemes, and fetch() strips tabs
   // and C0 controls — none of these may slip through to a cross-origin fetch.
-  assert.equal(isSameOriginClipPath("\\\\evil.example/x.mp3"), false, "backslash authority");
-  assert.equal(isSameOriginClipPath("/\\evil.example/x.mp3"), false);
-  assert.equal(isSameOriginClipPath("\\/evil.example/x.mp3"), false);
-  assert.equal(isSameOriginClipPath("ht\ttps://evil.example/x.mp3"), false, "embedded tab");
-  assert.equal(isSameOriginClipPath("/\t/evil.example/x.mp3"), false);
-  assert.equal(isSameOriginClipPath("\u0001https://evil.example/x.mp3"), false, "leading C0 control");
+  assert.equal(isSameOriginMediaPath("\\\\evil.example/x.mp3"), false, "backslash authority");
+  assert.equal(isSameOriginMediaPath("/\\evil.example/x.mp3"), false);
+  assert.equal(isSameOriginMediaPath("\\/evil.example/x.mp3"), false);
+  assert.equal(isSameOriginMediaPath("ht\ttps://evil.example/x.mp3"), false, "embedded tab");
+  assert.equal(isSameOriginMediaPath("/\t/evil.example/x.mp3"), false);
+  assert.equal(isSameOriginMediaPath("\u0001https://evil.example/x.mp3"), false, "leading C0 control");
   // Non-strings are refused rather than coerced into paths.
-  assert.equal(isSameOriginClipPath(123), false);
-  assert.equal(isSameOriginClipPath(true), false);
-  assert.equal(isSameOriginClipPath({}), false);
-  assert.equal(isSameOriginClipPath(""), false);
-  assert.equal(isSameOriginClipPath(null), false);
+  assert.equal(isSameOriginMediaPath(123), false);
+  assert.equal(isSameOriginMediaPath(true), false);
+  assert.equal(isSameOriginMediaPath({}), false);
+  assert.equal(isSameOriginMediaPath(""), false);
+  assert.equal(isSameOriginMediaPath(null), false);
 });
 
 test("#87 a deck clip path is fetched and decoded; a media id is resolved, never fetched", async () => {

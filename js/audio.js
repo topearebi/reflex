@@ -8,36 +8,7 @@
  */
 
 import { detectLanguage } from "./cloze.js";
-import { isMediaId } from "./media-store.js";
-
-/**
- * (#87) True for a same-origin clip path a deck may reference in an audio field,
- * e.g. `sounds/sh.m4a` or `./sounds/sh.m4a`. A media id (`m_…`) is handled by
- * the media resolver instead, and anything with a scheme or a protocol-relative
- * `//` prefix is refused (CSP already blocks external hosts, but keep it local).
- *
- * A value must be a string with no control characters or backslash — `fetch()`
- * strips tabs/newlines and, for special schemes, treats `\` like `/`, so
- * `\evil.example/x` and `ht\ttps://evil.example/x` would otherwise resolve
- * cross-origin. The final `new URL` check confirms the value stays on the
- * document's own origin.
- */
-export function isSameOriginClipPath(value) {
-  if (typeof value !== "string") return false;
-  const v = value.trim();
-  if (!v) return false;
-  if (isMediaId(v)) return false;
-  if (v.startsWith("//")) return false;
-  if (/[\u0000-\u001f\u007f\\]/.test(v)) return false; // C0 controls, DEL, backslash
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(v)) return false; // http:, https:, data:, blob: …
-  try {
-    const base = "https://same-origin.invalid/";
-    if (new URL(v, base).origin !== "https://same-origin.invalid") return false;
-  } catch {
-    return false;
-  }
-  return true;
-}
+import { isSameOriginMediaPath } from "./media-store.js";
 
 export const AutoplaySettings = Object.freeze({
   MOUNT: "mount",
@@ -344,7 +315,7 @@ export class AudioController {
       // (#87) A deck may carry a same-origin clip path in the audio field; the
       // media resolver refuses a non-id, so fall through to fetching the path.
       let url = card?.audio || card?.audioUrl;
-      if (!url && isSameOriginClipPath(card?.media)) url = card.media.trim();
+      if (!url && isSameOriginMediaPath(card?.media)) url = card.media.trim();
       if (!url || typeof fetch === "undefined") return null;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Audio fetch failed: HTTP ${res.status}`);

@@ -1,0 +1,27 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "exported": "2026-12-22T00:00:00.000Z",
+  "customDecks": {
+    "image-external": {
+      "format": 2,
+      "name": "Image External · #87",
+      "lang": "en",
+      "fields": [
+        { "id": "word", "label": "Word", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "say", "label": "Say", "role": "meaning", "system": "plain", "lang": "en", "required": true },
+        { "id": "picture", "label": "Picture", "role": "context", "system": "image", "lang": "", "required": false }
+      ],
+      "defaultPair": { "prompt": ["word"], "target": "say" },
+      "speechField": "say",
+      "cards": [
+        { "id": "ie-1", "group": "Test", "unit": "One", "values": { "word": "cat", "say": "cat", "picture": "https://evil.example/x.png" } }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

@@ -1,6 +1,6 @@
 # #92: A newer deck's card values win, so updated content syncs
 
-Status: built · Last verified against: branch `opencode/92-sync-card-content` (v47)
+Status: merged · Last verified against: 4d6e1aa (v47)
 
 ## The card
 

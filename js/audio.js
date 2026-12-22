@@ -8,6 +8,7 @@
  */
 
 import { detectLanguage } from "./cloze.js";
+import { isSameOriginMediaPath } from "./media-store.js";
 
 export const AutoplaySettings = Object.freeze({
   MOUNT: "mount",
@@ -311,7 +312,10 @@ export class AudioController {
     }
 
     if (!arrayBuffer) {
-      const url = card?.audio || card?.audioUrl;
+      // (#87) A deck may carry a same-origin clip path in the audio field; the
+      // media resolver refuses a non-id, so fall through to fetching the path.
+      let url = card?.audio || card?.audioUrl;
+      if (!url && isSameOriginMediaPath(card?.media)) url = card.media.trim();
       if (!url || typeof fetch === "undefined") return null;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Audio fetch failed: HTTP ${res.status}`);

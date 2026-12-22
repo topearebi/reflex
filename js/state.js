@@ -1092,11 +1092,16 @@ export class Store extends EventTarget {
           byId.set(inc.id, inc);
           continue;
         }
-        // Keep the stored card, but take any value it lacks from its incoming
-        // twin, so a value for a newly declared field is never dropped.
+        // A newer incoming deck is authoritative for card content, so a changed
+        // value (a fixed typo, a new emoji) syncs (#92); an older or equal deck
+        // only fills a value the stored card lacks. A value the incoming card
+        // omits is always kept, so nothing is dropped.
         for (const [fid, v] of Object.entries(inc.values || {})) {
           if (fid === "__proto__" || fid === "constructor" || fid === "prototype") continue;
-          if (!Object.hasOwn(cur.values, fid) || cur.values[fid] == null || cur.values[fid] === "") cur.values[fid] = v;
+          if (v == null || v === "") continue; // an empty incoming value never wipes a stored one
+          if (newer || !Object.hasOwn(cur.values, fid) || cur.values[fid] == null || cur.values[fid] === "") {
+            cur.values[fid] = v;
+          }
         }
       }
       collectUnrepresented(remote.cards, fields, unrepresented, id);

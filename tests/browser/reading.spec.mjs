@@ -24,8 +24,10 @@ test.describe("@data #96 the English · Reading deck", () => {
     await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
   });
 
-  test("@data the deck appears on Home under English", async ({ page }) => {
-    await expect(page.locator(".home-deck-entry", { hasText: "English · Reading" })).toBeVisible();
+  test("@data the deck appears on Home under the English chapter", async ({ page }) => {
+    const english = page.locator('.home-deck-chapter[aria-label="English"]');
+    await expect(english).toBeVisible();
+    await expect(english.locator(".home-deck-entry", { hasText: "English · Reading" })).toBeVisible();
   });
 
   test("@data the practice surface offers Cloze", async ({ page }) => {
@@ -42,9 +44,12 @@ test.describe("@data #96 the English · Reading deck", () => {
     await startCloze(page);
     await expect(page.locator(".cloze-sentence")).toBeVisible();
     await expect(page.locator(".cloze-input")).toHaveCount(1);
-    // The surrounding words are shown, so the sentence is not just the answer.
+    // The surrounding words are shown, so the sentence is not just the answer,
+    // and no raw cloze markup leaks into the rendered sentence.
     const sentence = (await page.locator(".cloze-sentence").innerText()).trim();
     expect(sentence.replace(/\s+/g, " ").length).toBeGreaterThan(2);
+    expect(sentence).not.toContain("{{");
+    expect(sentence).not.toContain("}}");
   });
 
   test("@data a wrong answer reveals a sight word, and typing it advances", async ({ page }) => {

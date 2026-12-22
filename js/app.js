@@ -8,7 +8,7 @@ import { modesForDeck, isNativeInput } from "./normalizer.js";
 import { parseTSV, parseDeckTSV, readJSONFile, downloadJSON } from "./importer.js";
 import { GitHubSync } from "./github-sync.js";
 import { CloudSync } from "./cloud-sync.js";
-import { MediaStore, isMediaId } from "./media-store.js";
+import { MediaStore, isMediaId, isSameOriginMediaPath } from "./media-store.js";
 import { AudioController, AutoplaySettings, SLOW_SPEECH_RATE } from "./audio.js";
 import { renderCloze } from "./cloze.js";
 import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, availableRoutes } from "./routes.js";
@@ -943,7 +943,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=42").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=43").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1870,8 +1870,23 @@ class App {
       img.hidden = true;
     }
     const id = card?.image;
-    if (!img || !isMediaId(id)) return;
+    if (!img || !id) return;
     const cardId = card.id;
+    img.onload = null;
+    img.onerror = null;
+
+    // (#87) A deck may carry its own image file as a same-origin path: show it
+    // once it loads and keep it hidden on error, so an offline or 404 path is
+    // blank rather than a broken-image icon.
+    if (!isMediaId(id)) {
+      if (!isSameOriginMediaPath(id) || this.engine?.card?.id !== cardId) return;
+      img.onload = () => { if (this.engine?.card?.id === cardId) img.hidden = false; };
+      img.onerror = () => { img.hidden = true; };
+      img.src = id.trim();
+      if (img.complete && img.naturalWidth > 0) img.hidden = false;
+      return;
+    }
+
     const url = await this.resolveMediaUrl(id);
     // The card may have advanced while the resolve was in flight.
     if (!url || this.engine?.card?.id !== cardId) {
@@ -2405,6 +2420,8 @@ class App {
       if (thumbUrl) URL.revokeObjectURL(thumbUrl);
       thumbUrl = null;
       thumb.hidden = true;
+      thumb.onload = null;
+      thumb.onerror = null;
       thumb.removeAttribute("src");
       if (isImage && isMediaId(id)) {
         this.resolveMediaUrl(id)
@@ -2418,6 +2435,11 @@ class App {
             thumb.hidden = false;
           })
           .catch(() => {});
+      } else if (isImage && isSameOriginMediaPath(id)) {
+        // (#87) A deck-bundled image path previews directly, no blob round-trip.
+        thumb.onload = () => { if (valueId() === id) thumb.hidden = false; };
+        thumb.onerror = () => { thumb.hidden = true; };
+        thumb.src = id.trim();
       }
     };
 

@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v43
+  // 1. Verify cache name in sw.js is updated to reflex-v44
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v43["']/,
-    "sw.js must define CACHE_NAME as reflex-v43"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v44["']/,
+    "sw.js must define CACHE_NAME as reflex-v44"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,13 +143,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=43["']/,
-    "index.html must reference css/app.css?v=43"
+    /<link[^>]+href=["']css\/app\.css\?v=44["']/,
+    "index.html must reference css/app.css?v=44"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=43["']/,
-    "index.html must reference js/app.js?v=43"
+    /<script[^>]+src=["']js\/app\.js\?v=44["']/,
+    "index.html must reference js/app.js?v=44"
   );
   assert.ok(
     !/navigator\.serviceWorker\.register/.test(htmlContent),
@@ -164,8 +164,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=43["']\)/,
-    "js/app.js must register sw.js with ?v=43 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=44["']\)/,
+    "js/app.js must register sw.js with ?v=44 query parameter"
   );
   assert.match(
     appContent,
@@ -173,9 +173,45 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
     "js/app.js must listen for controllerchange event"
   );
   assert.ok(
-    appContent.includes("this.toast") && appContent.includes("this.store.init"),
-    "js/app.js controllerchange handler must notify UI and refresh active data references"
+    appContent.includes("hadController"),
+    "js/app.js controllerchange handler must distinguish an update from a first install"
   );
+});
+
+test("#90 the fetch strategy cannot serve a stale versioned asset", () => {
+  const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
+  // ignoreSearch let an older cached asset answer a ?v=-bumped request.
+  assert.ok(
+    !swContent.includes("ignoreSearch"),
+    "sw.js must not match cache entries with ignoreSearch (it defeats ?v= bumps)"
+  );
+  // Assets are matched on the exact URL, so a different ?v= never matches.
+  assert.match(swContent, /cache\.match\(request\)/, "sw.js must match cached assets on the exact URL");
+  // The document carries no version query, so it must be network-first.
+  assert.match(swContent, /request\.mode === ["']navigate["']/, "sw.js must handle navigations separately");
+  assert.ok(swContent.includes("networkFirst"), "sw.js must define a network-first path for the document");
+  // Unversioned ES modules and styles are code too: they must be network-first,
+  // or a deploy runs mixed-version code (or breaks module linking) on reload #1.
+  assert.match(swContent, /request\.destination === ["']script["']/, "sw.js must treat scripts as network-first");
+  assert.match(swContent, /request\.destination === ["']style["']/, "sw.js must treat styles as network-first");
+  // An older worker's pages must be reloaded, or a pre-fix client stays stale.
+  // The reload is gated to pre-fix caches so it cannot race the app-side reload.
+  assert.match(swContent, /FIXED_SW_VERSION/, "sw.js must gate the legacy migration reload to pre-fix caches");
+  assert.match(swContent, /client\.navigate\(/, "sw.js must reload a pre-fix client's page once when the fixed worker activates");
+  // Offline stays: the shell and its versioned entry points are precached.
+  assert.ok(
+    /css\/app\.css\?v=\$\{VERSION\}/.test(swContent) && /js\/app\.js\?v=\$\{VERSION\}/.test(swContent),
+    "sw.js must precache the versioned entry points so the offline shell resolves"
+  );
+  // Redirects and error handling: a navigation redirect is handed back, and only
+  // a server error (not a 4xx) falls back to the cache.
+  assert.match(swContent, /opaqueredirect/, "sw.js must hand a navigation redirect back untouched");
+  assert.match(swContent, /status >= 500/, "sw.js must fall back to the cache only on a server error");
+
+  // controllerchange must apply the new app with a guarded, once-only reload.
+  const appContent = readFileSync(new URL("../js/app.js", import.meta.url), "utf-8");
+  assert.match(appContent, /location\.reload\(\)/, "js/app.js controllerchange handler must reload once");
+  assert.match(appContent, /let refreshing = false/, "js/app.js reload must be guarded against a loop");
 });
 
 test("Audio Flashcards HUD reports cards seen, not a score or streak (#25)", () => {

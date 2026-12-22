@@ -1,13 +1,18 @@
 /**
  * sw.js — offline support.
  *
- * Stale-while-revalidate for everything on this origin: the app opens
- * instantly from cache, and fresh copies are fetched in the background so a
- * new deploy is picked up on the next launch. No cache names to bump by hand.
+ * Code and the document are network-first, cache-as-fallback: the document has
+ * no version query, and ES module imports are unversioned, so a cache-first
+ * copy would run stale code (or break module linking) after a deploy. Static
+ * media is cache-first but matched on its exact URL, so an older `?v=` entry
+ * can never answer a newer request. The cache still opens the app offline.
  */
 
-const CACHE_NAME = "reflex-v43";
+const CACHE_NAME = "reflex-v44";
 const CACHE = CACHE_NAME;
+// index.html asks for `?v=N`; derive N from the cache name so the precache
+// holds the same URLs the app requests (offline needs the versioned copies).
+const VERSION = CACHE_NAME.replace(/^reflex-v/, "");
 const CORE = [
   "./",
   "./index.html",
@@ -40,6 +45,19 @@ const CORE = [
   "./assets/icons/icon-512.png",
   "./assets/audio/test-sample.opus"
 ];
+// index.html loads these with a release query. Cached under the versioned URL
+// (the unversioned entries above still serve 404.html offline).
+const VERSIONED_CORE = [`./css/app.css?v=${VERSION}`, `./js/app.js?v=${VERSION}`];
+
+// Everything that carries app logic or content: served fresh when online so a
+// deploy is picked up on the next load, and from the cache only when offline.
+const CODE_PATH = /\.(?:m?js|css|json|webmanifest)$/;
+
+function isNetworkFirst(request, url) {
+  if (request.mode === "navigate") return true;
+  if (request.destination === "script" || request.destination === "style" || request.destination === "worker") return true;
+  return CODE_PATH.test(url.pathname);
+}
 
 async function precacheThemeTokens(cache) {
   try {
@@ -63,7 +81,8 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(CACHE_NAME);
       // Add individually so one missing file can't block installation
-      await Promise.all(CORE.map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => {})));
+      const urls = [...CORE, ...VERSIONED_CORE];
+      await Promise.all(urls.map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => {})));
       await precacheThemeTokens(cache);
       // Pre-cache deck files listed in the manifest
       try {
@@ -76,21 +95,71 @@ self.addEventListener("install", (event) => {
   );
 });
 
+// The first worker that is network-first for code and reloads on
+// controllerchange. A cache older than this was written by a pre-fix worker
+// whose pages never reload themselves.
+const FIXED_SW_VERSION = 44;
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
+      const legacy = keys.some((key) => {
+        const m = /^reflex-v(\d+)$/.exec(key);
+        return m && Number(m[1]) < FIXED_SW_VERSION;
+      });
+      await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
       await self.clients.claim();
+      if (legacy) {
+        // Pre-fix pages have no controllerchange reload, so navigate them once
+        // to pick this app up. Not awaited: the navigation is fetched only after
+        // activation completes, so awaiting it here would deadlock activation.
+        const clients = await self.clients.matchAll({ type: "window" });
+        for (const client of clients) client.navigate(client.url).catch(() => null);
+      }
     })()
   );
 });
+
+/** The cached copy for a request: exact URL, plus the document for a navigation. */
+async function cacheMatch(request, cache) {
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  if (request.mode === "navigate") return (await cache.match("./index.html")) || (await cache.match("./")) || null;
+  return null;
+}
+
+/** Fresh when online; the cache is only the offline (or server-error) fallback. */
+async function networkFirst(request, cache, event) {
+  try {
+    const res = await fetch(request.url, { cache: "no-cache", credentials: "same-origin", redirect: request.redirect });
+    if (res && res.type === "opaqueredirect") return res; // a navigation redirect: hand it back untouched
+    if (res && res.ok && !res.redirected) {
+      event.waitUntil(cache.put(request, res.clone()).catch(() => {}));
+      return res;
+    }
+    // A server error falls back to the cache; a 4xx is propagated, not masked.
+    return (!res || res.status >= 500) ? (await cacheMatch(request, cache)) || res || Response.error() : res;
+  } catch {
+    return (await cacheMatch(request, cache)) || Response.error();
+  }
+}
+
+/** Cache-first against the exact URL, revalidating in the background. */
+async function cacheFirst(request, cache, event) {
+  const cached = await cache.match(request); // exact match: an older `?v=` never answers a newer request
+  const network = fetch(request)
+    .then(async (res) => {
+      if (res && res.ok) { try { await cache.put(request, res.clone()); } catch { /* quota */ } }
+      return res;
+    })
+    .catch(() => null);
+  if (cached) {
+    event.waitUntil(network);
+    return cached;
+  }
+  return (await network) || Response.error();
+}
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -98,20 +167,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return; // GitHub API etc. go straight to network
 
   event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      const cached = await cache.match(request, { ignoreSearch: true });
-      const network = fetch(request)
-        .then((res) => {
-          if (res.ok) cache.put(request, res.clone());
-          return res;
-        })
-        .catch(() => null);
-      if (cached) {
-        event.waitUntil(network);
-        return cached;
-      }
-      return (await network) || (request.mode === "navigate" ? cache.match("./index.html") : Response.error());
-    })()
+    caches.open(CACHE).then((cache) =>
+      isNetworkFirst(request, url) ? networkFirst(request, cache, event) : cacheFirst(request, cache, event)
+    )
   );
 });

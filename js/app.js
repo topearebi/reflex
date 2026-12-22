@@ -943,26 +943,37 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=43").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=44").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
-    const hadController = Boolean(navigator.serviceWorker.controller);
+    let hadController = Boolean(navigator.serviceWorker.controller);
+    const reloadKey = "reflex_sw_reload";
 
     // Listen for controllerchange when a new service worker claims the client
     let refreshing = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (refreshing) return;
-      refreshing = true;
-      // Notify the UI only when an update has actually applied
-      if (hadController) this.toast("Reflex updated to latest version.");
-      // Silently refresh active data references
-      if (this.store) {
-        this.store.init().then(() => {
-          this.renderDeck();
-          this.renderHomeHub();
-        }).catch(() => {});
+      if (!hadController) {
+        // First install: this page is now controlled; refresh live data only.
+        hadController = true;
+        if (this.store) {
+          this.store.init().then(() => {
+            this.renderDeck();
+            this.renderHomeHub();
+          }).catch(() => {});
+        }
+        return;
       }
+      // An update: reload once so the new app runs instead of the stale shell
+      // the outgoing worker cached. Guards: one reload per page load, plus a
+      // short session-storage window so edge skew cannot reload repeatedly.
+      if (refreshing) return;
+      try {
+        if (Date.now() - Number(sessionStorage.getItem(reloadKey) || 0) < 10000) return;
+        sessionStorage.setItem(reloadKey, String(Date.now()));
+      } catch { /* no sessionStorage: the once-per-page guard still holds */ }
+      refreshing = true;
+      window.location.reload();
     });
   }
 

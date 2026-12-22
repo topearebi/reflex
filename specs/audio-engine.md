@@ -97,7 +97,10 @@ Journey gaps (detail and severity in the hub record):
 - **No preview/test before drilling** — the biggest diagnosis gap; #74 adds it.
 - **iOS first-gesture silence** has no cue (#55/#72 own the mechanism).
 
-These are proposals, not yet cards; see the hub record's recommendations.
+These are carded (2026-12-22): **#77** kid mode (epic #33), **#78** on-card
+notice, **#79** speaking state and affordance, **#80** screen-reader spike;
+#74 and #55 carry the folded criteria. Record:
+`records/2026-12-22-reflex-audio-ux-assessment.md` in the hub.
 
 ## Rules that must hold
 
@@ -156,7 +159,11 @@ Build one at a time, in separate turns (Tope, 2026-12-22).
 - **#76** Pre-render the built-in decks as Tier 0 clips. Independent; needs the
   clip-storage decision.
 - **#55** Engine reliability (background-tab throttling, iOS audio unlock) folds
-  in; it shares the iOS-gesture quirk with #72.
+  in; it shares the iOS-gesture quirk with #72 and carries the first-gesture cue.
+- **#77** Kid mode: make the child's launch the hands-free one (under epic #33).
+- **#78** An on-card notice when the deck's language cannot speak (after #73).
+- **#79** A speaking state and a clearer speak affordance, one overlap rule.
+- **#80** Spike: verify speech with a screen reader.
 
 Order: #72 → #73 → #74; #75 in parallel; #76 when its storage decision is made;
 #55 shared with #72.

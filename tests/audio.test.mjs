@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AudioController, toSpokenLocale, SLOW_SPEECH_RATE } from "../js/audio.js";
+import { AudioController, toSpokenLocale, normalizeVoiceTag, SLOW_SPEECH_RATE } from "../js/audio.js";
 import { detectLanguage } from "../js/cloze.js";
 
 // Helper to create mock cards
@@ -294,8 +294,8 @@ test("#65 speech maps zh-Hans to a zh-CN voice and caches, re-resolving on voice
   // The zh-CN voice is not loaded yet: the choice falls back, then is cached.
   const first = await controller.playCurrent(card);
   assert.equal(first.mode, "speech");
-  assert.equal(synth.spoken[0].lang, "zh", "no match yet falls back to the base language");
-  assert.equal(synth.spoken[0].voice, enVoice, "no match yet uses the default voice");
+  assert.equal(synth.spoken[0].lang, "zh-CN", "no match yet keeps the spoken locale");
+  assert.equal(synth.spoken[0].voice, null, "no match yet sets no voice, never a wrong one");
 
   // The browser reports voices; `voiceschanged` must clear the cache.
   synth.voices = [enVoice, zhVoice];
@@ -336,7 +336,7 @@ test("#65 no voices keeps the locale, and the base language beats a regional pre
   assert.equal(synth.spoken[0].lang, "zh-CN");
 });
 
-test("#65 speech never goes silent: no matching voice speaks with the base language and default voice", async () => {
+test("#65/#70 no matching voice leaves the voice unset instead of forcing an unrelated default", async () => {
   const enVoice = { name: "English (US)", lang: "en-US", default: true };
   const synth = new MockVoiceSynthesis([enVoice]);
 
@@ -351,8 +351,59 @@ test("#65 speech never goes silent: no matching voice speaks with the base langu
 
   assert.equal(res.mode, "speech", "the card is still spoken, not silenced");
   assert.equal(res.status, "finished");
-  assert.equal(synth.spoken[0].lang, "zh", "the base language is used when no voice matches");
-  assert.equal(synth.spoken[0].voice, enVoice, "the default voice is used when no voice matches");
+  assert.equal(synth.spoken[0].lang, "zh-CN", "the spoken locale is kept when no voice matches");
+  assert.equal(
+    synth.spoken[0].voice,
+    null,
+    "no voice is set, so an unrelated default is never forced (the Android-silence bug)"
+  );
+});
+
+test("#70 normalizeVoiceTag folds Android Google TTS tags onto desktop BCP-47", () => {
+  assert.equal(normalizeVoiceTag("zh_CN_#Hans"), "zh-cn");
+  assert.equal(normalizeVoiceTag("zh_TW_#Hant"), "zh-tw");
+  assert.equal(normalizeVoiceTag("en_AU"), "en-au");
+  assert.equal(normalizeVoiceTag("pt_PT"), "pt-pt");
+  assert.equal(normalizeVoiceTag("zh-CN"), "zh-cn");
+  assert.equal(normalizeVoiceTag("EN-us"), "en-us", "case is folded");
+  assert.equal(normalizeVoiceTag(""), "");
+});
+
+test("#70 Android Google TTS tags (underscore + script) resolve to the matching voice", async () => {
+  // The real list Tope's Pixel reports: underscore tags with a #script suffix
+  // and an unrelated default (Assamese).
+  const voices = [
+    { name: "Assamese India", lang: "as_IN", default: true },
+    { name: "English Australia", lang: "en_AU" },
+    { name: "French Canada", lang: "fr_CA" },
+    { name: "Chinese China", lang: "zh_CN_#Hans" }
+  ];
+  const synth = new MockVoiceSynthesis(voices);
+  const controller = new AudioController({
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  // zh-Hans -> spoken locale zh-CN now matches the underscore + #script tag.
+  await controller.playCurrent({ id: "zh-1", prompt: "我", speech: "我", lang: "zh-Hans" });
+  assert.equal(synth.spoken[0].voice, voices[3], "zh_CN_#Hans is matched, not the Assamese default");
+  assert.equal(synth.spoken[0].lang, "zh-CN");
+
+  // en -> the region-prefixed en_AU voice.
+  await controller.playCurrent({ id: "en-1", prompt: "hello", speech: "hello", lang: "en" });
+  assert.equal(synth.spoken[1].voice, voices[1], "en_AU is matched for en");
+  assert.equal(synth.spoken[1].lang, "en");
+
+  // fr -> fr_CA.
+  await controller.playCurrent({ id: "fr-1", prompt: "et", speech: "et", lang: "fr" });
+  assert.equal(synth.spoken[2].voice, voices[2], "fr_CA is matched for fr");
+  assert.equal(synth.spoken[2].lang, "fr");
+
+  // A language with no installed voice: the unrelated default must not be forced.
+  await controller.playCurrent({ id: "yo-1", prompt: "Ẹ", speech: "Ẹ", lang: "yo" });
+  assert.equal(synth.spoken[3].voice, null, "with no yo voice, no unrelated voice is forced");
+  assert.equal(synth.spoken[3].lang, "yo");
 });
 
 test("#66 detectLanguage maps a string's script to a spoken-language tag", () => {

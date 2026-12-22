@@ -1,6 +1,6 @@
 # #90: The service worker must not serve stale app code after a deploy
 
-Status: built · Last verified against: (merge commit, v44)
+Status: merged · Last verified against: b16e3f1 (v44)
 
 ## The card
 

@@ -8,7 +8,7 @@
  * can never answer a newer request. The cache still opens the app offline.
  */
 
-const CACHE_NAME = "reflex-v45";
+const CACHE_NAME = "reflex-v46";
 const CACHE = CACHE_NAME;
 // index.html asks for `?v=N`; derive N from the cache name so the precache
 // holds the same URLs the app requests (offline needs the versioned copies).

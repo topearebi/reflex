@@ -1024,7 +1024,7 @@ export class Store extends EventTarget {
    * for progress, the most recently practised record wins.
    * Also accepts the old v1/v2 `{ decks: {...} }` format.
    */
-  mergeData(data, { adoptPrefs = false } = {}) {
+  mergeData(data, { adoptPrefs = false, explicit = false } = {}) {
     if (!data || typeof data !== "object") throw new Error("Not a Reflex backup.");
     if (data.schema !== 3) {
       const legacy = data.decks && typeof data.decks === "object" ? data.decks : data;
@@ -1038,7 +1038,8 @@ export class Store extends EventTarget {
 
     const s = this.state;
 
-    // Deletions (tombstones) first
+    // Deletions (tombstones) first. NOTE: the legacy (schema !== 3) branch above
+    // returns early, so `explicit` does not apply there.
     for (const [id, t] of Object.entries(data.deletedDecks || {})) {
       s.deletedDecks[id] = Math.max(s.deletedDecks[id] || 0, t);
     }
@@ -1102,6 +1103,22 @@ export class Store extends EventTarget {
       const updated = newer ? remote.updated : (local.updated || remote.updated || Date.now());
       Object.assign(local, adoptIncoming ? incomingMeta : {}, { fields, cards: merged, updated });
       if (remote.forkOf) local.forkOf = remote.forkOf;
+    }
+    // An explicit import is authoritative for the decks it names (#91): for each
+    // deck that was actually merged, clear its tombstone and set `updated` just
+    // past it, so the same tombstone returning on a later sync pull cannot delete
+    // the imported deck again (a genuinely newer peer delete still wins). A sync
+    // (the default) is untouched.
+    if (explicit) {
+      for (const [id, remote] of Object.entries(data.customDecks || {})) {
+        if (!id || id === "__proto__" || id === "constructor" || id === "prototype") continue;
+        if (!remote || typeof remote !== "object" || Array.isArray(remote)) continue;
+        const deck = Object.hasOwn(s.customDecks, id) ? s.customDecks[id] : undefined;
+        const cleared = s.deletedDecks[id] || 0;
+        if (!deck || !cleared) continue;
+        delete s.deletedDecks[id];
+        deck.updated = Math.max(deck.updated || 0, cleared + 1);
+      }
     }
     for (const [id, t] of Object.entries(s.deletedDecks)) {
       if (s.customDecks[id] && (s.customDecks[id].updated || 0) <= t) delete s.customDecks[id];

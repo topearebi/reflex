@@ -1,6 +1,6 @@
 # #91: An explicit import must survive a delete tombstone
 
-Status: built · Last verified against: branch `opencode/91-import-survives-tombstone` (v46)
+Status: merged · Last verified against: ead2271 (v46)
 
 ## The card
 

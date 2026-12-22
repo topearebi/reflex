@@ -1,6 +1,6 @@
 # #89: Import: merging a newer deck keeps the old field schema and silently drops values
 
-Status: built · Last verified against: branch `opencode/89-import-merge-schema` (v45)
+Status: merged · Last verified against: a93defc (v45)
 
 ## The card
 

@@ -1,0 +1,32 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "exported": "2026-12-22T00:00:00.000Z",
+  "customDecks": {
+    "clip-test": {
+      "format": 2,
+      "name": "Clip Test · #87",
+      "lang": "en",
+      "fields": [
+        { "id": "word", "label": "Word", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "say", "label": "Say", "role": "meaning", "system": "plain", "lang": "en", "required": true },
+        { "id": "sound", "label": "Sound", "role": "audio", "system": "audio", "lang": "", "required": false }
+      ],
+      "defaultPair": { "prompt": ["word"], "target": "say" },
+      "speechField": "say",
+      "cards": [
+        {
+          "id": "ct-1",
+          "group": "Test",
+          "unit": "One",
+          "values": { "word": "sh", "say": "ship", "sound": "sounds/test-clip.wav" }
+        }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

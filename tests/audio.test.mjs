@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AudioController, toSpokenLocale, normalizeVoiceTag, SLOW_SPEECH_RATE } from "../js/audio.js";
+import { AudioController, toSpokenLocale, normalizeVoiceTag, SLOW_SPEECH_RATE, isSameOriginClipPath } from "../js/audio.js";
 import { detectLanguage } from "../js/cloze.js";
 
 // Helper to create mock cards
@@ -635,3 +635,98 @@ test("#70 resumeContext is bounded, and a buffered card falls back to speech", a
   assert.equal(synth.spoken[0].text, "hi");
 });
 
+
+/* (#87) A deck can carry its own clip files: an audio-field value that is a
+ * same-origin relative path is fetched and played, without touching the
+ * media-id path or fetching anything external. */
+
+/** A running AudioContext that decodes and ends a source promptly. */
+class DecodingAudioContext {
+  constructor() { this.state = "running"; this.destination = {}; }
+  async resume() { this.state = "running"; }
+  decodeAudioData() { return Promise.resolve({ duration: 0.5 }); }
+  createBufferSource() {
+    const source = { buffer: null, connect() {}, disconnect() {}, stop() {}, onended: null };
+    source.start = () => { if (typeof source.onended === "function") queueMicrotask(() => source.onended()); };
+    return source;
+  }
+}
+
+test("#87 isSameOriginClipPath accepts relative paths and refuses everything else", () => {
+  assert.equal(isSameOriginClipPath("sounds/sh.m4a"), true);
+  assert.equal(isSameOriginClipPath("./sounds/a.m4a"), true);
+  assert.equal(isSameOriginClipPath("m_" + "a".repeat(32)), false, "a media id is not a path");
+  assert.equal(isSameOriginClipPath("https://evil.example/x.mp3"), false);
+  assert.equal(isSameOriginClipPath("http://evil.example/x.mp3"), false);
+  assert.equal(isSameOriginClipPath("//evil.example/x.mp3"), false);
+  assert.equal(isSameOriginClipPath("data:audio/wav;base64,AAAA"), false);
+  assert.equal(isSameOriginClipPath(""), false);
+  assert.equal(isSameOriginClipPath(null), false);
+});
+
+test("#87 a deck clip path is fetched and decoded; a media id is resolved, never fetched", async () => {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => { calls.push(url); return { ok: true, arrayBuffer: async () => new ArrayBuffer(16) }; };
+  try {
+    const controller = new AudioController({
+      audioContext: new DecodingAudioContext(),
+      mediaResolver: async (card) => (String(card.media).startsWith("m_") ? new ArrayBuffer(16) : null),
+      autoUnlock: false
+    });
+
+    const clip = await controller.fetchAudio({ id: "c1", media: "sounds/sh.m4a" });
+    assert.ok(clip, "the clip path is decoded");
+    assert.deepEqual(calls, ["sounds/sh.m4a"], "the clip path is fetched exactly once");
+
+    calls.length = 0;
+    const resolved = await controller.fetchAudio({ id: "c2", media: "m_" + "a".repeat(32) });
+    assert.ok(resolved, "the media id resolves through the mediaResolver");
+    assert.deepEqual(calls, [], "a media id is never fetched as a URL");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("#87 an absolute, protocol-relative or data URL is never fetched", async () => {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => { calls.push(url); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+  try {
+    const controller = new AudioController({
+      audioContext: new DecodingAudioContext(),
+      mediaResolver: async () => null,
+      autoUnlock: false
+    });
+    for (const value of ["https://evil.example/x.mp3", "http://evil.example/x.mp3", "//evil.example/x.mp3", "data:audio/wav;base64,AAAA"]) {
+      const buf = await controller.fetchAudio({ id: "x", media: value });
+      assert.equal(buf, null, `${value} is refused`);
+    }
+    assert.deepEqual(calls, [], "nothing external is fetched");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("#87 a clip card plays through the Web Audio tier and does not speak", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(16) });
+  try {
+    const synth = new MockVoiceSynthesis([{ name: "English", lang: "en-US", default: true }]);
+    const controller = new AudioController({
+      audioContext: new DecodingAudioContext(),
+      speechSynthesis: synth,
+      mediaResolver: async () => null,
+      autoplay: "reveal",
+      autoUnlock: false
+    });
+    const res = await controller.playCurrent(
+      { id: "s1", prompt: "sh", answer: "ship", speech: "ship", media: "sounds/sh.m4a", lang: "en" },
+      "reveal"
+    );
+    assert.equal(res.mode, "webaudio", "the clip plays through the Web Audio tier");
+    assert.equal(synth.spoken.length, 0, "speech is not used when the clip plays");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

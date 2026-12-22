@@ -8,6 +8,22 @@
  */
 
 import { detectLanguage } from "./cloze.js";
+import { isMediaId } from "./media-store.js";
+
+/**
+ * (#87) True for a same-origin clip path a deck may reference in an audio field,
+ * e.g. `sounds/sh.m4a` or `./sounds/sh.m4a`. A media id (`m_…`) is handled by
+ * the media resolver instead, and anything with a scheme or a protocol-relative
+ * `//` prefix is refused (CSP already blocks external hosts, but keep it local).
+ */
+export function isSameOriginClipPath(value) {
+  const v = String(value ?? "").trim();
+  if (!v) return false;
+  if (isMediaId(v)) return false;
+  if (v.startsWith("//")) return false;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(v)) return false; // http:, https:, data:, blob: …
+  return true;
+}
 
 export const AutoplaySettings = Object.freeze({
   MOUNT: "mount",
@@ -311,7 +327,10 @@ export class AudioController {
     }
 
     if (!arrayBuffer) {
-      const url = card?.audio || card?.audioUrl;
+      // (#87) A deck may carry a same-origin clip path in the audio field; the
+      // media resolver refuses a non-id, so fall through to fetching the path.
+      let url = card?.audio || card?.audioUrl;
+      if (!url && isSameOriginClipPath(card?.media)) url = card.media;
       if (!url || typeof fetch === "undefined") return null;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Audio fetch failed: HTTP ${res.status}`);

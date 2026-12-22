@@ -406,6 +406,22 @@ test("#70 Android Google TTS tags (underscore + script) resolve to the matching 
   assert.equal(synth.spoken[3].lang, "yo");
 });
 
+test("#70 _resolveSpeech is safe with an empty or missing locale (never throws, no voice)", async () => {
+  const synth = new MockVoiceSynthesis([{ name: "English", lang: "en-US", default: true }]);
+  const controller = new AudioController({
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: MockVoiceUtterance,
+    autoUnlock: false
+  });
+
+  // Nothing matches an empty or absent locale: no voice is chosen, and the
+  // guarded prefix match does not throw. (Unreachable from the app, where a
+  // locale is always resolved, but the guard is documented here.)
+  assert.deepEqual(controller._resolveSpeech(""), { voice: null, lang: "" });
+  assert.deepEqual(controller._resolveSpeech(null), { voice: null, lang: null });
+  assert.deepEqual(controller._resolveSpeech(undefined), { voice: null, lang: undefined });
+});
+
 test("#66 detectLanguage maps a string's script to a spoken-language tag", () => {
   assert.equal(detectLanguage("我"), "zh", "Han → zh");
   assert.equal(detectLanguage("こんにちは"), "ja", "kana → ja");

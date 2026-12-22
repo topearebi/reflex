@@ -38,3 +38,4 @@ The order to pull Ready cards. Epics are on the board (native `#nn` IDs). Last c
 - **#34** Audio and progress: exposure versus mastery
 - **#35** Library and docs: leaner settings, current documentation
 - **#38** Card model v2: typed fields and system-driven grading
+- **#71** Audio and voice engine: correct speech on every OS, device and deck (planning; stories #72–#76, folds in #55)

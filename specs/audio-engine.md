@@ -1,0 +1,97 @@
+# Audio and voice engine
+
+Epic: #71 · Status: draft · Last verified against: not built
+
+A follow-on to the `#70` Android voice-match fix (v42, `d84449b`). The app already
+speaks, and `#65`–`#68` gave it a voice resolver, detection, a slow rate and a
+speak button; but it still trusts each device's own voice list, so speech quality
+and availability differ by OS and device, and a language with no installed voice
+(e.g. Yoruba `yo` on Tope's Pixel) is served by a mismatched fallback instead of a
+clear message.
+
+## Problem and user
+
+A learner on Android Chrome, iOS Safari, desktop Chrome or Firefox gets a
+different voice — or silence — for the same deck, because voice tags, install
+state, gesture rules and browser quirks differ per platform. A language with no
+installed voice cannot be fixed from the web app, and the app neither says so nor
+says how. The built-in decks are fixed content, so their sound should not depend
+on the device at all.
+
+## Outcome
+
+Speech is correct and audible on every supported OS, device and deck: one resolver
+normalises tags and applies the known platform quirks; a missing language is
+reported with install guidance; Settings shows per-language voice status, a
+preview and a quality-vs-offline choice; the built-in decks sound the same
+everywhere through pre-rendered clips; and an optional neural voice is evaluated
+before any spend.
+
+## Out of scope
+
+- The drill engine stays client-side; the Worker stays non-real-time (`/api/*`).
+- No per-card user voice picker (an automatic best match, #64's decision).
+- Recorded clips still take precedence when present (`#46`, unchanged).
+- The `#70` tag-normalisation fix is kept; this epic generalises and centralises it.
+
+## Rules that must hold
+
+- The spoken text is always the deck's own side (`card.speech`); never a
+  romanisation or translation.
+- A declared language always wins over detection.
+- Never set a voice whose language disagrees with the spoken locale; never go
+  silent because no voice matched (Tier 3: say so instead).
+- The cascade resolves top-down: Tier 0 clip, then Tier 1 on-device speech, then
+  the optional Tier 2 neural voice, then silence plus a clear UI.
+- On-device is the default; a network/neural tier is opt-in and never the only
+  path to a sound.
+- No new dependencies; clips and voices never put deck text on the network
+  without a decision by Tope.
+
+## Design and schema changes
+
+- **Registry** (`js/audio.js`): one module owns `normalizeVoiceTag`
+  (`js/audio.js:42`), `toSpokenLocale` (`:30`) and the per-OS quirks (Android
+  underscore + `#script`, iOS gesture unlock, Chrome's ~15s cut-off and utterance
+  GC, Firefox ignoring `utterance.voice`); the drill, Audio Flashcards and the
+  speak button all resolve through it (`_resolveSpeech`, `:494`).
+- **Availability**: a per-language `installed | missing` status derived from the
+  resolved voices, re-resolved on `voiceschanged`, with platform install guidance.
+- **Settings**: a Speech surface (a Manage/Settings sub-tab, per #31 patterns)
+  listing language status and voice, a preview, and a `prefs` quality-vs-offline
+  choice; `ui-themes` tokens only.
+- **Clips (Tier 0)**: built-in deck speech pre-rendered to clips stored through
+  the media pipeline (`js/media-store.js`, `/api/media/<id>`, `#46`); a card
+  holds a media id, and `playCurrent` already takes a media resolver before the
+  legacy `card.audio` URL.
+- **Neural (Tier 2, if the spike recommends)**: a Worker proxy route beside
+  `/api/sync` and `/api/media`, with a cache; subscription and keys need Tope's
+  approval and are never committed.
+
+## Open decisions
+
+| Point | Example input | Chosen behaviour | Decided by |
+|---|---|---|---|
+| Epic home | new epic vs extending #64 (Speech) | created as epic #71; Tope may fold it into #64 | open (Tope, review) |
+| Built-in clip storage | clips in the repo vs R2/IndexedDB only | TBD — the asset-size limit favours R2/IndexedDB | open (Tope, review) |
+| Neural tier | Azure/Edge neural voices vs on-device only | TBD — the #75 spike answers it with a cost estimate | open (Tope) |
+| Cloud spend / privacy | deck text leaving the device | TBD — needs Tope's approval before any spend | open (Tope) |
+
+## Slices
+
+Build one at a time, in separate turns (Tope, 2026-12-22).
+
+- **#72** Voice registry: normalisation and per-OS quirks in one module. First.
+- **#73** Missing-voice availability and install guidance. After #72.
+- **#74** Settings Speech surface (status, preview, quality-vs-offline). After #73.
+- **#75** Spike: neural voice backends (Edge/Azure) — quality, cost, latency,
+  caching; a recommendation. Independent; it decides #74's quality option.
+- **#76** Pre-render the built-in decks as Tier 0 clips. Independent; needs the
+  clip-storage decision.
+- **#55** Engine reliability (background-tab throttling, iOS audio unlock) folds
+  in; it shares the iOS-gesture quirk with #72.
+
+Order: #72 → #73 → #74; #75 in parallel; #76 when its storage decision is made;
+#55 shared with #72.
+
+Related: `specs/tts.md` (#64), `specs/46-r2-media-fields.md`, `specs/70-speech-android-silent.md`.

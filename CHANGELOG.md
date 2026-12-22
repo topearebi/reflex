@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v48 — 2026-12-22
+- A built-in **English · Reading** starter deck (#96, `area/data`). 40 cards, one per public-domain **Dolch Pre-primer** sight word, each a short child-level sentence with the word blanked by the explicit `{{c1::word}}` markup, so the deck runs the **Cloze** modes (a `sentence` field is the declared cloze capability; `js/routes.js` `deckHasCloze`). Fields `sentence` (writing, system `sentence`) / `blank` (writing, `plain`) / `hint` (context, never containing the answer); `defaultPair` `sentence` → `blank`. It lives in its own folder (`decks/en-reading/deck.json`) and is registered in `data/manifest.json`. `speechField` is `blank`, not `sentence`: a `sentence` field's speech is not stripped of cloze markup (verified on the built-in `bilingual-cloze`, whose speech reads `The {{c1::quick}} brown fox…`), so this deck speaks the clean answer word. Version v47 → v48.
+
 ## v47 — 2026-12-22
 - A newer deck's card values now win, so updated deck content syncs (#92, `area/data`). `mergeData` merged custom decks by card id but **kept the stored card and only filled values it lacked**, so a changed value never reached a device that already held the card — the English kids deck's emoji `word` showed on the Chromebook (fresh import) but not on Android Chrome after cloud sync. Now, when the incoming deck is **strictly newer** (`remote.updated > local.updated`), its card values overwrite the stored card's for a shared card id (a value the incoming card omits is kept, so nothing is dropped); an **older or equal** deck still only fills missing values. Cards stay unioned by id, a local-only card is never removed, and progress, exposure and per-deck prefs are untouched. Version v46 → v47.
 

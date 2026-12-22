@@ -6,6 +6,7 @@
     { "id": "fr-top500", "file": "./data/fr-top500.json" },
     { "id": "fr-verbs", "file": "./data/fr-verbs.json" },
     { "id": "bilingual-cloze", "file": "./data/bilingual-cloze.json" },
-    { "id": "yo-core", "file": "./data/yo-core.json" }
+    { "id": "yo-core", "file": "./data/yo-core.json" },
+    { "id": "en-reading", "file": "./decks/en-reading/deck.json" }
   ]
 }

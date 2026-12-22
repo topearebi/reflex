@@ -1,0 +1,416 @@
+{
+  "format": 2,
+  "name": "English · Reading",
+  "fields": [
+    {
+      "id": "sentence",
+      "label": "Sentence",
+      "role": "writing",
+      "system": "sentence",
+      "lang": "en",
+      "required": true
+    },
+    {
+      "id": "blank",
+      "label": "Answer",
+      "role": "writing",
+      "system": "plain",
+      "lang": "en",
+      "required": true
+    },
+    {
+      "id": "hint",
+      "label": "Hint",
+      "role": "context",
+      "system": "plain",
+      "lang": "en",
+      "required": false
+    }
+  ],
+  "defaultPair": {
+    "prompt": [
+      "sentence"
+    ],
+    "target": "blank"
+  },
+  "speechField": "blank",
+  "cards": [
+    {
+      "id": "en-read-001",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "I have {{c1::a}} red ball.",
+        "blank": "a"
+      }
+    },
+    {
+      "id": "en-read-002",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "The cat {{c1::and}} the dog play.",
+        "blank": "and"
+      }
+    },
+    {
+      "id": "en-read-003",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "The bird flew {{c1::away}}.",
+        "blank": "away",
+        "hint": "not here"
+      }
+    },
+    {
+      "id": "en-read-004",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "The elephant is {{c1::big}}.",
+        "blank": "big",
+        "hint": "very large"
+      }
+    },
+    {
+      "id": "en-read-005",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "The sky is {{c1::blue}}.",
+        "blank": "blue",
+        "hint": "the colour of the sky"
+      }
+    },
+    {
+      "id": "en-read-006",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "I {{c1::can}} jump.",
+        "blank": "can"
+      }
+    },
+    {
+      "id": "en-read-007",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "Please {{c1::come}} here.",
+        "blank": "come"
+      }
+    },
+    {
+      "id": "en-read-008",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "The ball rolled {{c1::down}}.",
+        "blank": "down"
+      }
+    },
+    {
+      "id": "en-read-009",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "Can you {{c1::find}} my shoe?",
+        "blank": "find"
+      }
+    },
+    {
+      "id": "en-read-010",
+      "group": "Sight words",
+      "unit": "Pre-primer 1",
+      "values": {
+        "sentence": "This gift is {{c1::for}} you.",
+        "blank": "for"
+      }
+    },
+    {
+      "id": "en-read-011",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "The clown is {{c1::funny}}.",
+        "blank": "funny",
+        "hint": "makes you laugh"
+      }
+    },
+    {
+      "id": "en-read-012",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "Let us {{c1::go}} to the park.",
+        "blank": "go"
+      }
+    },
+    {
+      "id": "en-read-013",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "Can you {{c1::help}} me?",
+        "blank": "help",
+        "hint": "to give a hand"
+      }
+    },
+    {
+      "id": "en-read-014",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "Come {{c1::here}}, puppy.",
+        "blank": "here"
+      }
+    },
+    {
+      "id": "en-read-015",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "{{c1::I}} like apples.",
+        "blank": "I"
+      }
+    },
+    {
+      "id": "en-read-016",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "The cat is {{c1::in}} the box.",
+        "blank": "in"
+      }
+    },
+    {
+      "id": "en-read-017",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "The sun {{c1::is}} hot.",
+        "blank": "is"
+      }
+    },
+    {
+      "id": "en-read-018",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "{{c1::It}} is raining.",
+        "blank": "It"
+      }
+    },
+    {
+      "id": "en-read-019",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "The frog can {{c1::jump}}.",
+        "blank": "jump"
+      }
+    },
+    {
+      "id": "en-read-020",
+      "group": "Sight words",
+      "unit": "Pre-primer 2",
+      "values": {
+        "sentence": "The {{c1::little}} mouse ran.",
+        "blank": "little",
+        "hint": "very small"
+      }
+    },
+    {
+      "id": "en-read-021",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "{{c1::Look}} at the moon!",
+        "blank": "Look",
+        "hint": "to use your eyes"
+      }
+    },
+    {
+      "id": "en-read-022",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "Let us {{c1::make}} a cake.",
+        "blank": "make",
+        "hint": "to build or cook"
+      }
+    },
+    {
+      "id": "en-read-023",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "Give the ball to {{c1::me}}.",
+        "blank": "me"
+      }
+    },
+    {
+      "id": "en-read-024",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "That is {{c1::my}} hat.",
+        "blank": "my"
+      }
+    },
+    {
+      "id": "en-read-025",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "The soup is {{c1::not}} hot.",
+        "blank": "not"
+      }
+    },
+    {
+      "id": "en-read-026",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "I have {{c1::one}} nose.",
+        "blank": "one"
+      }
+    },
+    {
+      "id": "en-read-027",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "We {{c1::play}} in the park.",
+        "blank": "play",
+        "hint": "to have fun"
+      }
+    },
+    {
+      "id": "en-read-028",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "The apple is {{c1::red}}.",
+        "blank": "red",
+        "hint": "the colour of a tomato"
+      }
+    },
+    {
+      "id": "en-read-029",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "The dog can {{c1::run}} fast.",
+        "blank": "run",
+        "hint": "to move fast"
+      }
+    },
+    {
+      "id": "en-read-030",
+      "group": "Sight words",
+      "unit": "Pre-primer 3",
+      "values": {
+        "sentence": "Mum {{c1::said}} hello.",
+        "blank": "said",
+        "hint": "spoke"
+      }
+    },
+    {
+      "id": "en-read-031",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "I can {{c1::see}} a star.",
+        "blank": "see",
+        "hint": "to look at"
+      }
+    },
+    {
+      "id": "en-read-032",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "{{c1::The}} cat is sleeping.",
+        "blank": "The"
+      }
+    },
+    {
+      "id": "en-read-033",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "I have {{c1::three}} ducks.",
+        "blank": "three",
+        "hint": "one more than two"
+      }
+    },
+    {
+      "id": "en-read-034",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "We go {{c1::to}} school.",
+        "blank": "to"
+      }
+    },
+    {
+      "id": "en-read-035",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "She has {{c1::two}} cats.",
+        "blank": "two",
+        "hint": "one more than one"
+      }
+    },
+    {
+      "id": "en-read-036",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "The balloon went {{c1::up}}.",
+        "blank": "up",
+        "hint": "toward the sky"
+      }
+    },
+    {
+      "id": "en-read-037",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "{{c1::We}} like ice cream.",
+        "blank": "We"
+      }
+    },
+    {
+      "id": "en-read-038",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "{{c1::Where}} is my bag?",
+        "blank": "Where"
+      }
+    },
+    {
+      "id": "en-read-039",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "The banana is {{c1::yellow}}.",
+        "blank": "yellow",
+        "hint": "the colour of a banana"
+      }
+    },
+    {
+      "id": "en-read-040",
+      "group": "Sight words",
+      "unit": "Pre-primer 4",
+      "values": {
+        "sentence": "I like {{c1::you}}.",
+        "blank": "you"
+      }
+    }
+  ]
+}

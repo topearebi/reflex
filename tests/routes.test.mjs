@@ -569,7 +569,8 @@ test("G1. Built-in decks offer the modes their systems allow (#43)", () => {
     "fr-top500": [Routes.REFLEX, Routes.SENSORY_FLASH],
     "fr-verbs": [Routes.REFLEX, Routes.SENSORY_FLASH],
     "yo-core": [Routes.REFLEX, Routes.SENSORY_FLASH],
-    "bilingual-cloze": [Routes.REFLEX, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE, Routes.SENSORY_FLASH]
+    "bilingual-cloze": [Routes.REFLEX, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE, Routes.SENSORY_FLASH],
+    "en-reading": [Routes.REFLEX, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE, Routes.SENSORY_FLASH]
   };
   for (const entry of manifest.decks) {
     const deck = JSON.parse(readFileSync(new URL(`../${entry.file}`, import.meta.url)));

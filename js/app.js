@@ -943,7 +943,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=45").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=46").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1997,7 +1997,7 @@ class App {
       el.importFile.value = "";
       if (!file) return;
       try {
-        const { unrepresented = [] } = this.store.mergeData(await readJSONFile(file)) || {};
+        const { unrepresented = [] } = this.store.mergeData(await readJSONFile(file), { explicit: true }) || {};
         // A value the merged schema cannot represent must not vanish silently (#89).
         this.toast(
           unrepresented.length

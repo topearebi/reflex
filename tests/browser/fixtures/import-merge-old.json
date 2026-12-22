@@ -1,0 +1,25 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "customDecks": {
+    "import-merge": {
+      "format": 2,
+      "name": "Import Merge Test",
+      "lang": "en",
+      "fields": [
+        { "id": "word", "label": "Word", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "say", "label": "Say", "role": "meaning", "system": "plain", "lang": "en", "required": true }
+      ],
+      "defaultPair": { "prompt": ["word"], "target": "say" },
+      "speechField": "say",
+      "cards": [
+        { "id": "c1", "group": "G", "unit": "U", "values": { "word": "cat", "say": "cat" } }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

@@ -1,0 +1,25 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "customDecks": {
+    "import-merge-drop": {
+      "format": 2,
+      "name": "Drop Test",
+      "lang": "en",
+      "fields": [
+        { "id": "word", "label": "Word", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "say", "label": "Say", "role": "meaning", "system": "plain", "lang": "en", "required": true }
+      ],
+      "defaultPair": { "prompt": ["word"], "target": "say" },
+      "speechField": "say",
+      "cards": [
+        { "id": "d1", "group": "G", "unit": "U", "values": { "word": "a", "say": "ant", "bonus": "a field no deck declares" } }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

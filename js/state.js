@@ -453,6 +453,37 @@ export function normalizeDeck(raw = {}, fallbackId = "") {
   return { ...meta, cards: normalizeCards(meta.fields, raw.cards, fallbackId || raw.id || "") };
 }
 
+/**
+ * The union of two format-2 field lists, `primary` first: the primary
+ * definition wins for a shared id and nothing in `secondary` is lost (#89).
+ * Which list is primary decides whose order and shared definitions survive.
+ */
+function reconcileFields(primary = [], secondary = []) {
+  const out = [];
+  const seen = new Set();
+  for (const f of [...(primary || []), ...(secondary || [])]) {
+    if (!f || !f.id || seen.has(f.id)) continue;
+    seen.add(f.id);
+    out.push(f);
+  }
+  return out;
+}
+
+/** Records, per deck, the raw card values whose field id the merged schema cannot hold (#89). */
+function collectUnrepresented(rawCards, fields, into, deckId) {
+  const known = new Set((fields || []).map((f) => f.id));
+  const set = into.get(deckId) || new Set();
+  for (const card of rawCards || []) {
+    const values = card && card.values;
+    if (!values || typeof values !== "object" || Array.isArray(values)) continue;
+    for (const [id, v] of Object.entries(values)) {
+      if (v == null || String(v).trim() === "") continue;
+      if (!known.has(id)) set.add(id);
+    }
+  }
+  if (set.size) into.set(deckId, set);
+}
+
 /** A clean `format: 2` deck for export: no runtime keys (id, builtIn, romanization…). */
 export function deckForExport(deck) {
   if (!deck) return null;
@@ -1012,22 +1043,65 @@ export class Store extends EventTarget {
       s.deletedDecks[id] = Math.max(s.deletedDecks[id] || 0, t);
     }
 
-    // Custom decks: union; newer `updated` wins metadata; cards merged by id
+    // Custom decks: union by card id, and reconcile the field schema too (#89).
+    // An incoming deck that declares additional fields adopts them, and a value
+    // is never silently dropped; anything the merged schema cannot represent is
+    // reported back to the caller.
+    const unrepresented = new Map(); // deckId -> Set(fieldId)
     for (const [id, remote] of Object.entries(data.customDecks || {})) {
       if (!remote || !Array.isArray(remote.cards)) continue;
-      const local = s.customDecks[id];
-      const { cards, ...rmeta } = normalizeDeck(remote, id);
-      if (remote.forkOf) rmeta.forkOf = remote.forkOf; // carry the built-in link (#53)
+      // Never resolve an untrusted key against the prototype chain.
+      if (!id || id === "__proto__" || id === "constructor" || id === "prototype") continue;
+      const local = Object.hasOwn(s.customDecks, id) ? s.customDecks[id] : undefined;
+      const incomingMeta = normalizeDeckMeta(remote);
       if (!local) {
-        s.customDecks[id] = { ...rmeta, cards, updated: remote.updated || Date.now() };
-      } else {
-        const ids = new Set(local.cards.map((c) => c.id));
-        local.cards.push(...cards.filter((c) => !ids.has(c.id)));
-        if (remote.forkOf) local.forkOf = remote.forkOf;
-        if ((remote.updated || 0) > (local.updated || 0)) {
-          Object.assign(local, normalizeDeckMeta(remote), { cards: local.cards, updated: remote.updated });
+        s.customDecks[id] = {
+          ...incomingMeta,
+          cards: normalizeCards(incomingMeta.fields, remote.cards, id),
+          updated: remote.updated || Date.now()
+        };
+        if (remote.forkOf) s.customDecks[id].forkOf = remote.forkOf;
+        collectUnrepresented(remote.cards, incomingMeta.fields, unrepresented, id);
+        continue;
+      }
+      // Reconcile the schemas first, then normalise the incoming cards against
+      // the merged schema, so a value for a local-only field is not dropped.
+      const localFields = local.fields || [];
+      const localIds = new Set(localFields.map((f) => f.id));
+      const incomingIds = new Set(incomingMeta.fields.map((f) => f.id));
+      const newer = (remote.updated || 0) > (local.updated || 0);
+      const older = Boolean(remote.updated && local.updated && remote.updated < local.updated);
+      const hasNewFields = incomingMeta.fields.some((f) => f?.id && !localIds.has(f.id));
+      const isSuperset = hasNewFields && [...localIds].every((fid) => incomingIds.has(fid));
+      // The incoming definitions and metadata win when this deck is newer, or
+      // when it is an equal/newer superset (a first import whose newer version
+      // adds fields). An older or timestamp-less non-superset only appends, so
+      // local edits survive — do not rely on `updated` alone.
+      const adoptIncoming = newer || (!older && isSuperset);
+      const fields = adoptIncoming
+        ? reconcileFields(incomingMeta.fields, localFields)
+        : reconcileFields(localFields, incomingMeta.fields);
+      const incomingCards = normalizeCards(fields, remote.cards, id);
+      const merged = normalizeCards(fields, local.cards, id);
+      const byId = new Map(merged.map((c) => [c.id, c]));
+      for (const inc of incomingCards) {
+        const cur = byId.get(inc.id);
+        if (!cur) {
+          merged.push(inc);
+          byId.set(inc.id, inc);
+          continue;
+        }
+        // Keep the stored card, but take any value it lacks from its incoming
+        // twin, so a value for a newly declared field is never dropped.
+        for (const [fid, v] of Object.entries(inc.values || {})) {
+          if (fid === "__proto__" || fid === "constructor" || fid === "prototype") continue;
+          if (!Object.hasOwn(cur.values, fid) || cur.values[fid] == null || cur.values[fid] === "") cur.values[fid] = v;
         }
       }
+      collectUnrepresented(remote.cards, fields, unrepresented, id);
+      const updated = newer ? remote.updated : (local.updated || remote.updated || Date.now());
+      Object.assign(local, adoptIncoming ? incomingMeta : {}, { fields, cards: merged, updated });
+      if (remote.forkOf) local.forkOf = remote.forkOf;
     }
     for (const [id, t] of Object.entries(s.deletedDecks)) {
       if (s.customDecks[id] && (s.customDecks[id].updated || 0) <= t) delete s.customDecks[id];
@@ -1068,5 +1142,17 @@ export class Store extends EventTarget {
     if (!this.decksExists(s.prefs.currentDeckId)) s.prefs.currentDeckId = this.defaultDeckId || this.deckIds()[0];
     this.save();
     this.dispatchEvent(new CustomEvent("deck-changed"));
+    // Report what the merged schema could not represent, so an import can warn
+    // instead of silently dropping a value (#89). Only decks that survived the
+    // tombstone sweep count.
+    const unrepresentedIds = new Set();
+    for (const [deckId, set] of unrepresented) {
+      if (Object.hasOwn(s.customDecks, deckId)) for (const fieldId of set) unrepresentedIds.add(fieldId);
+    }
+    const unrepresentedList = [...unrepresentedIds];
+    if (unrepresentedList.length) {
+      console.warn(`mergeData: fields not represented in the merged schema: ${unrepresentedList.join(", ")}`);
+    }
+    return { unrepresented: unrepresentedList };
   }
 }

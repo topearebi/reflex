@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -39,6 +38,16 @@ test.describe("@audio #87 a deck can carry its own clip files", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       window.__spoken = [];
+      // Count real Web Audio playback starts, so the test proves the clip played
+      // (decoded and started) rather than merely being fetched.
+      window.__webaudioStarts = 0;
+      if (window.AudioBufferSourceNode) {
+        const orig = window.AudioBufferSourceNode.prototype.start;
+        window.AudioBufferSourceNode.prototype.start = function (...args) {
+          window.__webaudioStarts += 1;
+          return orig.apply(this, args);
+        };
+      }
       const synth = {
         getVoices: () => [{ name: "English (US)", lang: "en-US", default: true }],
         addEventListener() {}, removeEventListener() {}, cancel() {},
@@ -65,17 +74,18 @@ test.describe("@audio #87 a deck can carry its own clip files", () => {
       try { return !!JSON.parse(localStorage.getItem("reflex_v3")).customDecks["clip-test"]; } catch { return false; }
     });
 
-    // Open the deck, choose Audio Flashcards, run it, reveal the card.
+    // Open the deck, choose Audio Flashcards, run it.
     await page.locator(".home-deck-entry", { hasText: "Clip Test" }).click();
     await expect(page.locator("#practiceModal")).toBeVisible();
     await page.locator('.mode-card[data-mode="audio"]').click();
     await page.locator("#btnStart").click();
     await expect(page.locator("#stage")).toBeVisible();
-    await page.locator("#sensoryTapSurface").dispatchEvent("click");
 
-    // The clip path is requested, and no speech is spoken for it.
+    // Reveal: the clip is fetched, decoded and actually played through Web Audio
+    // (a `start()` on the source node), and speech stays silent.
+    await page.locator("#sensoryTapSurface").click();
     await expect.poll(() => hits.length).toBeGreaterThan(0);
-    await page.waitForTimeout(300);
+    await expect.poll(() => page.evaluate(() => window.__webaudioStarts)).toBeGreaterThan(0);
     expect(hits[0]).toContain("/sounds/test-clip.wav");
     expect(await page.evaluate(() => window.__spoken.length)).toBe(0);
   });

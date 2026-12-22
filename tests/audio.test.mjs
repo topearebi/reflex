@@ -655,11 +655,25 @@ class DecodingAudioContext {
 test("#87 isSameOriginClipPath accepts relative paths and refuses everything else", () => {
   assert.equal(isSameOriginClipPath("sounds/sh.m4a"), true);
   assert.equal(isSameOriginClipPath("./sounds/a.m4a"), true);
+  assert.equal(isSameOriginClipPath(" sounds/sh.m4a "), true, "a whitespace-padded path is still a path");
   assert.equal(isSameOriginClipPath("m_" + "a".repeat(32)), false, "a media id is not a path");
   assert.equal(isSameOriginClipPath("https://evil.example/x.mp3"), false);
   assert.equal(isSameOriginClipPath("http://evil.example/x.mp3"), false);
   assert.equal(isSameOriginClipPath("//evil.example/x.mp3"), false);
   assert.equal(isSameOriginClipPath("data:audio/wav;base64,AAAA"), false);
+  assert.equal(isSameOriginClipPath("blob:https://evil.example/x"), false);
+  // WHATWG URL treats `\` like `/` for special schemes, and fetch() strips tabs
+  // and C0 controls — none of these may slip through to a cross-origin fetch.
+  assert.equal(isSameOriginClipPath("\\\\evil.example/x.mp3"), false, "backslash authority");
+  assert.equal(isSameOriginClipPath("/\\evil.example/x.mp3"), false);
+  assert.equal(isSameOriginClipPath("\\/evil.example/x.mp3"), false);
+  assert.equal(isSameOriginClipPath("ht\ttps://evil.example/x.mp3"), false, "embedded tab");
+  assert.equal(isSameOriginClipPath("/\t/evil.example/x.mp3"), false);
+  assert.equal(isSameOriginClipPath("\u0001https://evil.example/x.mp3"), false, "leading C0 control");
+  // Non-strings are refused rather than coerced into paths.
+  assert.equal(isSameOriginClipPath(123), false);
+  assert.equal(isSameOriginClipPath(true), false);
+  assert.equal(isSameOriginClipPath({}), false);
   assert.equal(isSameOriginClipPath(""), false);
   assert.equal(isSameOriginClipPath(null), false);
 });
@@ -716,6 +730,7 @@ test("#87 a clip card plays through the Web Audio tier and does not speak", asyn
     const controller = new AudioController({
       audioContext: new DecodingAudioContext(),
       speechSynthesis: synth,
+      SpeechSynthesisUtterance: MockVoiceUtterance,
       mediaResolver: async () => null,
       autoplay: "reveal",
       autoUnlock: false
@@ -726,6 +741,89 @@ test("#87 a clip card plays through the Web Audio tier and does not speak", asyn
     );
     assert.equal(res.mode, "webaudio", "the clip plays through the Web Audio tier");
     assert.equal(synth.spoken.length, 0, "speech is not used when the clip plays");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("#87 a missing or failed clip falls back to speech, never a stray fetch", async () => {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => { calls.push(url); return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) }; };
+  try {
+    const make = (mediaResolver) => {
+      const synth = new MockVoiceSynthesis([]);
+      const controller = new AudioController({
+        audioContext: new DecodingAudioContext(),
+        speechSynthesis: synth,
+        SpeechSynthesisUtterance: MockVoiceUtterance,
+        mediaResolver,
+        autoplay: "reveal",
+        autoUnlock: false
+      });
+      return { controller, synth };
+    };
+
+    // Unresolved media id: the resolver returns null, so nothing is fetched as a URL.
+    let { controller, synth } = make(async () => null);
+    let res = await controller.playCurrent({ id: "a", prompt: "sh", speech: "ship", media: "m_" + "a".repeat(32), lang: "en" }, "reveal");
+    assert.equal(res.mode, "speech", "an unresolved media id speaks");
+    assert.deepEqual(calls, [], "a media id is never fetched as a URL");
+
+    // A valid relative path whose fetch fails (404) speaks; no crash.
+    calls.length = 0;
+    ({ controller, synth } = make(async () => null));
+    res = await controller.playCurrent({ id: "b", prompt: "sh", speech: "ship", media: "sounds/missing.wav", lang: "en" }, "reveal");
+    assert.equal(res.mode, "speech", "a failed clip fetch speaks");
+    assert.deepEqual(calls, ["sounds/missing.wav"], "the clip path is attempted once");
+    assert.equal(synth.spoken.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("#87 a card with no audio value speaks and never fetches", async () => {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => { calls.push(url); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+  try {
+    const synth = new MockVoiceSynthesis([]);
+    const controller = new AudioController({
+      audioContext: new DecodingAudioContext(),
+      speechSynthesis: synth,
+      SpeechSynthesisUtterance: MockVoiceUtterance,
+      mediaResolver: async () => null,
+      autoplay: "reveal",
+      autoUnlock: false
+    });
+    const res = await controller.playCurrent({ id: "plain", prompt: "sh", answer: "ship", speech: "ship", lang: "en" }, "reveal");
+    assert.equal(res.mode, "speech");
+    assert.equal(synth.spoken.length, 1);
+    assert.deepEqual(calls, [], "nothing is fetched without an audio value");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("#87 an external clip URL in a card speaks and is never fetched", async () => {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => { calls.push(url); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+  try {
+    const synth = new MockVoiceSynthesis([]);
+    const controller = new AudioController({
+      audioContext: new DecodingAudioContext(),
+      speechSynthesis: synth,
+      SpeechSynthesisUtterance: MockVoiceUtterance,
+      mediaResolver: async () => null,
+      autoplay: "reveal",
+      autoUnlock: false
+    });
+    for (const value of ["https://evil.example/x.mp3", "http://evil.example/x.mp3", "//evil.example/x.mp3", "\\\\evil.example/x.mp3"]) {
+      const res = await controller.playCurrent({ id: "e", prompt: "sh", speech: "ship", media: value, lang: "en" }, "reveal");
+      assert.equal(res.mode, "speech", `${value} falls back to speech`);
+    }
+    assert.deepEqual(calls, [], "no external URL is fetched");
   } finally {
     globalThis.fetch = realFetch;
   }

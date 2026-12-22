@@ -34,17 +34,19 @@ Parent: #71 (epic) · Enables: #76 · From: the English kids deck work (ops-hub 
 
 | Criterion | Test |
 |---|---|
-| 1, 5 | `tests/audio.test.mjs` "#87 a deck clip path is fetched and decoded; a media id is resolved, never fetched" |
-| 2 | same test, media-id branch (resolver called, `fetch` not) |
-| 3 | `tests/audio.test.mjs` "#87 an absolute, protocol-relative or data URL is never fetched"; `isSameOriginClipPath` unit test |
-| 4 | `tests/browser/clip-url.spec.mjs` "the clip is fetched and played; speech is not used" (fixture `tests/browser/fixtures/clip-deck.json`, WAV served by an intercepted route; `serviceWorkers: "block"` so the app's SW does not swallow the request) |
-| 5 | `tests/audio.test.mjs` "#87 a clip card plays through the Web Audio tier and does not speak" |
+| 1 | `tests/audio.test.mjs` "#87 a deck clip path is fetched and decoded; a media id is resolved, never fetched"; browser `tests/browser/clip-url.spec.mjs` "the clip is fetched and played; speech is not used" |
+| 2 | same unit test, media-id branch (resolver called, `fetch` not) |
+| 3 | `tests/audio.test.mjs` `isSameOriginClipPath` unit test (schemes, protocol-relative `//`, backslash authority, embedded tab/C0, non-strings) and "#87 an absolute, protocol-relative or data URL is never fetched"; browser "an external clip URL is not fetched" |
+| 4 | browser `tests/browser/clip-url.spec.mjs` "the clip is fetched and played; speech is not used" — asserts a real `AudioBufferSourceNode.start()` (decoded and played) and `window.__spoken.length === 0` |
+| 5 | `tests/audio.test.mjs` "#87 a card with no audio value speaks and never fetches" |
+| fallback | `tests/audio.test.mjs` "#87 a missing or failed clip falls back to speech, never a stray fetch" (an unresolved media id is never fetched as a URL; a 404 clip path speaks) |
 
-- Command: `npm test` (295 pass) and `npm run test:browser -- --workers=1` (63 pass).
+- Command: `npm test` (298 pass) and `npm run test:browser -- --workers=1` (63 pass).
+- Fixture: `tests/browser/fixtures/clip-deck.json`, with the WAV served by an intercepted route. The spec sets `serviceWorkers: "block"` because the app's service worker passes the clip request through and `page.route` does not intercept service-worker requests.
 
 ## Constraints
 
-Server-free and offline-capable. The only fetch is same-origin, already allowed by CSP (`_headers`: `media-src 'self'`, `connect-src 'self'`). The TTS resolver (#64/#71) is untouched. The Web Audio tier is reused unchanged.
+Server-free and offline-capable. The only fetch is same-origin, already allowed by CSP (`_headers`: `media-src 'self'`, `connect-src 'self'`). `isSameOriginClipPath` refuses a non-string, a media id, a `//` prefix, any scheme, control characters or a backslash (`fetch()` strips tabs and treats `\` like `/` for special schemes), and confirms the value stays on the document origin via `new URL(v, base)`. The TTS resolver (#64/#71) is untouched. The Web Audio tier is reused unchanged.
 
 ## Open questions
 

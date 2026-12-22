@@ -60,6 +60,45 @@ before any spend.
 Recommendation: after Tope closes #65–#68, close #64 as delivered; #71 is its
 follow-on. Record: `records/2026-12-22-reflex-64-71-deconfliction.md` in the hub.
 
+## User journeys and surfaces (assessment 2026-12-22)
+
+The earlier review looked at code; this is the user's path through the UI (screens
+in the hub record `records/2026-12-22-reflex-audio-ux-assessment.md`).
+
+Where speech appears today:
+- **Settings → Session Preferences**: "Speak cards aloud when the answer is
+  revealed" (on by default) and "Slow speech" (off). No voice, language, status,
+  preview or test.
+- **The drill card**: a bare speaker icon, shown only when speech is on and
+  `speechSynthesis` exists; hidden in Audio Flashcards.
+- **Audio Flashcards**: a chrome-free hands-free loop — tap anywhere to
+  reveal/advance, a 2s-hold lock, a pacing line, a "N seen · M cards" HUD; speech
+  on reveal.
+- **Practice Setup**: the three modes with Audio Flashcards labelled "Exposure —
+  not scored / Hands-free", and a "Kid mode · locked" button.
+
+Journeys: (1) hear on reveal by default; (2) speak a card on demand; (3) slow the
+speech; (4) hands-free for a child; (5) troubleshoot silence or a wrong voice —
+**no path today**.
+
+Journey gaps (detail and severity in the hub record):
+- **Kid mode does not name or force a mode.** "Kid mode · locked" launches the
+  *selected* mode; with the default Recall a child gets a locked **typing** drill,
+  not the hands-free loop (`js/app.js:1243`). The hands-free journey is really
+  deck → Audio Flashcards → Kid mode, and neither the Home tile ("Pick a deck,
+  then lock") nor the button says so. **Unowned — no #71 card.**
+- **No in-context feedback when speech is silent.** Between the toggle and a
+  sound there is no cue; #73/#74 add the Settings half, but the on-card half has
+  no owner.
+- **The speak button is a bare, low-salience icon** with no label and no
+  speaking/pressed state (#68 as shipped).
+- **Two speech paths can overlap** (auto-speak on reveal plus the button restarts
+  the utterance) with no visible speaking indicator.
+- **No preview/test before drilling** — the biggest diagnosis gap; #74 adds it.
+- **iOS first-gesture silence** has no cue (#55/#72 own the mechanism).
+
+These are proposals, not yet cards; see the hub record's recommendations.
+
 ## Rules that must hold
 
 - The spoken text is always the deck's own side (`card.speech`); never a

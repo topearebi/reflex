@@ -34,15 +34,43 @@ before any spend.
 - Recorded clips still take precedence when present (`#46`, unchanged).
 - The `#70` tag-normalisation fix is kept; this epic generalises and centralises it.
 
+## Relationship to #64 (Speech) and #70 — no overlap
+
+`specs/tts.md` (#64) is the Tier-1 baseline; this epic continues it and does not rebuild it.
+
+- **#65 + #70 own the resolver**: `normalizeVoiceTag` (`js/audio.js:42`), the
+  match order (exact → base → prefix → the locale with the voice unset) and the
+  never-a-mismatched-voice rule already exist. **#72** centralises that resolver
+  into one registry and adds the outstanding OS quirks; #65/#70's tests stay the
+  baseline and #72 adds no second voice path.
+- **#66** detection feeds a locale in; unchanged. **#67** keeps its own
+  "Slow speech" toggle; **#74**'s surface must not re-implement it. **#68**'s
+  speak button is unchanged.
+- **#55** (iOS unlock + background-tab throttling) now belongs to this epic;
+  #64 listed it as out of scope. #72 documents the iOS gesture requirement, #55
+  implements it.
+- **Tier 3 is "never the wrong voice", not "silence"**: the shipped #70 rule
+  leaves `voice` unset so `lang` drives; #73 adds the clear UI when a language
+  cannot be spoken.
+- **Tier 0 (#76) and Tier 2 (#75) are new**: #64 deliberately left cloud/network
+  TTS and pre-rendered clips out.
+- **#46 vs #76 precedence**: a card's #46 content clip plays first, then a
+  Tier-0 speech clip, then on-device speech.
+
+Recommendation: after Tope closes #65–#68, close #64 as delivered; #71 is its
+follow-on. Record: `records/2026-12-22-reflex-64-71-deconfliction.md` in the hub.
+
 ## Rules that must hold
 
 - The spoken text is always the deck's own side (`card.speech`); never a
   romanisation or translation.
 - A declared language always wins over detection.
-- Never set a voice whose language disagrees with the spoken locale; never go
-  silent because no voice matched (Tier 3: say so instead).
+- Never set a voice whose language disagrees with the spoken locale (the #70
+  rule: leave `utterance.voice` unset and let `lang` drive the engine); if the
+  language still cannot be spoken, say so and offer install guidance rather than
+  forcing a wrong voice.
 - The cascade resolves top-down: Tier 0 clip, then Tier 1 on-device speech, then
-  the optional Tier 2 neural voice, then silence plus a clear UI.
+  the optional Tier 2 neural voice, then no forced voice plus a clear UI.
 - On-device is the default; a network/neural tier is opt-in and never the only
   path to a sound.
 - No new dependencies; clips and voices never put deck text on the network

@@ -1,6 +1,6 @@
 # Speech: high-quality text-to-speech
 
-Epic: #64 · Status: draft
+Epic: #64 · Status: draft · Follow-on: #71 continues this work (`specs/audio-engine.md`); this brief stays the Tier-1 baseline.
 
 Reflex speaks the deck's own side for Audio Flashcards and the "Speak cards
 aloud" option. Today it sets only `utterance.lang` and never chooses a voice, so
@@ -35,8 +35,10 @@ card on demand from the card itself.
 - The spoken text is always the deck's own side (`card.speech`); a romanisation
   or translation is never spoken.
 - A declared language always wins over detection.
-- Never go silent because no voice matches: fall back to the base language, then
-  to the default voice.
+- Never set a voice whose language disagrees; with no language-compatible voice
+  leave `utterance.voice` unset so `lang` drives the engine (the #70 rule; the
+  earlier "force the default voice" fallback is what silenced Android). #71's
+  availability story adds the "tell the user" half.
 - No new dependencies; speech stays on-device (`window.speechSynthesis`).
 - The speak button never steals typing focus and is hidden in Audio Flashcards.
 

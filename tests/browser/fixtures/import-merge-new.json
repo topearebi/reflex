@@ -1,0 +1,29 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "customDecks": {
+    "import-merge": {
+      "format": 2,
+      "name": "Import Merge Test",
+      "lang": "en",
+      "fields": [
+        { "id": "word", "label": "Word", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "say", "label": "Say", "role": "meaning", "system": "plain", "lang": "en", "required": true },
+        { "id": "hint", "label": "Hint", "role": "context", "system": "plain", "lang": "", "required": false },
+        { "id": "picture", "label": "Picture", "role": "context", "system": "image", "lang": "", "required": false },
+        { "id": "sound", "label": "Sound", "role": "audio", "system": "audio", "lang": "", "required": false }
+      ],
+      "defaultPair": { "prompt": ["word"], "target": "say" },
+      "speechField": "say",
+      "cards": [
+        { "id": "c1", "group": "G", "unit": "U", "values": { "word": "cat", "say": "cat", "picture": "kids/images/cat.png" } },
+        { "id": "c2", "group": "Phonics", "unit": "U", "values": { "word": "m", "say": "map", "hint": "as in map", "picture": "kids/images/map.png", "sound": "kids/sounds/m.m4a" } }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

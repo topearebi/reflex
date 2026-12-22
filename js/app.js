@@ -943,7 +943,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=44").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=45").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1997,8 +1997,13 @@ class App {
       el.importFile.value = "";
       if (!file) return;
       try {
-        this.store.mergeData(await readJSONFile(file));
-        this.toast("Backup restored and merged.");
+        const { unrepresented = [] } = this.store.mergeData(await readJSONFile(file)) || {};
+        // A value the merged schema cannot represent must not vanish silently (#89).
+        this.toast(
+          unrepresented.length
+            ? `Backup restored. Field${unrepresented.length === 1 ? "" : "s"} not represented: ${unrepresented.join(", ")}`
+            : "Backup restored and merged."
+        );
         this.renderManage();
         this.renderPractice();
       } catch (err) {

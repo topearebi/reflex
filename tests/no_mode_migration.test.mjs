@@ -118,7 +118,21 @@ test("#112 C1 the practice route is in-memory only — no recall/cloze/audio val
     const values = [];
     for (const [k, v] of mem.entries()) {
       keys.push(k);
-      collect(JSON.parse(v), keys, values);
+      let parsed;
+      try {
+        parsed = JSON.parse(v);
+      } catch {
+        // The token ledger is JSONL (one JSON object per line).
+        for (const line of v.split("\n")) {
+          try {
+            collect(JSON.parse(line), keys, values);
+          } catch {
+            values.push(line);
+          }
+        }
+        continue;
+      }
+      collect(parsed, keys, values);
     }
     for (const name of ["route", "activeRoute", "practiceMode", "practiceRoute"]) {
       assert.ok(!keys.includes(name), `no "${name}" key is persisted`);
@@ -206,6 +220,7 @@ test("#112 C3 mastery, exposure, the ledger and seenToday are preserved; seenTod
     // An incoming payload never brings seenToday in, and never clobbers the local one.
     reloaded.mergeData({ schema: 3, seenToday: { "d::c1": { d: "1999-01-01", n: 99 } } });
     assert.deepEqual(reloaded.state.seenToday[key], before.seenToday[key], "an import cannot clobber local seenToday");
+    assert.equal(reloaded.state.seenToday["d::c2"], undefined, "an import cannot add a seenToday key either");
 
     // The sync/import payload keeps schema 3 and still excludes seenToday.
     const payload = reloaded.exportData();
@@ -261,6 +276,9 @@ test("#112 C4 an old payload loads under the two-mode model with nothing skipped
     const view = cardView(deck, deck.cards.find((c) => c.id === "c1"));
     const rc = new RouteController({ defaultRoute: Routes.REFLEX, store, queue: [view] });
     rc.mountCard(view);
+    // A toneless answer is rejected under the cold-loaded strictness: no progress.
+    rc.handleInput(view.answer.replace(/\d+/g, ""));
+    assert.equal(store.state.progress["d::c1"].n, 2, "a toneless answer is rejected under the loaded strictness");
     rc.handleInput(view.answer);
     assert.equal(store.session.correct, 1, "the drilled card is graded");
     assert.deepEqual(
@@ -313,6 +331,11 @@ test("#112 C5 the grading, token-ledger and card-skip regressions stay green", a
     assert.equal(store.tokenLedger.getTokenStats("bad").errors, 1, "a miss logs a ledger error");
     assert.ok(store.stumbleQueue.length >= 1, "a miss schedules a stumble");
     assert.equal(store.session.correct, 1, "the miss did not inflate the correct count");
+    assert.deepEqual(
+      { n: store.state.progress["d::b"].n, c: store.state.progress["d::b"].c },
+      { n: 1, c: 0 },
+      "a miss records an attempt with no correct credit"
+    );
     rc2.cancelTimers();
 
     // A card missing a value the active pair needs is never dealt, even when it

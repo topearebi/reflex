@@ -56,6 +56,11 @@ async function runDrill(page) {
 
 /** Runs a Review session to its first reveal (which banks exposure). */
 async function runReview(page) {
+  // The pre-Review exposure total, so the wait proves Review added exposure.
+  const before = await page.evaluate(
+    (key) => Object.values(JSON.parse(localStorage.getItem(key) || "{}").seen || {}).reduce((s, e) => s + (e.n || 0), 0),
+    STORAGE_KEY
+  );
   await page.locator(".home-deck-entry").first().click();
   await expect(page.locator("#practiceModal")).toBeVisible();
   await page.locator('.mode-card[data-mode="review"]').click();
@@ -63,23 +68,31 @@ async function runReview(page) {
   await expect(page.locator("#stage")).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute("data-route", "sensory-flash");
   await page.waitForFunction(
-    (key) => Object.keys(JSON.parse(localStorage.getItem(key) || "{}").seen || {}).length > 0,
-    STORAGE_KEY,
+    ({ key, prior }) =>
+      Object.values(JSON.parse(localStorage.getItem(key) || "{}").seen || {}).reduce((s, e) => s + (e.n || 0), 0) > prior,
+    { key: STORAGE_KEY, prior: before },
     { timeout: 15000 }
   );
 }
 
-/** Every string value anywhere in localStorage (parsed JSON, or JSONL for the ledger). */
+/** Every key name and string value anywhere in localStorage (JSON, or JSONL for the ledger). */
 async function scanStorage(page) {
   return page.evaluate(() => {
+    const keys = [];
     const values = [];
     const walk = (x) => {
       if (Array.isArray(x)) x.forEach(walk);
-      else if (x && typeof x === "object") Object.values(x).forEach(walk);
-      else if (typeof x === "string") values.push(x);
+      else if (x && typeof x === "object") {
+        for (const [k, v] of Object.entries(x)) {
+          keys.push(k);
+          walk(v);
+        }
+      } else if (typeof x === "string") values.push(x);
     };
     for (let i = 0; i < localStorage.length; i++) {
-      const raw = localStorage.getItem(localStorage.key(i));
+      const name = localStorage.key(i);
+      keys.push(name);
+      const raw = localStorage.getItem(name);
       try {
         walk(JSON.parse(raw));
       } catch {
@@ -92,7 +105,7 @@ async function scanStorage(page) {
         }
       }
     }
-    return values;
+    return { keys, values };
   });
 }
 
@@ -110,8 +123,11 @@ test.describe("@data #112 no mode data migration; the strictness key is not repu
     expect(Object.keys(state.progress || {}).length).toBeGreaterThan(0);
     expect(Object.keys(state.seen || {}).length).toBeGreaterThan(0);
 
-    // No practice route or retired mode is stored as any value.
-    const values = await scanStorage(page);
+    // No practice route or retired mode is stored as any key or value.
+    const { keys, values } = await scanStorage(page);
+    for (const name of ["route", "activeRoute", "practiceMode", "practiceRoute"]) {
+      expect(keys, `persisted key ${name}`).not.toContain(name);
+    }
     for (const value of values) {
       expect(ROUTE_IDS, `route value ${value}`).not.toContain(value);
       expect(RETIRED_MODES, `retired mode value ${value}`).not.toContain(value);
@@ -127,19 +143,15 @@ test.describe("@data #112 no mode data migration; the strictness key is not repu
     const deckId = await currentDeckId(page);
     expect(deckId).toBeTruthy();
 
-    // Store a strictness value under the current deck.
-    await page.evaluate(
-      ({ key, id }) => {
-        const state = JSON.parse(localStorage.getItem(key) || "{}");
-        state.prefs.decks[id] = { mode: "strict", units: state.prefs.decks[id]?.units ?? null };
-        localStorage.setItem(key, JSON.stringify(state));
-      },
-      { key: STORAGE_KEY, id: deckId }
-    );
+    // Set strictness through the practice surface, the way a learner does.
+    await page.locator(".home-deck-entry").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await page.locator("#modeSelect").selectOption("strict");
+    await page.locator("#practiceModal [data-close]").first().click();
+    const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "{}"), STORAGE_KEY);
+    expect(stored.prefs.decks[deckId].mode).toBe("strict");
 
     // A session in each mode saves state; the strictness key must not be clobbered.
-    await page.reload();
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     await runDrill(page);
     await gotoHome(page);
     await runReview(page);

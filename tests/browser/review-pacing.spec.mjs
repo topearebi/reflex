@@ -108,6 +108,29 @@ test.describe("@ui @drill Review pacing settings (#116)", () => {
     expect(stored.custom.front).toBe(15);
   });
 
+  test("@ui editing the other holds persists; an invalid value snaps back; custom is retained across presets", async ({ page }) => {
+    await importDecks(page);
+    await page.locator("#btnSettings").click();
+    await expect(page.locator("#settingsModal")).toBeVisible();
+    await page.locator("#reviewPacingPreset").selectOption("custom");
+
+    await page.locator("#reviewPacingAfterSpeech").fill("3");
+    await page.locator("#reviewPacingAfterSpeech").blur();
+    await page.locator("#reviewPacingSilent").fill("0");
+    await page.locator("#reviewPacingSilent").blur();
+    // A slot <= 0 is rejected and snaps back to the Classic slot.
+    await expect(page.locator("#reviewPacingSilent")).toHaveValue("2");
+
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("reflex_v3") || "{}").prefs.review);
+    expect(stored).toEqual({ preset: "custom", custom: { front: 2, afterSpeech: 3, silent: 2 } });
+
+    // Custom values are retained while a preset is shown, and come back on Custom.
+    await page.locator("#reviewPacingPreset").selectOption("classic");
+    await expect(page.locator("#reviewPacingCustom")).toBeHidden();
+    await page.locator("#reviewPacingPreset").selectOption("custom");
+    await expect(page.locator("#reviewPacingAfterSpeech")).toHaveValue("3");
+  });
+
   test("@ui a custom front hold persists a reload and drives the bar", async ({ page }) => {
     await importDecks(page);
     await page.locator("#btnSettings").click();

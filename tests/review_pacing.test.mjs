@@ -53,6 +53,23 @@ test("#116 every value clamps to 0.5-15s and a bad slot falls back to the Classi
       assert.equal(got.custom[slot], REVIEW_PRESETS.classic[slot], `${slot} ${String(bad)} falls back to Classic`);
     }
   }
+
+  // A non-object custom (null, primitive) loads the Classic slots.
+  for (const badCustom of [null, 42, "x", true]) {
+    const got = normalizeReviewPref({ preset: "custom", custom: badCustom });
+    assert.deepEqual(got.custom, { front: 2.0, afterSpeech: 0.7, silent: 2.0 });
+  }
+  // Exact boundaries are kept.
+  assert.deepEqual(normalizeReviewPref({ preset: "custom", custom: { front: 0.5, afterSpeech: 15, silent: 0.5 } }).custom,
+    { front: 0.5, afterSpeech: 15, silent: 0.5 });
+});
+
+test("#116 reviewPacingMs rounds to whole ms and clamps out-of-range values", () => {
+  // 0.57 s must not become 569.999… ms; an out-of-range value is clamped.
+  assert.deepEqual(
+    reviewPacingMs({ preset: "custom", custom: { front: 0.57, afterSpeech: 0.1, silent: 99 } }),
+    { front: 570, afterSpeech: 500, silent: 15000 }
+  );
 });
 
 test("#116 reviewPacingMs reads a preset's table and a custom's normalised slots (in ms)", () => {
@@ -87,7 +104,7 @@ test("#116 an old localStorage save with no prefs.review loads Classic", () => {
   const prev = globalThis.localStorage;
   globalThis.localStorage = {
     store: {
-      reflex_v3: JSON.stringify({ version: 3, prefs: { currentDeckId: "", decks: {}, run: { mode: "zen", size: 10 } } })
+      reflex_v3: JSON.stringify({ version: 3, prefs: { currentDeckId: "legacy", decks: {}, run: { mode: "zen", size: 10 } } })
     },
     getItem(k) {
       return Object.prototype.hasOwnProperty.call(this.store, k) ? this.store[k] : null;
@@ -101,6 +118,9 @@ test("#116 an old localStorage save with no prefs.review loads Classic", () => {
   };
   try {
     const store = new Store();
+    // The seeded payload actually loaded (not a bare emptyState()).
+    assert.equal(store.state.prefs.currentDeckId, "legacy");
+    assert.equal(store.state.prefs.review, undefined, "the old save carries no prefs.review");
     assert.deepEqual(store.reviewPref, { preset: "classic", custom: { front: 2.0, afterSpeech: 0.7, silent: 2.0 } });
   } finally {
     if (prev === undefined) delete globalThis.localStorage;
@@ -170,9 +190,10 @@ test("#116 the configured front hold arms the timer and reveals on expiry", (t) 
 
 test("#116 scheduleAdvance uses the configured back holds (afterSpeech on a spoken finish, silent otherwise)", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  for (const [status, holdKey] of [["finished", "afterSpeech"], ["cancelled", "silent"]]) {
+  // The spoken path, the aborted path, and a muted (null speech) reveal.
+  for (const [status, holdKey] of [["finished", "afterSpeech"], ["cancelled", "silent"], [null, "silent"]]) {
     const audio = {
-      playCurrent: () => Promise.resolve({ status }),
+      playCurrent: () => (status === null ? null : Promise.resolve({ status })),
       stopAll() {},
       preloadQueue() {},
       retainStumbled() {},
@@ -190,29 +211,49 @@ test("#116 scheduleAdvance uses the configured back holds (afterSpeech on a spok
 
     const hold = holds[holdKey];
     t.mock.timers.tick(hold - 1);
-    assert.deepEqual(events, [], `${holdKey}: no advance before ${hold}ms`);
+    assert.deepEqual(events, [], `speech ${String(status)}: no advance before ${hold}ms`);
     t.mock.timers.tick(1);
-    assert.deepEqual(events, ["advance"], `${holdKey}: advances at ${hold}ms`);
+    assert.deepEqual(events, ["advance"], `speech ${String(status)}: advances at ${hold}ms`);
     controller.cancelTimers();
   }
 });
 
-test("#116 resume (pause then play) on a revealed card uses the configured silent hold", (t) => {
+test("#116 resume (pause then play) on a revealed card uses the configured silent hold", async (t) => {
   const controller = new RouteController({ store: null, audio: mockAudio(), defaultRoute: Routes.SENSORY_FLASH });
   const events = [];
   controller.addEventListener("advance", () => events.push("advance"));
+  // silent is above the 4000ms ceiling, which must be cleared once the (null)
+  // speech resolves, so the hold is the one that fires — not the ceiling.
   controller.setPacing({ front: 2000, afterSpeech: 700, silent: 9000 });
 
   t.mock.timers.enable({ apis: ["setTimeout"] });
   controller.mountCard({ id: "c1", prompt: "a", answer: "b" });
-  controller.revealCard("tap"); // spoken finish arms the 700ms hold
+  controller.revealCard("tap"); // spoken finish arms the hold
   controller.pause(); // cancels it, freezing on the revealed face
   controller.play(); // resume: scheduleAdvance(null) -> the silent hold
+  await Promise.resolve(); // let scheduleAdvance(null) arm its hold
 
-  t.mock.timers.tick(800); // past the old 700ms spoken hold, short of 9000ms
-  assert.deepEqual(events, [], "resume uses the silent hold, not the 700ms spoken one");
-  t.mock.timers.tick(9000 - 800);
-  assert.deepEqual(events, ["advance"], "the silent hold advances at the configured 9000ms");
+  t.mock.timers.tick(8999);
+  assert.deepEqual(events, [], "resume uses the configured silent hold, not the 700ms spoken one");
+  t.mock.timers.tick(1);
+  assert.deepEqual(events, ["advance"], "advances exactly at the configured 9000ms silent hold");
+  controller.cancelTimers();
+});
+
+test("#116 pause then play on the front re-arms the configured front hold", (t) => {
+  const controller = new RouteController({ store: null, audio: mockAudio(), defaultRoute: Routes.SENSORY_FLASH });
+  controller.setPacing({ front: 6000, afterSpeech: 700, silent: 2000 });
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  controller.mountCard({ id: "c1", prompt: "a", answer: "b" });
+  controller.pause();
+  assert.equal(controller._pacingTimer, null, "pause cancels the front hold");
+  controller.play();
+
+  t.mock.timers.tick(5999);
+  assert.equal(controller.phase, "answering", "resume re-arms the configured 6000ms front hold");
+  t.mock.timers.tick(1);
+  assert.equal(controller.phase, "revealed", "the configured front hold reveals on resume");
   controller.cancelTimers();
 });
 

@@ -220,4 +220,5 @@ Dependencies: **#109** blocked by #108; **#110** blocked by #108; **#111** block
 ## Build
 
 - **#108 (A, modes) built 2026-12-23** on `opencode/108-modes-drill-review` — `MODES` collapses to two (`drill`, `review`), `ROUTE_LABELS`/`ROUTE_BLURBS`/`modeForRoute` follow, the practice surface shows the two cards (Review badge "Exposure — not scored"), and no user-facing "Recall"/"Cloze"/"Audio Flashcards" remains. Version v48. The sentence-card render and the Drill **blank** option are #109; the run control is #110.
-- Remaining A–E cards: **#109**–**#112** (Backlog P1).
+- **#109 (B, sentence-as-blank) built 2026-12-23** on `opencode/109-sentence-blank` (base `main` `c3fa40a`, v48 → **v49**): the card's shape decides Drill's render per card — a sentence card with an author-validated target blanks (legacy `{{c1::}}`, explicit target, or a token equal to the card's answer; the ledger picks among those only, and no validated target stays direct recall), a word card is direct recall; Drill gains the **Blank** option (`Deck's word` / `Least practised`), shown only on a deck that declares a `sentence` field. One independent review (agy/gemini-4-neon-high): CHANGES NEEDED → APPROVE. Spec `specs/109-sentence-blank.md`.
+- Remaining A–E cards: **#109** is built (awaiting Tope's test and merge); **#110**–**#112** (Backlog P1).

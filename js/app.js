@@ -11,7 +11,7 @@ import { CloudSync } from "./cloud-sync.js";
 import { MediaStore, isMediaId, isSameOriginMediaPath } from "./media-store.js";
 import { AudioController, AutoplaySettings, SLOW_SPEECH_RATE } from "./audio.js";
 import { renderCloze } from "./cloze.js";
-import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, availableRoutes } from "./routes.js";
+import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, availableRoutes, deckCapabilities, DeckContent } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
 import { mountAppearance } from "../vendor/ui-themes/js/appearance.js";
 
@@ -168,6 +168,8 @@ class App {
     this.sessionCardsSeen = 0;
     this.activeClozeInput = null;
     this.sessionShowHints = true;
+    // The Drill blank strategy, in memory only (#109/#112).
+    this.blankStrategy = "word";
     this._editingDeckId = null;
     this._cardImageUrl = null;
 
@@ -636,9 +638,10 @@ class App {
     this.sessionStartTime = Date.now();
   }
 
-  /** The route Drill should use: strict production (IME + Enter) when the field
-   *  you type needs composing, otherwise the plain reflex route (#54). The Card
-   *  sides control picks that field; there is no direction option. */
+  /** The route Drill should use (#54): strict production (IME + Enter) when the
+   *  field you type needs composing, otherwise the plain reflex route. The Card
+   *  sides control picks that field; the blank render is decided per card by the
+   *  card's shape (#109), not by the route. */
   #drillRoute() {
     const deck = this.store.currentDeck;
     const targetId = this.engine.activeTargetRole || deck?.defaultPair?.target;
@@ -650,9 +653,16 @@ class App {
     return strictOk ? Routes.STRICT_PRODUCTION : Routes.REFLEX;
   }
 
-  /** Keeps a Drill route in step with the field being typed (#108). */
+  /** The route the blank option names, for the chips' checked state (#109). */
+  #blankRoute() {
+    return this.blankStrategy === "least" ? Routes.VARIABLE_CLOZE : Routes.CONTEXT_CLOZE;
+  }
+
+  /** Keeps a Drill route in step with the field being typed (#108) and the blank
+   *  strategy (#109). */
   #syncDrillRoute() {
     if (modeForRoute(this.routeController.activeRoute).id !== "drill") return;
+    this.engine.setBlankStrategy?.(this.blankStrategy);
     const route = this.#drillRoute();
     if (route !== this.routeController.activeRoute) this.routeController.switchRoute(route);
   }
@@ -941,7 +951,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=48").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=49").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1270,6 +1280,20 @@ class App {
 
     el.routeList?.addEventListener("change", (e) => {
       if (e.target?.name === "route" && e.target.value) {
+        // The Drill blank chips pick the target strategy (#109); the strategy is
+        // in memory only (the route is not persisted, #112). Selecting a chip
+        // while another mode is active returns to Drill (the session route stays
+        // the field-driven Drill route, so a word card in a mixed deck still
+        // types from memory with its answer row visible).
+        if (e.target.value === Routes.CONTEXT_CLOZE || e.target.value === Routes.VARIABLE_CLOZE) {
+          this.blankStrategy = e.target.value === Routes.VARIABLE_CLOZE ? "least" : "word";
+          this.engine.setBlankStrategy?.(this.blankStrategy);
+          if (modeForRoute(this.routeController.activeRoute).id !== "drill") {
+            this.routeController.switchRoute(this.#drillRoute());
+          }
+          this.renderModeCards(this.store.currentDeck);
+          return;
+        }
         this.routeController.switchRoute(e.target.value);
       }
     });
@@ -1496,6 +1520,9 @@ class App {
     const routes = routesForDeck(deck);
     const avail = new Map(routes.map((r) => [r.value, r]));
     const active = this.routeController.activeRoute;
+    // The Drill blank chips are a sentence-deck variant only (#109): a word deck
+    // has no sentence to blank, so it shows the bare mode card.
+    const sentenceDeck = deckCapabilities(deck).content === DeckContent.SENTENCES;
 
     // A deck change can hide the active route; fall back to Drill (#24).
     if (!avail.get(active)?.available) {
@@ -1504,19 +1531,21 @@ class App {
     const current = this.routeController.activeRoute;
 
     const cards = MODES.map((mode) => {
-      // A mode with no options (Drill, Review) reflects the field-driven route;
-      // one with options lists them.
-      const raw = mode.options.length
-        ? mode.options
+      // The Drill blank chips are a sentence-deck variant only (#109); every
+      // other mode reflects a single route (the field-driven one for Drill on a
+      // word deck, the audio route for Review).
+      const modeOptions = mode.id === "drill" && !sentenceDeck ? [] : mode.options;
+      const raw = modeOptions.length
+        ? modeOptions
         : [{ id: mode.id, label: "", route: mode.id === "drill" ? this.#drillRoute() : mode.routes[0] }];
       const options = raw.map((o) => ({ ...o, info: avail.get(o.route) }));
       const anyAvailable = mode.routes.some((r) => avail.get(r)?.available);
 
-      // A mode with no variant control (Drill, Review) carries a bare,
-      // visually hidden radio, so the card itself must be its label and the whole
-      // card the click target (#63). A mode with option chips keeps a <div>: a
-      // <label> must not contain the <label class="mode-opt"> chips.
-      const card = document.createElement(anyAvailable && !mode.optionLabel ? "label" : "div");
+      // A mode with no variant control (Drill on a word deck, Review) carries a
+      // bare, visually hidden radio, so the card itself must be its label and the
+      // whole card the click target (#63). A mode with option chips keeps a
+      // <div>: a <label> must not contain the <label class="mode-opt"> chips.
+      const card = document.createElement(anyAvailable && !modeOptions.length ? "label" : "div");
       card.className = `mode-card${anyAvailable ? "" : " mode-card--disabled"}`;
       card.dataset.mode = mode.id;
       // A channel row carries the deck's language colour (#58).
@@ -1541,7 +1570,7 @@ class App {
         : (options.find((o) => !o.info?.available)?.info?.reason || mode.blurb);
       body.append(head, text);
 
-      if (anyAvailable && mode.optionLabel) {
+      if (anyAvailable && modeOptions.length) {
         const opts = document.createElement("span");
         opts.className = "mode-card__opts";
         opts.setAttribute("role", "radiogroup");
@@ -1554,7 +1583,11 @@ class App {
           input.name = "route";
           input.className = "mode-card__radio";
           input.value = o.route;
-          input.checked = o.route === current && o.info?.available;
+          // A Drill blank chip checks only when Drill is the active mode (#109),
+          // so selecting Review does not leave a Drill chip and Review both
+          // checked under the same radio group.
+          const drillActive = modeForRoute(current).id === "drill";
+          input.checked = (mode.id === "drill" ? drillActive && o.route === this.#blankRoute() : o.route === current) && o.info?.available;
           input.disabled = !o.info?.available;
           if (!o.info?.available && o.info?.reason) lab.title = o.info.reason;
           const span = document.createElement("span");
@@ -1564,15 +1597,15 @@ class App {
         }
         body.append(opts);
       } else if (anyAvailable) {
-        // A mode with no variant control (Drill, Review): the card itself
-        // carries the radio (Drill's value follows the field you type).
+        // A mode with no variant control (Drill on a word deck, Review): the card
+        // itself carries the radio (Drill's value follows the field you type).
         const first = options.find((o) => o.info?.available) || options[0];
         const input = document.createElement("input");
         input.type = "radio";
         input.name = "route";
         input.className = "mode-card__radio";
         input.value = first.route;
-        input.checked = mode.options.length ? first.route === current : mode.routes.includes(current);
+        input.checked = mode.routes.includes(current);
         input.disabled = !first.info?.available;
         card.append(input);
       }

@@ -50,12 +50,14 @@ test.describe("@ui modes: Drill and Review (#108)", () => {
     // Drill is scored; Review is exposure, and its badge renders the copy.
     await expect(modes.nth(0).locator(".mode-card__tag")).toHaveText("Scored");
     await expect(modes.nth(1).locator(".mode-card__tag")).toHaveText("Exposure — not scored");
-    // Neither mode carries a variant control yet (the Drill blank is #109).
-    await expect(modes.nth(0).locator(".mode-opt")).toHaveCount(0);
+    // Drill on a sentence deck carries the Blank chips (#109); Review has none.
+    await expect(modes.nth(0).locator(".mode-opt")).toHaveCount(2);
+    await expect(modes.nth(0)).toContainText("Deck's word");
+    await expect(modes.nth(0)).toContainText("Least practised");
     await expect(modes.nth(1).locator(".mode-opt")).toHaveCount(0);
-    // Exactly one route is selected across the two modes (Drill by default).
+    // Exactly one route is selected across the two modes (Drill's default blank).
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveCount(1);
-    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("reflex");
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("contextual-cloze");
     // The retired names are gone from the surface copy.
     await expect(page.locator("#routeList")).not.toContainText("Recall");
     await expect(page.locator("#routeList")).not.toContainText("Cloze");

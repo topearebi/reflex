@@ -217,6 +217,15 @@ export function generateCloze(cardOrSentence, options = {}) {
   const tokens = tokenizeSentence(prompt);
   const targetableTokens = tokens.filter((t) => t.isTargetable);
 
+  // Author-validated only (#109): the blank must be a target the author marked —
+  // a legacy {{c1::}} token, the explicit target, or a token equal to the card's
+  // answer — never an arbitrary runtime token (#56). No validated target returns
+  // null, so the caller renders the card as direct recall instead of inventing a
+  // blank. The default (no `validatedOnly`) keeps the historical fallback.
+  if (options.validatedOnly) {
+    return generateValidatedCloze(prompt, cardAnswer, cardHint, tokens, options, lang);
+  }
+
   let targetIndex = -1;
   let targetWord = "";
   let targetHint = options.hint || cardHint || "";
@@ -290,6 +299,78 @@ export function generateCloze(cardOrSentence, options = {}) {
     tokens: formattedTokens,
     viewMode,
     isLegacy: legacyTokenIndex !== -1,
+    lang
+  };
+}
+
+/**
+ * Builds a cloze structure whose blank is chosen only among the tokens the
+ * author validated (#109, #56): a legacy `{{c1::}}` mark, an explicit
+ * `options.target`/`targetIndex`, or a token equal to the card's answer. The
+ * ledger strategy picks among those candidates only, never an arbitrary
+ * targetable token. Returns `null` when nothing is validated, so the caller can
+ * render the card as direct recall (no invented blank).
+ *
+ * @param {string} prompt - the raw sentence
+ * @param {string} cardAnswer - the card's answer field value
+ * @param {string} cardHint - the card-level hint (a token hint wins over it)
+ * @param {Array} tokens - output of tokenizeSentence
+ * @param {object} options - generateCloze options (strategy, ledger, target, ...)
+ * @param {string} lang - the sentence language
+ * @returns {object|null} a ClozeStructure, or null
+ */
+function generateValidatedCloze(prompt, cardAnswer, cardHint, tokens, options, lang) {
+  const explicitIndex =
+    typeof options.targetIndex === "number" &&
+    options.targetIndex >= 0 &&
+    options.targetIndex < tokens.length &&
+    tokens[options.targetIndex].isTargetable
+      ? options.targetIndex
+      : -1;
+  const explicitText = options.target ? options.target.trim().toLowerCase() : "";
+  const answerText = cardAnswer ? cardAnswer.trim().toLowerCase() : "";
+  // A one-word "sentence" whose value equals its answer (a cognate, say) must
+  // stay direct recall rather than blank its whole prompt (#109).
+  const answerMatches = Boolean(answerText) && tokens.filter((t) => t.isTargetable).length > 1;
+
+  const candidates = tokens.filter((t) => t.isTargetable && (
+    t.isLegacy ||
+    t.index === explicitIndex ||
+    (explicitText && t.text.toLowerCase() === explicitText) ||
+    (answerMatches && t.text.toLowerCase() === answerText)
+  ));
+  if (candidates.length === 0) return null;
+
+  let chosen = null;
+  if (options.strategy === "least" && options.ledger && typeof options.ledger.getLeastDrilledToken === "function") {
+    const texts = candidates.map((t) => t.text);
+    const picked = options.ledger.getLeastDrilledToken(texts, {
+      lang,
+      saturationLimit: options.saturationLimit || 5,
+      stopWords: STOP_WORDS
+    });
+    const matches = candidates.filter((t) => t.text === picked);
+    // A target word can occur twice; prefer the author-marked occurrence.
+    chosen = matches.find((t) => t.isLegacy) || matches[0] || null;
+  }
+  if (!chosen) {
+    // Precedence: the author's legacy mark, then an explicit target, then the
+    // card answer. Never an arbitrary token.
+    chosen =
+      candidates.find((t) => t.isLegacy) ||
+      (explicitIndex !== -1 ? candidates.find((t) => t.index === explicitIndex) : null) ||
+      (explicitText ? candidates.find((t) => t.text.toLowerCase() === explicitText) : null) ||
+      candidates[0];
+  }
+
+  return {
+    original: prompt,
+    target: chosen.text,
+    targetIndex: chosen.index,
+    hint: chosen.hint || options.hint || cardHint || "",
+    tokens: replaceTokenWithBlank(tokens, chosen.index),
+    viewMode: options.viewMode || (isCJK(prompt) ? "native" : "segmented"),
+    isLegacy: chosen.isLegacy,
     lang
   };
 }

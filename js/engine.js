@@ -29,6 +29,9 @@ export class RecallEngine extends EventTarget {
     // Active roles are field ids (format 2); null means "use the deck's defaultPair".
     this.activePromptRole = null;
     this.activeTargetRole = null;
+    // The blank strategy in memory, never persisted (#109/#112): "word" targets
+    // the deck's own word, "least" the least-drilled validated blank.
+    this.blankStrategy = "word";
 
     const refresh = () => this.#onPoolChange();
     store.addEventListener("deck-changed", () => {
@@ -133,14 +136,33 @@ export class RecallEngine extends EventTarget {
     if (!sourceCard) return null;
     const card = this.#applyRoles(sourceCard);
 
-    // Dynamically generate cloze structure if prompt contains legacy or sentence markup
-    if (card && (hasLegacyCloze(card.prompt) || card.isCloze)) {
-      card.cloze = generateCloze(card, { ledger: this.store.tokenLedger });
-      if (card.cloze?.target) {
-        card.answers = [card.cloze.target, ...(card.answers || [])];
+    // The card's shape decides Drill's render (#109): a sentence card with an
+    // author-validated target becomes a fill-in-the-blank; a card with none stays
+    // direct recall (no invented blank). The strategy picks the validated target
+    // for the blank option ("Deck's word" or "Least practised").
+    if (card && (card.isCloze || hasLegacyCloze(card.prompt))) {
+      const cloze = generateCloze(card, {
+        ledger: this.store.tokenLedger,
+        validatedOnly: true,
+        strategy: this.blankStrategy
+      });
+      if (cloze && cloze.target) {
+        card.cloze = cloze;
+        card.answers = [cloze.target, ...(card.answers || [])];
       }
     }
     return card;
+  }
+
+  /** Sets the blank strategy and re-prepares the current card (#109). */
+  setBlankStrategy(strategy) {
+    const next = strategy === "least" ? "least" : "word";
+    if (next === this.blankStrategy) return;
+    this.blankStrategy = next;
+    if (this.card) {
+      this.card = this.#prepareCard(this.card._source || this.card);
+      this.#emit("card");
+    }
   }
 
   /** Weighted random pick, never repeating the previous card, prioritizing due stumbles. */

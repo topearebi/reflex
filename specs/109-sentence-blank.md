@@ -1,6 +1,6 @@
 # #109: A sentence card is a fill-in-the-blank inside Drill
 
-Status: **built on `opencode/109-sentence-blank`** (v48 → v49); independent review APPROVE; awaiting Tope's test and merge · Last verified against: repo branch `937110c` (base `main` c3fa40a, v48)
+Status: **merged 2026-12-23 (v49)** · Last verified against: repo `main` (v49, #109)
 Epic #99, story B. Decisions: `docs/decisions/0010-modes-drill-and-review.md` (card shape, not mode); #56 (the blank is an author-validated target).
 
 ## The card             (from the issue; never edited here — change the card, then recopy)

@@ -41,12 +41,12 @@ Related: #99 (modes and runs, story D) · #102 (Review player) · #108 (two mode
 
 ## Tests                (one per criterion)
 
-- **C1 — a gated Review sprint deals exactly N and stops.** Unit: `RecallEngine` with `setHistory(true)` and `beginRun(3)` on a 5-card pool deals three, then `next()` (the Review advance path) sets `card = null` and emits `sprint-complete` once; a fourth `stepForward()` deals nothing more. Browser: an auto Review sprint and a manual Review sprint to the pool each reach the practice surface after exactly the pool-many deals.
+- **C1 — a gated Review sprint deals exactly N and stops.** Unit: `RecallEngine` with `setHistory(true)` and `beginRun(3)` on a 5-card pool deals three, then `next()` (the Review advance path) sets `card = null` and emits `sprint-complete` once; a fourth `stepForward()` deals nothing more. Browser: an auto and a manual Review sprint on a 12-card deck with size 10 each deal exactly 10 (counted by `#cardPrompt` re-renders) and reach the practice surface with 2 cards still in the pool.
 - **C2 — no summary and the practice surface is shown.** Unit (source): the `sprint-complete` listener branches on `SENSORY_FLASH`, routes it to `showHomeHub(); openPractice()`, and `showMilestoneModal` still has exactly one call site (inside the Drill branch). Browser: `#milestoneModal` is hidden and `#practiceModal` is visible after both an auto and a manual Review sprint.
-- **C3 — Zen Review is endless and silent.** Unit: `beginRun(0)` with `setHistory(true)` keeps dealing past `max(2 × pool, 15)` and never emits `sprint-complete`. Browser (existing #110 spec, unchanged): a Zen run never opens the summary.
-- **C4 — a Drill sprint still opens the summary.** Existing #110 unit (`showMilestoneModal` call site) and browser ("a 10-card Drill sprint ends with the Sprint complete summary") must stay green; a new browser case asserts the Drill path is untouched.
-- **C5 — Review banks exposure, no mastery/`weight`.** Unit: after a Review sprint the engine's cards are not recorded (`store.state.progress` stays empty) while `recordSeen`/`exposureOf` count the revealed cards; `weight` is unchanged. Browser: after a Review sprint `localStorage.reflex_v3.seen` has an entry per card and `progress` is empty.
-- **C6 — the browser spec runs both paces.** `tests/browser/review-sprint.spec.mjs` runs an **auto** and a **manual** Review sprint to N and asserts no summary and the practice surface.
+- **C3 — Zen Review is endless and silent.** Unit: `beginRun(0)` with `setHistory(true)` keeps dealing past `max(2 × pool, 15)` and never emits `sprint-complete`; the app's `beginRun` gates a sprint only when `store.runMode === "sprint"`. Browser (existing #110 spec, unchanged): a Zen run never opens the summary.
+- **C4 — a Drill sprint still opens the summary.** Existing #110 unit (the single `showMilestoneModal` call site) and browser ("a 10-card Drill sprint ends with the Sprint complete summary") stay green; a new unit case pins the Review branch's early return so only Drill reaches the summary.
+- **C5 — Review banks exposure, no mastery/`weight`.** Unit: after a Review sprint the engine's cards are not recorded (`store.state.progress` stays empty) while `recordSeen`/`exposureOf` count the reviewed cards; `weight` is unchanged, and the route skips `#recordScored` on `SENSORY_FLASH`. Browser: after a Review sprint `localStorage.reflex_v3.seen` has entries and `progress` is empty.
+- **C6 — the browser spec runs both paces.** `tests/browser/review-sprint.spec.mjs` runs an **auto** and a **manual** Review sprint to N (a 12-card deck, size 10, so N < pool) and asserts the exact deal count, no summary and the practice surface.
 
 ## Constraints          (only those not in AGENTS.md)
 
@@ -57,3 +57,10 @@ Related: #99 (modes and runs, story D) · #102 (Review player) · #108 (two mode
 ## Open questions
 
 - None blocking. The card fixes the run rule; #102 keeps ownership of pacing and controls.
+
+## Build
+
+- **Built** on `opencode/111-review-sprint` (base `00c2399`, v55 → **v56**). `beginRun()` no longer forces Review to Zen (`const sprint = this.store.runMode === "sprint";`), so a Review sprint is gated like Drill; the `sprint-complete` listener returns a Review sprint to the practice surface (`showHomeHub(); openPractice()`) and only a Drill sprint opens the summary.
+- Tests: `tests/review_sprint.test.mjs` (5, one per criterion) and `tests/browser/review-sprint.spec.mjs` (2: an auto and a manual Review sprint on a 12-card deck with size 10, asserting the exact deal count, no summary and the practice surface) with `tests/browser/fixtures/review-sprint.json`.
+- Independent review (agy/gemini-4-neon-high): first pass CHANGES NEEDED (the browser spec did not pin the exact deal count; a pool > N case was missing) → fixed and re-reviewed.
+

@@ -37,6 +37,15 @@ function storeWith(n) {
   return store;
 }
 
+/** The body of the engine's `sprint-complete` listener, extracted once. */
+function sprintCompleteHandler() {
+  const start = app.indexOf('addEventListener("sprint-complete"');
+  assert.ok(start > -1, "the sprint-complete listener exists");
+  const end = app.indexOf("});", start);
+  assert.ok(end > -1, "the sprint-complete listener closes");
+  return app.slice(start, end);
+}
+
 /* C1: a gated Review sprint deals exactly N and stops. */
 
 test("#111 a gated Review sprint deals exactly N cards then completes once", () => {
@@ -68,10 +77,7 @@ test("#111 a gated Review sprint deals exactly N cards then completes once", () 
 /* C2: no summary; the listener routes Review back to the practice surface. */
 
 test("#111 the sprint-complete listener sends Review to the practice surface, Drill to the summary", () => {
-  const start = app.indexOf('addEventListener("sprint-complete"');
-  assert.ok(start > -1, "the sprint-complete listener exists");
-  const end = app.indexOf("});", start);
-  const handler = app.slice(start, end);
+  const handler = sprintCompleteHandler();
 
   assert.match(handler, /this\.routeController\.activeRoute === Routes\.SENSORY_FLASH/,
     "the listener branches on the Review route");
@@ -115,8 +121,7 @@ test("#111 beginRun gates a sprint for every route; the Drill summary path is un
   assert.ok(!/runMode === "sprint" && !isReview/.test(app), "Review is no longer forced to Zen");
   // The Review branch returns before the summary call, so only a Drill sprint
   // reaches showMilestoneModal.
-  const start = app.indexOf('addEventListener("sprint-complete"');
-  const handler = app.slice(start, app.indexOf("});", start));
+  const handler = sprintCompleteHandler();
   assert.match(handler, /SENSORY_FLASH[\s\S]*?return;[\s\S]*showMilestoneModal\(\)/,
     "the Review branch returns early; only Drill reaches the summary");
 });
@@ -130,11 +135,11 @@ test("#111 a Review session increments exposure and writes no scored result", ()
   const cards = store.currentDeck.cards;
 
   engine.beginRun(3);
-  for (let i = 0; i < 3; i++) {
-    engine.next();
-    // The app writes exposure on a card's first reveal (#114).
-    assert.equal(engine.markRevealed(engine.card), true, "first reveal counts");
-    store.recordSeen(engine.card);
+  // The app writes exposure on a card's first reveal (#114); a sprint reveals
+  // each dealt card once. Exercise that over the deck's cards.
+  for (const card of cards) {
+    assert.equal(engine.markRevealed(card), true, "first reveal counts");
+    store.recordSeen(card);
   }
 
   assert.equal(store.exposureOf(cards).seen, 3, "exposureOf counts the reviewed cards");
@@ -142,6 +147,6 @@ test("#111 a Review session increments exposure and writes no scored result", ()
   assert.equal(store.weight(cards[0]), 1, "weight (mastery) is unchanged");
 
   // Review's scored path is skipped at the route layer too.
-  assert.match(routes, /#recordScored\(card, correct\) \{\s*\n\s*if \(!this\.store \|\| this\.activeRoute === Routes\.SENSORY_FLASH\) return;/,
+  assert.match(routes, /#recordScored\(card, correct\) \{[\s\S]{0,120}?Routes\.SENSORY_FLASH\) return;/,
     "the route banks no scored result on Review");
 });

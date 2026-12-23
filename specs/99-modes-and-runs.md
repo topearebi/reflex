@@ -1,6 +1,6 @@
 # #99: Modes and runs — Drill and Review, Zen/Sprint
 
-Status: **draft — awaiting Tope's approval** · Epic #99 (Roadmap) · Last verified against: n/a (design)
+Status: **approved (Tope, 2026-12-23); #108 built and merged** · Epic #99 (Roadmap) · Last verified against: repo `main` v48 (#108)
 Story split confirmed 2026-12-23: **#108** (A, modes), **#109** (B, sentence-as-blank), **#110** (C, runs), **#111** (D, Review sprint), **#112** (E, migration).
 Decisions: `docs/decisions/0010-modes-drill-and-review.md` (replaces `0008`), `docs/decisions/0007-runs-are-infinite.md`.
 
@@ -60,7 +60,7 @@ renders as a **fill-in-the-blank**. A single deck may mix the two; a word-only
 card in a sentence deck renders as direct recall rather than being skipped. The
 blank is the **author-validated target** (#56). Cloze is not a mode.
 
-## How it happens now (main `a7a455a`, v48)
+## How it happened before #108 (main `a7a455a`)
 
 - `js/routes.js` — `MODES` holds **three** modes (`recall`/`cloze`/`audio`);
   `ROUTE_LABELS` maps the five routes to "Recall"/"Cloze"/"Audio Flashcards";
@@ -219,4 +219,5 @@ Dependencies: **#109** blocked by #108; **#110** blocked by #108; **#111** block
 
 ## Build
 
-(pending review and the story cards)
+- **#108 (A, modes) built 2026-12-23** on `opencode/108-modes-drill-review` — `MODES` collapses to two (`drill`, `review`), `ROUTE_LABELS`/`ROUTE_BLURBS`/`modeForRoute` follow, the practice surface shows the two cards (Review badge "Exposure — not scored"), and no user-facing "Recall"/"Cloze"/"Audio Flashcards" remains. Version v48. The sentence-card render and the Drill **blank** option are #109; the run control is #110.
+- Remaining A–E cards: **#109**–**#112** (Backlog P1).

@@ -53,25 +53,20 @@ function nativeLanguageName(lang) {
   return LANG_NATIVE[baseLang(lang)] || "";
 }
 
-/** Short mode names for the Home card hint (#27); the full label is on #28. */
-const SHORT_MODE_LABELS = {
-  [Routes.REFLEX]: "Recall",
-  [Routes.SENSORY_FLASH]: "Audio",
-  [Routes.CONTEXT_CLOZE]: "Cloze",
-  [Routes.VARIABLE_CLOZE]: "Cloze",
-  [Routes.STRICT_PRODUCTION]: "Recall"
-};
-
 /** The Home group label for a deck's language code (#27); empty -> Other / mixed. */
 function deckGroupName(lang) {
   return lang ? languageName(lang) : MIXED_GROUP;
 }
 
-/** A compact hint of the modes a deck can run (#24/#27), e.g. "Recall · Audio +1". */
+/** A compact hint of the modes a deck can run (#24/#27), e.g. "Drill · Review".
+ *  One entry per distinct mode, so the collapsed modes never repeat (#108). */
 function deckModeHint(deck) {
-  const labels = availableRoutes(deck).map((r) => SHORT_MODE_LABELS[r.value] || r.label);
-  if (labels.length <= 2) return labels.join(" · ");
-  return `${labels.slice(0, 2).join(" · ")} +${labels.length - 2}`;
+  const labels = [];
+  for (const r of availableRoutes(deck)) {
+    const label = modeForRoute(r.value).label;
+    if (!labels.includes(label)) labels.push(label);
+  }
+  return labels.join(" · ");
 }
 const PREVIEW_TOKENS = 10;
 const $ = (id) => document.getElementById(id);
@@ -200,7 +195,7 @@ class App {
     await this.loadDecks();
   }
 
-  /** Sound is a stored preference; one switch covers the drill and Audio Flashcards. */
+  /** Sound is a stored preference; one switch covers Drill and Review. */
   bindAudio() {
     this.el.optAudio?.addEventListener("change", () => {
       this.setAudioEnabled(Boolean(this.el.optAudio.checked));
@@ -357,6 +352,9 @@ class App {
       if (route === Routes.SENSORY_FLASH) this.sessionCardsSeen = 0;
       if (document.body.dataset.view === "stage") this.applyRouteChrome(route);
       this.renderDeckButton();
+      // Keep the Home hero's mode label live if the route changes off the stage
+      // (#108), the same way a deck switch refreshes it.
+      if (document.body.dataset.view === "home") this.renderHomeHub();
     });
 
     // The kid lock is a layer, not a route (#29): re-apply chrome when it changes.
@@ -491,7 +489,7 @@ class App {
 
   /**
    * (#68) Shows the card speaker button only when speech is enabled, the browser
-   * supports speechSynthesis, and the route is not Audio Flashcards (which speaks
+   * supports speechSynthesis, and the route is not Review (which speaks
    * on its own and hides chrome). The button lives outside the #card live region.
    */
   updateSpeakButton() {
@@ -626,7 +624,7 @@ class App {
   }
 
   /** Configures the engine for the run (#54): Zen deals endlessly; a sprint is a
-   *  gated set the user sizes (0 = the whole pool). Audio Flashcards is Zen. */
+   *  gated set the user sizes (0 = the whole pool). Review is Zen. */
   beginRun() {
     const route = this.routeController.activeRoute;
     const sprint = this.store.runMode === "sprint" && route !== Routes.SENSORY_FLASH;
@@ -638,10 +636,10 @@ class App {
     this.sessionStartTime = Date.now();
   }
 
-  /** The route Recall should use: strict production (IME + Enter) when the field
+  /** The route Drill should use: strict production (IME + Enter) when the field
    *  you type needs composing, otherwise the plain reflex route (#54). The Card
    *  sides control picks that field; there is no direction option. */
-  #recallRoute() {
+  #drillRoute() {
     const deck = this.store.currentDeck;
     const targetId = this.engine.activeTargetRole || deck?.defaultPair?.target;
     const field = (deck?.fields || []).find((f) => f.id === targetId);
@@ -652,16 +650,16 @@ class App {
     return strictOk ? Routes.STRICT_PRODUCTION : Routes.REFLEX;
   }
 
-  /** Keeps a Recall route in step with the field being typed (#54). */
-  #syncRecallRoute() {
-    if (modeForRoute(this.routeController.activeRoute).id !== "recall") return;
-    const route = this.#recallRoute();
+  /** Keeps a Drill route in step with the field being typed (#108). */
+  #syncDrillRoute() {
+    if (modeForRoute(this.routeController.activeRoute).id !== "drill") return;
+    const route = this.#drillRoute();
     if (route !== this.routeController.activeRoute) this.routeController.switchRoute(route);
   }
 
-  /** After the Card sides change, refresh the Recall route and the mode cards. */
+  /** After the Card sides change, refresh the Drill route and the mode cards. */
   #onRolesChanged() {
-    this.#syncRecallRoute();
+    this.#syncDrillRoute();
     this.renderModeCards(this.store.currentDeck);
   }
 
@@ -943,7 +941,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=47").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=48").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1420,7 +1418,7 @@ class App {
     }
 
     this.renderRunControl();
-    this.#syncRecallRoute();
+    this.#syncDrillRoute();
     this.renderModeCards(deck);
 
     if (el.roleFrontSelect && el.roleBackSelect) {
@@ -1487,7 +1485,7 @@ class App {
   }
 
   /**
-   * The three modes (#54) as cards. A mode with variants (Recall, Cloze) shows
+   * The two modes (#108) as cards: Drill and Review. A mode with variants shows
    * its options as radios inside the card; an unavailable option is disabled
    * with its reason. A mode whose routes are all unavailable renders dimmed with
    * the reason. Selecting a route fires `change` (bound once), so focus stays.
@@ -1499,22 +1497,22 @@ class App {
     const avail = new Map(routes.map((r) => [r.value, r]));
     const active = this.routeController.activeRoute;
 
-    // A deck change can hide the active route; fall back to Recall (#24).
+    // A deck change can hide the active route; fall back to Drill (#24).
     if (!avail.get(active)?.available) {
       this.routeController.switchRoute(Routes.REFLEX);
     }
     const current = this.routeController.activeRoute;
 
     const cards = MODES.map((mode) => {
-      // A mode with no options (Recall) reflects the field-driven route; one with
-      // options (Cloze) lists them.
+      // A mode with no options (Drill, Review) reflects the field-driven route;
+      // one with options lists them.
       const raw = mode.options.length
         ? mode.options
-        : [{ id: mode.id, label: "", route: mode.id === "recall" ? this.#recallRoute() : mode.routes[0] }];
+        : [{ id: mode.id, label: "", route: mode.id === "drill" ? this.#drillRoute() : mode.routes[0] }];
       const options = raw.map((o) => ({ ...o, info: avail.get(o.route) }));
       const anyAvailable = mode.routes.some((r) => avail.get(r)?.available);
 
-      // A mode with no variant control (Recall, Audio Flashcards) carries a bare,
+      // A mode with no variant control (Drill, Review) carries a bare,
       // visually hidden radio, so the card itself must be its label and the whole
       // card the click target (#63). A mode with option chips keeps a <div>: a
       // <label> must not contain the <label class="mode-opt"> chips.
@@ -1566,8 +1564,8 @@ class App {
         }
         body.append(opts);
       } else if (anyAvailable) {
-        // A mode with no variant control (Recall, Audio Flashcards): the card
-        // itself carries the radio (Recall's value follows the field you type).
+        // A mode with no variant control (Drill, Review): the card itself
+        // carries the radio (Drill's value follows the field you type).
         const first = options.find((o) => o.info?.available) || options[0];
         const input = document.createElement("input");
         input.type = "radio";

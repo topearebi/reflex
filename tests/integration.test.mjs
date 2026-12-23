@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v47
+  // 1. Verify cache name in sw.js is updated to reflex-v48
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v47["']/,
-    "sw.js must define CACHE_NAME as reflex-v47"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v48["']/,
+    "sw.js must define CACHE_NAME as reflex-v48"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,13 +143,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=47["']/,
-    "index.html must reference css/app.css?v=47"
+    /<link[^>]+href=["']css\/app\.css\?v=48["']/,
+    "index.html must reference css/app.css?v=48"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=47["']/,
-    "index.html must reference js/app.js?v=47"
+    /<script[^>]+src=["']js\/app\.js\?v=48["']/,
+    "index.html must reference js/app.js?v=48"
   );
   assert.ok(
     !/navigator\.serviceWorker\.register/.test(htmlContent),
@@ -164,8 +164,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=47["']\)/,
-    "js/app.js must register sw.js with ?v=47 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=48["']\)/,
+    "js/app.js must register sw.js with ?v=48 query parameter"
   );
   assert.match(
     appContent,
@@ -293,8 +293,8 @@ test("Deck-detail surface: no deck switcher, mode cards, home entry (#28)", () =
   assert.ok(!html.includes("routeSelect"), "index.html must not contain the old route select");
   assert.match(html, /id="routeList"/, "index.html must contain the mode-card list #routeList");
   assert.ok(!appContent.includes("deckSelect") && !appContent.includes("routeSelect"), "js/app.js must not reference the removed controls");
-  // Mode cards render a description and a scored/exposure tag per mode (#54).
-  assert.match(appContent, /MODES\.map/, "the surface must render the three modes (#54)");
+  // Mode cards render a description and a scored/exposure tag per mode (#108).
+  assert.match(appContent, /MODES\.map/, "the surface must render the two modes (#108)");
   assert.match(appContent, /text\.textContent = anyAvailable/, "a mode card must show its blurb or its reason");
   assert.match(appContent, /ROUTE_TAG_LABELS\[mode\.tag\]/, "the surface must render the scoring tag");
   // The cards are native radios (keyboard arrow navigation) wired to switchRoute.

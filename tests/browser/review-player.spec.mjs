@@ -73,7 +73,7 @@ test.describe("@ui @drill Review manual player (#114)", () => {
     // Front: the player is showing, the answer is hidden, Previous is disabled.
     await expect(page.locator("#reviewControls")).toBeVisible();
     await expect(page.locator("#cardReveal")).toBeHidden();
-    await expect(page.locator("#btnReviewPrev")).toBeDisabled();
+    await expect(page.locator("#btnReviewPrev")).toHaveAttribute("aria-disabled", "true");
     await expect(page.locator("#btnReviewReveal")).toBeVisible();
     const first = await prompt(page);
 
@@ -93,7 +93,7 @@ test.describe("@ui @drill Review manual player (#114)", () => {
     await page.locator("#btnReviewPrev").click();
     await expect(page.locator("#cardReveal")).toBeHidden();
     await expect.poll(() => prompt(page), { timeout: 5000 }).toBe(first);
-    await expect(page.locator("#btnReviewPrev")).toBeDisabled();
+    await expect(page.locator("#btnReviewPrev")).toHaveAttribute("aria-disabled", "true");
 
     // Skip deals a fresh card without revealing.
     await page.locator("#btnReviewSkip").click();
@@ -150,9 +150,9 @@ test.describe("@ui @drill Review manual player (#114)", () => {
     await openReview(page, "Review One Card");
     await expect(page.locator("#cardPrompt")).not.toBeEmpty();
     await page.locator("#btnReviewReveal").click();
-    await expect(page.locator("#btnReviewPrev")).toBeDisabled(); // Previous stops at the first
+    await expect(page.locator("#btnReviewPrev")).toHaveAttribute("aria-disabled", "true"); // Previous stops at the first
     await page.locator("#btnReviewNext").click();
-    await expect(page.locator("#btnReviewPrev")).toBeDisabled();
+    await expect(page.locator("#btnReviewPrev")).toHaveAttribute("aria-disabled", "true");
     await page.locator("#btnReviewSkip").click();
     await expect(page.locator("#stage")).toBeVisible();
     await expect(page.locator("#cardPrompt")).not.toBeEmpty();

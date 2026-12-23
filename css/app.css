@@ -1335,7 +1335,8 @@ body[data-route="sensory-flash"] .card__prompt,
   background: var(--accent-tint);
 }
 
-.review-control:disabled {
+.review-control:disabled,
+.review-control[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;
 }

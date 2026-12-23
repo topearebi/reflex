@@ -1,6 +1,6 @@
 # #102: Review — exposure, auto/manual pacing, Reveal/Next/Previous
 
-Status: **draft (awaiting Tope's approval)** · Epic #102 · Last verified against: repo `main` `3d5d46c` (v50)
+Status: **draft (open questions answered 2026-12-23; independent review pending)** · Epic #102 · Last verified against: repo `main` `3d5d46c` (v50)
 Decisions: `docs/decisions/0010-modes-drill-and-review.md` (Review absorbs the card: front then back, auto or manual pacing, Reveal/Next/Previous; no typing, no grading; an auto Review sprint is not celebrated).
 Related: #99 (modes and runs) · #100 (faces: front/answer/hint) · #103 (audio by slot; replay) · #106 (kid lock) · #111 (the uncelebrated Review sprint) · #25 (exposure) · #33/#34 (extends) · #55.
 
@@ -61,7 +61,7 @@ Model Review as two axes, not a pile of timers:
 - **Pause** cancels both auto timers and freezes the current face; **Play** re-arms the timer for the face showing (does not re-fire an already-passed reveal).
 - **Tap-early** (auto only): a tap on `front` reveals now; a tap on `revealed` advances now.
 - **Previous is blocked while auto is playing** — pause first (R13). This keeps one obvious order of operations.
-- **Skip** advances without revealing; see Open questions for whether a skip counts as exposure.
+- **Skip** advances without revealing and does **not** count as exposure (Tope, 2026-12-23).
 
 ### 2. Controls
 
@@ -78,10 +78,22 @@ The whole-stage tap surface stays (it is the hands-free affordance); the buttons
 
 ### 3. Pacing configuration
 
-- Two learner-set durations: the **front hold** (auto) and the **back hold** (auto). Defaults keep today's behaviour: front **2.0s** (`PACING_COUNTDOWN_MS`), back **0.7s** after speech / **2.0s** silent (`REVEAL_HOLD_MS` / `REVEAL_SILENT_HOLD_MS`).
+- Two learner-set durations: the **front hold** (auto) and the **back hold** (auto). Defaults keep today's behaviour: front **2.0s** (`PACING_COUNTDOWN_MS`), back **0.7s** after speech / **2.0s** silent (`REVEAL_HOLD_MS` / `REVEAL_SILENT_HOLD_MS`). **Re-tune the defaults per the literature below** (proposed: keep the current values as a "Fast" preset and make a longer "Normal" the default).
 - **Presets first, then a custom value** (guards the config-sprawl risk, #99 premortem 3): a small set of named paces is the primary control; a custom value is secondary.
-- Stored under a **new** preference key (working name `prefs.review`, per learner), never `prefs.decks[id].mode` (#112). Open question: per-deck vs global — see below.
-- The auto/manual choice is Review's **variant** (like Drill's Blank): the `MODES` Review entry gains an `optionLabel` ("Pacing") and `options` (auto / manual), in-memory per session unless a stored default is agreed.
+- Stored as a **global learner default** (working name `prefs.review`, Tope 2026-12-23), under a **new** key, never `prefs.decks[id].mode` (#112). A per-session override is allowed; a per-deck value is not in scope.
+- The auto/manual choice is Review's **variant** (like Drill's Blank): the `MODES` Review entry gains an `optionLabel` ("Pacing") and `options` (auto / manual), **in memory per session for now** (Tope 2026-12-23); a stored default is a later card if wanted.
+
+### 3a. Pacing defaults and the learning literature
+
+Tope (2026-12-23): "Pacing defaults are fine unless learning research contradicts this or there are generally accepted optimal exposure times in the literature." There is **no single accepted "optimal exposure time"** for this exact interaction, but the literature **does bear on the defaults** and mildly contradicts them:
+
+- **Presentation rate has an inverted-U ("Goldilocks") shape.** With total study time equated, cued recall is best at **~4s per item** and falls off at **1s** and **16s** (Verkoeijen & Delaney, *J. Exp. Psychol.: LMC* 2011; also *Q. J. Exp. Psychol.* 2014, "a presentation rate in the order of 4 s results in optimal learning"). → the current **2.0s front** is on the short side; **~3–4s** is the better-supported default.
+- **Delaying the reveal/feedback helps retention, and unpredictability helps more.** A **~3–4s** delay before feedback beats immediate feedback (face–name: *Memory & Cognition* 2011), the benefit is strongest for a **variable** (2/4/8s) rather than a constant delay (*Memory & Cognition* 2014), and even a **600ms** cue→target gap beats simultaneous presentation (Ph.D. diss., UC eScholarship 2023). → a front hold is right in principle; a **variable** front hold may beat a fixed one.
+- **Longer answer exposure helps.** Showing the answer **7s vs 2s** increased learning (trivia, *Memory* 2017). → the current **back hold of 0.7s (speech) / 2.0s (silent)** is short for *absorbing* a card; a longer default (speech + a real beat) is better supported.
+- **Self-pacing beats imposed fixed pacing** for retention, though learners can also go too fast (Tullis & Benjamin, *J. Mem. Lang.* 2011; *J. Exp. Psychol.: LMC* 2014; Sage et al., *JITE: Research* 2016). → offering **manual** pacing is well-supported; **auto** is a hands-free convenience, not a learning superior (supports R3: Drill stays the default).
+- **Caveats.** These are lab studies with paired associates and total-time-equated designs, not a hands-free audio Review; the back hold is also governed by how long the spoken word runs. Treat the numbers as directional, not exact.
+
+**Recommendation:** keep the current 2.0s / 0.7s / 2.0s as a **"Fast"** preset, and make the default a **"Normal"** of ~**3–4s front** and a **longer back hold** (≈**5–7s**, or speech + a beat), with a **"Slow"** above it. A **variable** front hold is a candidate refinement, not required.
 
 ### 4. Boundaries
 
@@ -107,8 +119,8 @@ Dependencies: **A** first; **B** after A; **C** after B; **D** with A/B. All dep
 ## Tests                (one per criterion; criteria live on the split cards)
 
 - **A (manual).** Unit: from `front`, Reveal → `revealed` with the whole card + one `playCurrent(card,"reveal")`; Next advances; Previous goes back and **stops at the first** (no wrap); no timer fires in manual. Browser: manual Review reveals and moves with the controls only.
-- **B (auto).** Unit: `front` → `revealed` on the front-hold timer; `revealed` → advance on the back-hold timer; Pause cancels both and Play re-arms the showing face; a tap on `front` reveals now and on `revealed` advances now; Skip advances without revealing. Browser: auto Review runs hands-free and pauses/resumes.
-- **C (pacing settings).** Unit: the stored front/back durations are read back after a reload; defaults equal 2.0s / 0.7s / 2.0s; the new key is **not** `prefs.decks[id].mode`. Browser: changing a preset changes the observed front hold.
+- **B (auto).** Unit: `front` → `revealed` on the front-hold timer; `revealed` → advance on the back-hold timer; Pause cancels both and Play re-arms the showing face; a tap on `front` reveals now and on `revealed` advances now; Skip advances without revealing **and does not raise exposure**. Browser: auto Review runs hands-free and pauses/resumes.
+- **C (pacing settings).** Unit: the stored front/back durations (a **global** key) are read back after a reload; the default matches the confirmed "Normal" preset (§3a); the key is **not** `prefs.decks[id].mode`. Browser: changing a preset changes the observed front hold.
 - **D (accessibility).** Unit: the player buttons are focusable and labelled; the card live region does not include the controls. Browser: tab reaches Reveal/Next/Previous/Pause.
 
 ## Test matrices (the redesign spec rows for #102)
@@ -125,13 +137,26 @@ Dependencies: **A** first; **B** after A; **C** after B; **D** with A/B. All dep
 - `prefs.decks[id].mode` (strictness) is untouched (#112); any new Review preference uses a **new** key.
 - Review stays unscored (`weight`/mastery unchanged) and the auto Review sprint stays uncelebrated (#111).
 
+## Resolved (2026-12-23)
+
+- **Pacing preference:** a **global learner default** (new key, working name `prefs.review`), with a per-session override; never `prefs.decks[id].mode` (#112).
+- **Skip:** a skipped card does **not** count as exposure.
+- **Pacing defaults:** re-tune per §3a — keep 2.0s/0.7s/2.0s as a "Fast" preset, default to a longer "Normal" (~3–4s front, ≈5–7s back).
+- **Auto vs manual:** **in memory per session** for now; a stored default is a later card if wanted.
+- **Previous across a Sprint boundary:** **#111's** call, not this card's.
+
 ## Open questions
 
-- **Where the pacing preference lives:** a global learner default, or per-deck? (Proposed: global default, overridable per session.)
-- **Does Skip count as exposure?** `recordSeen` currently fires on every card event; a skip without revealing may or may not count. Proposed: a revealed card counts; a skipped one does not (needs Tope).
-- **Pacing defaults:** keep 2.0s front / 0.7s back, or re-tune now that the hold is configurable? (Proposed: keep today's values as the "Normal" preset.)
-- **Auto vs manual as a variant:** in-memory per session, or a stored per-deck default? (Proposed: in-memory now; a stored default is a later card if wanted.)
-- **Previous across the pool:** Previous revisits cards already seen this session; whether it may cross a Sprint boundary is #111's call.
+- None blocking. The default durations (§3a) are a recommendation for Tope to confirm when the stories are built.
+
+## Implications
+
+- **Exposure semantics.** Excluding a skip from exposure means "cards dealt" and "cards seen" can diverge; #25's exposure count must be written on **reveal**, not on the card event (today `recordSeen` fires on every card event, `js/app.js:1021`). This is the one behavioural change beyond the player.
+- **A new preference key.** `prefs.review` is additive; it must not touch the strictness key `prefs.decks[id].mode` (#112) and should be covered by the #112 guard.
+- **`beginRun` must stop forcing Review to Zen** (`js/app.js:632`) for a gated Review sprint to exist — but the run rule itself is **#111**, so #111 owns that change and this card must not pre-empt it.
+- **Accessibility (#80).** New focusable controls must not sit inside the card's `aria-live` region, or the screen reader will read button labels as card content (R15).
+- **Kid lock (#106).** The player must expose which controls the lock disables (auto-paced, no tap-to-advance, no buttons); the lock is a layer, not a route (#29).
+- **No scored effect.** Review still writes no mastery/`weight`; the ledger and grading are untouched (#112 regression).
 
 ## Build
 

@@ -198,6 +198,7 @@ export class RecallEngine extends EventTarget {
   beginRun(limit = 0) {
     this.dealLimit = Number(limit) > 0 ? Number(limit) : 0;
     this.dealt = 0;
+    this.sprintDone = false;
   }
 
   next() {
@@ -205,7 +206,12 @@ export class RecallEngine extends EventTarget {
     if (this.dealLimit > 0 && this.dealt >= this.dealLimit) {
       this.card = null;
       this.phase = "empty";
-      this.#emit("sprint-complete");
+      // A gated run ends once (#110): a later next() (a pool change, say) must
+      // not re-open the summary.
+      if (!this.sprintDone) {
+        this.sprintDone = true;
+        this.#emit("sprint-complete");
+      }
       return;
     }
     this.card = this.pick();

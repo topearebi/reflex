@@ -43,13 +43,12 @@ test("#117 the six player controls are named and outside the card live region", 
 });
 
 test("#117 the DOM order is the focus order the card names", () => {
-  // #reviewControlOrder must list Reveal, Next, Previous, Skip, Pause, Play.
+  // The order is read from the DOM, so markup and focus order cannot drift.
   assert.match(
     app,
-    /#reviewControlOrder\(\) \{[\s\S]*?el\.btnReviewReveal, el\.btnReviewNext, el\.btnReviewPrev,\s*el\.btnReviewSkip, el\.btnReviewPause, el\.btnReviewPlay/,
-    "the fallback order is Reveal, Next, Previous, Skip, Pause, Play"
+    /#reviewControlOrder\(\) \{[\s\S]*?querySelectorAll\("button"\)/,
+    "the fallback order is read from the DOM"
   );
-  // The markup must carry the same order.
   const reveal = html.indexOf('id="btnReviewReveal"');
   const next = html.indexOf('id="btnReviewNext"');
   const prev = html.indexOf('id="btnReviewPrev"');
@@ -62,29 +61,23 @@ test("#117 the DOM order is the focus order the card names", () => {
 /* ----------------------------------------------------- focus retention (AC2) */
 
 test("#117 focus is retained across a state change by one general rule", () => {
-  assert.match(app, /const previousFocus = document\.activeElement;/, "the renderer captures the focused control");
-  assert.match(app, /el\.reviewControls\.contains\(previousFocus\)/, "it only acts on a player control");
-  assert.match(app, /#retainReviewFocus\(previousFocus\)/, "the general rule runs after the state change");
-
-  // A still-usable control keeps focus; otherwise move.
+  // The transitions themselves are covered end to end by
+  // tests/browser/review-accessibility.spec.mjs; these are the structural guards
+  // that the one rule exists and is applied.
+  assert.match(app, /#retainReviewFocus\(previousFocus\)/, "the renderer runs the general rule after the state change");
+  assert.match(app, /if \(this\.#reviewControlUsable\(previousFocus\)\) return;/, "a usable control keeps focus");
   assert.match(
     app,
-    /#retainReviewFocus\(previousFocus\) \{[\s\S]*?if \(this\.#reviewControlUsable\(previousFocus\)\) return;/,
-    "a usable control is left focused"
+    /previousFocus === el\.btnReviewPause \|\| previousFocus === el\.btnReviewPlay/,
+    "the Pause/Play pair is special-cased"
   );
-  // The Pause / Play toggle keeps focus on the visible member of the pair.
+  assert.match(app, /\[el\.btnReviewPause, el\.btnReviewPlay\]\.find\(\(b\) => this\.#reviewControlUsable\(b\)\)/, "the pair keeps focus");
   assert.match(
     app,
-    /previousFocus === el\.btnReviewPause \|\| previousFocus === el\.btnReviewPlay[\s\S]*?\[el\.btnReviewPause, el\.btnReviewPlay\]\.find\(\(b\) => this\.#reviewControlUsable\(b\)\)/,
-    "the Pause/Play pair keeps focus"
+    /this\.#reviewControlOrder\(\)\.find\(\(b\) => this\.#reviewControlUsable\(b\)\)/,
+    "otherwise focus falls to the first usable control"
   );
-  // Otherwise the first usable control in DOM order takes focus.
-  assert.match(
-    app,
-    /this\.#reviewControlOrder\(\)\.find\(\(b\) => this\.#reviewControlUsable\(b\)\)[\s\S]*?\.focus\(\{ preventScroll: true \}\)/,
-    "focus falls to the first usable control"
-  );
-  // "Usable" means visible, not hidden by the layer, and not inert.
+  // "Usable" means visible, the layer is shown, and it is not inert.
   assert.match(
     app,
     /#reviewControlUsable\(btn\) \{[\s\S]*?btn\.hidden[\s\S]*?this\.el\.reviewControls\?\.hidden[\s\S]*?aria-disabled"\) !== "true"/,

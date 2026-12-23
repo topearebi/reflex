@@ -719,13 +719,10 @@ class App {
     return btn.getAttribute("aria-disabled") !== "true";
   }
 
-  /** The six player controls in the focus order the card names (#117). */
+  /** The player controls in the focus order the card names (#117). */
   #reviewControlOrder() {
-    const el = this.el;
-    return [
-      el.btnReviewReveal, el.btnReviewNext, el.btnReviewPrev,
-      el.btnReviewSkip, el.btnReviewPause, el.btnReviewPlay
-    ].filter(Boolean);
+    // Read the order from the DOM, so markup and focus order cannot drift.
+    return this.el.reviewControls ? [...this.el.reviewControls.querySelectorAll("button")] : [];
   }
 
   /**

@@ -5,7 +5,8 @@ import { expectFocused } from "./helpers.mjs";
 
 // #117: the Review player's accessibility. The six controls are named and sit
 // outside the card's live region; focus is retained across a state change by one
-// general rule; Previous at the first entry uses aria-disabled and ignores
+// general rule (hide or disable -> first usable control in DOM order, except the
+// Pause/Play pair); Previous at the first entry uses aria-disabled and ignores
 // activation. Each state is checked on its own (manual, auto-playing,
 // auto-paused), never a single impossible pass.
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -34,8 +35,27 @@ async function importDecks(page) {
   });
 }
 
-async function openReview(page, name, { manual = true } = {}) {
+/**
+ * Set the Review holds to 15s through the real Settings surface (#116), so
+ * auto-playing states are deterministic: the hold never fires mid-test. Uses the
+ * custom preset because presets cap at Slow (5s).
+ */
+async function chooseSlowPacing(page) {
+  await page.locator("#btnSettings").click();
+  await expect(page.locator("#settingsModal")).toBeVisible();
+  await page.locator("#reviewPacingPreset").selectOption("custom");
+  for (const id of ["reviewPacingFront", "reviewPacingAfterSpeech", "reviewPacingSilent"]) {
+    await page.locator(`#${id}`).fill("15");
+    await page.locator(`#${id}`).blur();
+  }
+  await page.locator("#settingsModal [data-close]").click();
+  await expect(page.locator("#settingsModal")).toBeHidden();
+}
+
+/** Import, open a deck, pick Review, choose the pace and Start. */
+async function openReview(page, name, { manual = true, slow = false } = {}) {
   await importDecks(page);
+  if (slow) await chooseSlowPacing(page);
   await page.locator(".home-deck-entry", { hasText: name }).click();
   await expect(page.locator("#practiceModal")).toBeVisible();
   await page.locator('.mode-card[data-mode="review"]').click();
@@ -45,48 +65,38 @@ async function openReview(page, name, { manual = true } = {}) {
   await expect(page.locator("#stage")).toBeVisible();
 }
 
-/** Import, open a deck and start Review auto, then Pause on the surface. */
+/** Start auto Review (slow) and Pause the running loop on the stage. */
 async function openPausedAutoReview(page, name) {
-  await importDecks(page);
-  await page.locator(".home-deck-entry", { hasText: name }).click();
-  await expect(page.locator("#practiceModal")).toBeVisible();
-  await page.locator('.mode-card[data-mode="review"]').click();
-  await expect(page.locator("#paceControl")).toBeVisible();
-  await page.evaluate(() => document.getElementById("btnReviewPause").click());
-  await page.locator("#btnStart").click();
-  await expect(page.locator("#stage")).toBeVisible();
+  await openReview(page, name, { manual: false, slow: true });
+  await expect(page.locator("#btnReviewPause")).toBeVisible();
+  await page.locator("#btnReviewPause").click();
+  await expect(page.locator("#btnReviewPlay")).toBeVisible();
 }
 
-/** Seed a slow pacing default so auto-playing states are deterministic. */
-async function seedSlowPacing(page) {
-  await page.addInitScript(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem("reflex_v3") || "{}");
-      raw.prefs = { ...(raw.prefs || {}), review: { preset: "custom", custom: { front: 15, afterSpeech: 15, silent: 15 } } };
-      localStorage.setItem("reflex_v3", JSON.stringify(raw));
-    } catch {}
-  });
-  await page.reload();
-  await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
-}
+const barDuration = (page) =>
+  page.evaluate(() =>
+    getComputedStyle(document.querySelector(".pacing-countdown-bar__fill")).animationDuration
+  );
 
 /**
- * Focus the first visible player control, then Tab and collect the ids of the
- * player controls reached, in order. Hidden controls are skipped by the browser,
- * so this is exactly the Tab order a screen-reader user would walk.
+ * Tab into the player from the safety-lock glyph (the focusable just before the
+ * layer) and collect the ids of the player controls reached, in order. Hidden
+ * controls are skipped by the browser, so this is the Tab order a screen-reader
+ * user would walk — the first control is reached by Tab, not by `.focus()`.
  */
 async function tabThroughControls(page) {
-  await page.evaluate(() => {
-    const layer = document.getElementById("reviewControls");
-    const first = [...layer.querySelectorAll("button")].find((b) => !b.hidden);
-    first?.focus();
-  });
+  await page.locator("#safetyLockGlyph").focus();
   const order = [];
-  for (let i = 0; i < 8; i += 1) {
-    const id = await page.evaluate(() => document.activeElement?.id || "");
-    if (!id.startsWith("btnReview")) break;
-    order.push(id);
+  let entered = false;
+  for (let i = 0; i < 12; i += 1) {
     await page.keyboard.press("Tab");
+    const id = await page.evaluate(() => document.activeElement?.id || "");
+    if (id.startsWith("btnReview")) {
+      entered = true;
+      order.push(id);
+    } else if (entered || i > 5) {
+      break;
+    }
   }
   return order;
 }
@@ -132,18 +142,21 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
   });
 
   test("@ui Tab reaches the controls while auto plays", async ({ page }) => {
-    await seedSlowPacing(page);
-    await importDecks(page);
-    await page.locator(".home-deck-entry", { hasText: "Review Two Cards" }).click();
-    await expect(page.locator("#practiceModal")).toBeVisible();
-    await page.locator('.mode-card[data-mode="review"]').click();
-    await page.locator("#btnStart").click();
-    await expect(page.locator("#stage")).toBeVisible();
-
-    // Auto, playing, front: Skip and Pause only.
-    await expect(page.locator("#btnReviewPause")).toBeVisible();
-    await expect(page.locator("#btnReviewSkip")).toBeVisible();
+    await openReview(page, "Review Two Cards", { manual: false, slow: true });
+    // Auto, playing, front: Skip and Pause only. The 15s hold guarantees the card
+    // is still on its front while the test steps the controls.
+    await expect(page.locator("#pacingBar")).toBeVisible();
+    expect(await barDuration(page)).toBe("15s");
     expect(await tabThroughControls(page)).toEqual(["btnReviewSkip", "btnReviewPause"]);
+
+    // Reach auto-playing revealed deterministically: pause, reveal, play.
+    await page.locator("#btnReviewPause").click();
+    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    await page.locator("#btnReviewPlay").click();
+    await expect(page.locator("#btnReviewPause")).toBeVisible();
+    // Auto-playing revealed is Pause only.
+    expect(await tabThroughControls(page)).toEqual(["btnReviewPause"]);
   });
 
   test("@ui Tab reaches the controls when auto is paused", async ({ page }) => {
@@ -159,26 +172,47 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
     expect(await tabThroughControls(page)).toEqual(["btnReviewNext", "btnReviewPrev", "btnReviewPlay"]);
   });
 
-  test("@ui activating Reveal moves focus to Next", async ({ page }) => {
+  test("@ui activating a control that hides moves focus by the general rule", async ({ page }) => {
     await openReview(page, "Review Two Cards");
+    // Reveal hides; focus lands on the first usable control, Next.
     await page.locator("#btnReviewReveal").focus();
-    await expectFocused(page.locator("#btnReviewReveal"));
     await page.locator("#btnReviewReveal").press("Enter");
     await expect(page.locator("#cardReveal")).toBeVisible();
-    // The Reveal button is gone; focus lands on the first visible control, Next.
     await expectFocused(page.locator("#btnReviewNext"));
+
+    // Next deals the second card; on its front there is no forward entry, so
+    // Next hides and focus moves on to Reveal.
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    await expect(page.locator("#btnReviewNext")).toBeHidden();
+    await expectFocused(page.locator("#btnReviewReveal"));
+  });
+
+  test("@ui activating a control that disables moves focus, and Skip keeps it", async ({ page }) => {
+    await openReview(page, "Review Two Cards");
+    // Step to the second card, reveal it, then step back to the first: Previous
+    // disables at the first entry, so focus leaves it for Reveal.
+    await page.locator("#btnReviewReveal").click();
+    await page.locator("#btnReviewNext").click();
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    await page.locator("#btnReviewReveal").click();
+    await page.locator("#btnReviewPrev").focus();
+    await expectFocused(page.locator("#btnReviewPrev"));
+    await page.locator("#btnReviewPrev").press("Enter");
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    await expect(page.locator("#btnReviewPrev")).toHaveAttribute("aria-disabled", "true");
+    await expectFocused(page.locator("#btnReviewReveal"));
+
+    // A control that stays usable keeps focus: Skip deals a fresh card and stays.
+    await page.locator("#btnReviewSkip").focus();
+    await page.locator("#btnReviewSkip").press("Enter");
+    await expectFocused(page.locator("#btnReviewSkip"));
   });
 
   test("@ui the Pause / Play toggle keeps focus", async ({ page }) => {
-    await seedSlowPacing(page);
-    await importDecks(page);
-    await page.locator(".home-deck-entry", { hasText: "Review Two Cards" }).click();
-    await expect(page.locator("#practiceModal")).toBeVisible();
-    await page.locator('.mode-card[data-mode="review"]').click();
-    await page.locator("#btnStart").click();
-    await expect(page.locator("#stage")).toBeVisible();
-
+    await openReview(page, "Review Two Cards", { manual: false, slow: true });
     await expect(page.locator("#btnReviewPause")).toBeVisible();
+    expect(await barDuration(page)).toBe("15s");
     await page.locator("#btnReviewPause").focus();
     await page.locator("#btnReviewPause").press("Enter");
     await expect(page.locator("#btnReviewPlay")).toBeVisible();
@@ -200,28 +234,75 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
     await expectFocused(prev);
     // Activating it does nothing (no move, no reveal). Playwright's own
     // actionability treats aria-disabled as disabled, so drive it the way a
-    // browser does: keyboard Enter and a raw click event.
+    // browser does: keyboard Enter, keyboard Space and a raw click event.
     await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
     await page.evaluate(() => document.getElementById("btnReviewPrev").click());
     await page.waitForTimeout(300);
     expect(await page.locator("#cardPrompt").innerText()).toBe(first);
     await expect(page.locator("#cardReveal")).toBeHidden();
   });
 
-  test("@ui the live region and controls expose the expected accessibility tree", async ({ page }) => {
+  test("@ui the accessibility tree exposes the controls and keeps the live region clean", async ({ page }) => {
+    // Manual, front.
     await openReview(page, "Review Two Cards");
-
-    const controlsTree = await page.locator("#reviewControls").ariaSnapshot();
-    // The names a screen reader reads, in the state shown.
+    let controlsTree = await page.locator("#reviewControls").ariaSnapshot();
+    expect(controlsTree).toContain('group "Review controls"');
     expect(controlsTree).toContain('button "Reveal"');
-    expect(controlsTree).toContain('button "Previous"');
     expect(controlsTree).toContain('button "Skip"');
     // aria-disabled keeps Previous in the tree as a disabled button (not removed).
     expect(controlsTree).toMatch(/button "Previous" \[disabled\]/);
+    expect(controlsTree).not.toContain('button "Next"'); // no forward entry yet
+    expect(controlsTree).not.toContain('button "Pause"');
+    expect(controlsTree).not.toContain('button "Play"');
 
-    const cardTree = await page.locator("#card").ariaSnapshot();
+    // Manual, revealed: Next and Previous, and a clean card live region.
+    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    controlsTree = await page.locator("#reviewControls").ariaSnapshot();
+    expect(controlsTree).toContain('button "Next"');
+    expect(controlsTree).toContain('button "Previous"');
+    expect(controlsTree).not.toContain('button "Reveal"');
+    expect(controlsTree).not.toContain('button "Skip"');
+    const revealedCard = await page.locator("#card").ariaSnapshot();
+    expect(revealedCard).toContain("Answer"); // the reveal block is exposed
     for (const name of ["Reveal", "Next", "Previous", "Skip", "Pause", "Play"]) {
-      expect(cardTree).not.toContain(`"${name}"`);
+      expect(revealedCard).not.toContain(`"${name}"`);
     }
+  });
+
+  test("@ui the accessibility tree exposes the auto controls in each auto state", async ({ page }) => {
+    // Auto, playing, front: Skip and Pause.
+    await openReview(page, "Review Two Cards", { manual: false, slow: true });
+    await expect(page.locator("#pacingBar")).toBeVisible();
+    expect(await barDuration(page)).toBe("15s");
+    let tree = await page.locator("#reviewControls").ariaSnapshot();
+    expect(tree).toContain('group "Review controls"');
+    expect(tree).toContain('button "Pause"');
+    expect(tree).toContain('button "Skip"');
+    expect(tree).not.toContain('button "Reveal"');
+    expect(tree).not.toContain('button "Next"');
+    expect(tree).not.toContain('button "Play"');
+
+    // Reach auto-playing revealed deterministically: pause, reveal, play.
+    await page.locator("#btnReviewPause").click();
+    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    await page.locator("#btnReviewPlay").click();
+    await expect(page.locator("#btnReviewPause")).toBeVisible();
+    // Auto, playing, revealed: Pause only.
+    tree = await page.locator("#reviewControls").ariaSnapshot();
+    expect(tree).toContain('button "Pause"');
+    expect(tree).not.toContain('button "Skip"');
+
+    // Auto, paused, revealed: Next, Previous (disabled), Play.
+    await page.locator("#btnReviewPause").click();
+    await expect(page.locator("#btnReviewPlay")).toBeVisible();
+    tree = await page.locator("#reviewControls").ariaSnapshot();
+    expect(tree).toContain('button "Next"');
+    expect(tree).toMatch(/button "Previous" \[disabled\]/);
+    expect(tree).toContain('button "Play"');
+    expect(tree).not.toContain('button "Reveal"');
+    expect(tree).not.toContain('button "Pause"');
   });
 });

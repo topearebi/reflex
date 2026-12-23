@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Store } from "../js/state.js";
 import { RecallEngine } from "../js/engine.js";
-import { MODES, Routes, deckCapabilities, DeckContent } from "../js/routes.js";
+import { MODES, Routes, routesForDeck, deckCapabilities, DeckContent } from "../js/routes.js";
 import { generateCloze, hasLegacyCloze } from "../js/cloze.js";
 
 // #109: inside Drill the card's shape decides the render. A sentence card with an
@@ -110,8 +110,43 @@ test("#109 'Least practised' picks among the author-validated blanks only, never
   assert.ok(cloze.tokens.some((t) => t.isTarget && t.text === "quick"));
 });
 
-test("#109 a sentence with no validated target returns no structure (validated-only mode)", () => {
+test("#109 'Least practised' chooses among several validated blanks and prefers the marked occurrence", () => {
+  // Two legacy marks: the ledger may pick either.
+  const twoMarks = { prompt: "The {{c1::quick}} {{c2::fox}} jumps.", answer: "quick" };
+  const pickFox = generateCloze(twoMarks, { ledger: { getLeastDrilledToken: () => "fox" }, validatedOnly: true, strategy: "least" });
+  assert.equal(pickFox.target, "fox");
+  assert.equal(pickFox.tokens.find((t) => t.isTarget).index, 2, "the second marked token is blanked");
+
+  // A word that occurs twice, only one marked: the ledger's text must resolve to
+  // the author-marked occurrence, not the unmarked twin.
+  const dup = { prompt: "le {{c1::chat}} et le chat", answer: "" };
+  const chosen = generateCloze(dup, { ledger: { getLeastDrilledToken: () => "chat" }, validatedOnly: true, strategy: "least" });
+  assert.equal(chosen.targetIndex, 1, "the marked occurrence wins over the unmarked twin");
+});
+
+test("#109 a plain sentence with an answer-matched token blanks; with no match it stays direct recall", () => {
+  const matched = generateCloze({ prompt: "El sol brilla en el cielo.", answer: "sol" }, { validatedOnly: true });
+  assert.equal(matched.target, "sol", "an author answer that is a token is valid without markup");
   assert.equal(generateCloze({ prompt: "Le chat est sur la table.", answer: "chien" }, { validatedOnly: true }), null);
+});
+
+test("#109 an explicit target or targetIndex is a validated target; a one-word cognate is not blanked", () => {
+  const card = { prompt: "El sol brilla en el cielo.", answer: "" };
+  assert.equal(generateCloze(card, { target: "sol", validatedOnly: true }).target, "sol");
+  assert.equal(generateCloze(card, { targetIndex: 5, validatedOnly: true }).target, "cielo");
+  // A single-word "sentence" equal to its own answer must not blank its prompt.
+  assert.equal(generateCloze({ prompt: "orange", answer: "orange" }, { validatedOnly: true }), null);
+});
+
+test("#109 the card-level hint survives validated-only cloze generation", () => {
+  const cloze = generateCloze(
+    { prompt: "The {{c1::quick}} brown fox.", answer: "quick", subtitle: "fast / nimble" },
+    { validatedOnly: true }
+  );
+  assert.equal(cloze.hint, "fast / nimble");
+  // A token-level hint still wins.
+  const tokenHint = generateCloze({ prompt: "She {{c1::study::learn}} Spanish.", answer: "study" }, { validatedOnly: true });
+  assert.equal(tokenHint.hint, "learn");
 });
 
 test("#109 Drill offers a Blank option (Deck's word / Least practised) mapping to the two blank routes", () => {
@@ -120,6 +155,26 @@ test("#109 Drill offers a Blank option (Deck's word / Least practised) mapping t
   assert.deepEqual(drill.options.map((o) => o.label), ["Deck's word", "Least practised"]);
   assert.deepEqual(drill.options.map((o) => o.route), [Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE]);
   assert.equal(drill.options[0].id, "word", "Deck's word is the default strategy");
+});
+
+test("#109 the blank strategy re-prepares the card and is never persisted", () => {
+  const store = storeWith(SENTENCE_DECK);
+  const engine = new RecallEngine(store);
+  withZeroRandom(() => engine.next());
+  assert.equal(engine.blankStrategy, "word");
+  engine.setBlankStrategy("least");
+  assert.equal(engine.blankStrategy, "least");
+  assert.equal(store.state.prefs.blankStrategy, undefined, "the strategy is in memory only (#112)");
+  engine.setBlankStrategy("word");
+  assert.equal(engine.blankStrategy, "word");
+});
+
+test("#109 a word deck declares no sentence field and prepares no blank", () => {
+  assert.equal(deckCapabilities(WORD_DECK).content, DeckContent.TERMS);
+  const store = storeWith(WORD_DECK);
+  const engine = new RecallEngine(store);
+  engine.next();
+  assert.equal(engine.card.cloze, undefined, "a word deck is direct recall");
 });
 
 test("#109 the six built-in decks map to their Drill render (Test Matrix 1)", () => {
@@ -133,17 +188,23 @@ test("#109 the six built-in decks map to their Drill render (Test Matrix 1)", ()
   };
   for (const [id, content] of Object.entries(expected)) {
     const deck = JSON.parse(read(`data/${id}.json`));
-    assert.equal(deckCapabilities(deck).content, content, `${id} must map to ${content}`);
-  }
-  // Only the sentence deck offers the two cloze (blank) routes.
-  const clozeDeck = JSON.parse(read("data/bilingual-cloze.json"));
-  assert.equal(deckCapabilities(clozeDeck).content, DeckContent.SENTENCES);
-});
+    assert.equal(deckCapabilities(deck).content, content, `${id} capability`);
+    const cloze = routesForDeck(deck).find((r) => r.value === Routes.CONTEXT_CLOZE);
+    assert.equal(cloze.available, content === DeckContent.SENTENCES, `${id} cloze route availability`);
 
-test("#109 renderModeCards shows the Drill blank chips only on a sentence deck", () => {
-  const app = read("js/app.js");
-  assert.match(app, /deckCapabilities\(deck\)\.content === DeckContent\.SENTENCES/,
-    "the blank chips must be gated on a sentence deck");
-  assert.match(app, /const modeOptions = mode\.id === "drill" && !sentenceDeck \? \[\] : mode\.options/,
-    "a word deck must fall back to the bare Drill card");
+    // The render the engine actually produces: the sentence deck blanks its
+    // first card; every term deck stays direct recall.
+    const store = new Store();
+    store.builtIn = { [id]: deck };
+    store.builtInOrder = [id];
+    store.state.prefs.currentDeckId = id;
+    const engine = new RecallEngine(store);
+    engine.next();
+    assert.ok(engine.card, `${id} deals a card`);
+    if (content === DeckContent.SENTENCES) {
+      assert.ok(engine.card.cloze && engine.card.cloze.target, `${id} renders a blank`);
+    } else {
+      assert.equal(engine.card.cloze, undefined, `${id} renders direct recall`);
+    }
+  }
 });

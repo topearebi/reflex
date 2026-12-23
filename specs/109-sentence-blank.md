@@ -43,7 +43,7 @@ renders as **direct recall** — even inside the same deck. The blank is the
    - Expose `validatedTargetToken(card, options)` (a thin helper) if the app needs it, but the engine can call `generateCloze` directly.
 2. **`js/engine.js` — the card's shape decides the render.** In `#prepareCard`, generate the cloze with `{ ledger, validatedOnly: true, strategy: this.blankStrategy }`; set `card.cloze` only when a validated target exists, so a sentence card with none stays direct recall and is never skipped. Adding `blankStrategy` (default `"word"`) and `setBlankStrategy(strategy)` (re-prepares the current card) keeps the mechanic per-session and unpersisted (#112).
 3. **`js/routes.js` — the blank option under Drill.** Give the `drill` mode `optionLabel: "Blank"` and `options: [{ Deck's word → contextual-cloze }, { Least practised → variable-cloze }]`. It is the mode's variant, rendered only where §4 allows.
-4. **`js/app.js` — offer the blank option only on a sentence deck; pick the route.** In `renderModeCards`, compute `sentenceDeck = deckCapabilities(deck).content === SENTENCES`; show Drill's option chips only when `sentenceDeck` (else the bare mode radio). `#drillRoute` returns the blank route for a sentence deck (`variable-cloze` when `blankStrategy === "least"`, else `contextual-cloze`) and keeps the field-driven `reflex`/`strict-production` for a word deck. On the `route` change, set `this.blankStrategy` and `this.engine.setBlankStrategy(...)`.
+4. **`js/app.js` — offer the blank option only on a sentence deck; pick the route.** In `renderModeCards`, compute `sentenceDeck = deckCapabilities(deck).content === SENTENCES`; show Drill's option chips only when `sentenceDeck` (else the bare mode radio). The chips set an in-memory `blankStrategy` (`"word"`/`"least"`) and `engine.setBlankStrategy(...)`; the **session route stays the field-driven Drill route** (`#drillRoute` = `reflex`/`strict-production`), so a word card in a mixed deck keeps its direct-recall chrome (the answer row is never suppressed by a cloze route). A chip's radio checks only while Drill is the active mode, and choosing a chip while another mode is active switches back to `#drillRoute()`.
 5. **Spec + `CHANGELOG.md` + the version number** if an asset changes; the `#99` spec's Build section records that #109 is built.
 
 ## Tests                (one per criterion)
@@ -52,7 +52,7 @@ renders as **direct recall** — even inside the same deck. The blank is the
 - **B (word-only card in the same deck → direct recall, grades).** Unit: a mixed deck — the sentence card gets `card.cloze`, the word-only card has no `card.cloze`; the engine's `input()` still advances on the word card's answer.
 - **C (Blank option, validated only).** Unit: `MODES[0].optionLabel === "Blank"` with `Deck's word`/`Least practised` → the two cloze routes; "Least practised" with a ledger over a card whose sentence has one validated mark and other targetable tokens returns the **mark**, not a random token.
 - **D (no validated target → direct recall).** Unit: a `sentence`-field card whose answer is not a token gets no `card.cloze` and is not skipped.
-- **E (word-only deck → no blank option).** Unit: for each of the five word built-ins, `deckCapabilities(deck).content === TERMS` and `renderModeCards` shows no Drill option chips (assert the guard `sentenceDeck` in source + a rendering check in the browser spec).
+- **E (word-only deck → no blank option).** Unit: the word deck is `TERMS` and the engine prepares no blank; the browser spec checks the Drill card carries no `.mode-opt` chips.
 - **F (browser, mixed deck).** `tests/browser/` — a fixture deck with a sentence card and a word-only card: Drill renders the first as a `.cloze-sentence` with a blank input and the second as plain text; both grade and advance; the Blank chips appear on the sentence deck and not on a word deck.
 - **G (six built-ins map).** Unit: `bilingual-cloze` → `SENTENCES`; the other five → `TERMS`; assert each deck's Drill render (word vs sentence) completes Test Matrix 1.
 
@@ -64,5 +64,5 @@ renders as **direct recall** — even inside the same deck. The blank is the
 
 ## Open questions
 
-- A **native-script sentence deck** (a `sentence` field whose writing target needs composing) would take the blank route for its word cards too, losing IME on those. No built-in deck is both. Left for #100/#104 if it becomes real.
 - The `{{c1::}}` speech defect on the built-in `bilingual-cloze` is **#107**, not this card.
+- The Drills blank chips name the two cloze **routes** (`contextual-cloze`/`variable-cloze`) for the checked state, but the session route stays field-driven; if #100/#104 later need the route itself to move, that coupling is theirs.

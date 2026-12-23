@@ -1281,12 +1281,16 @@ class App {
     el.routeList?.addEventListener("change", (e) => {
       if (e.target?.name === "route" && e.target.value) {
         // The Drill blank chips pick the target strategy (#109); the strategy is
-        // in memory only (the route is not persisted, #112). The session route
-        // stays the field-driven Drill route, so a word card in a mixed deck
-        // still types from memory with its answer row visible.
+        // in memory only (the route is not persisted, #112). Selecting a chip
+        // while another mode is active returns to Drill (the session route stays
+        // the field-driven Drill route, so a word card in a mixed deck still
+        // types from memory with its answer row visible).
         if (e.target.value === Routes.CONTEXT_CLOZE || e.target.value === Routes.VARIABLE_CLOZE) {
           this.blankStrategy = e.target.value === Routes.VARIABLE_CLOZE ? "least" : "word";
           this.engine.setBlankStrategy?.(this.blankStrategy);
+          if (modeForRoute(this.routeController.activeRoute).id !== "drill") {
+            this.routeController.switchRoute(this.#drillRoute());
+          }
           this.renderModeCards(this.store.currentDeck);
           return;
         }
@@ -1579,10 +1583,12 @@ class App {
           input.name = "route";
           input.className = "mode-card__radio";
           input.value = o.route;
-          // A Drill blank chip checks on the chosen strategy (#109); any other
-          // mode checks on the active route.
+          // A Drill blank chip checks only when Drill is the active mode (#109),
+          // so selecting Review does not leave a Drill chip and Review both
+          // checked under the same radio group.
+          const drillActive = modeForRoute(current).id === "drill";
           const chosen = mode.id === "drill" ? this.#blankRoute() : current;
-          input.checked = o.route === chosen && o.info?.available;
+          input.checked = (mode.id === "drill" ? drillActive && o.route === chosen : o.route === current) && o.info?.available;
           input.disabled = !o.info?.available;
           if (!o.info?.available && o.info?.reason) lab.title = o.info.reason;
           const span = document.createElement("span");
@@ -1600,7 +1606,7 @@ class App {
         input.name = "route";
         input.className = "mode-card__radio";
         input.value = first.route;
-        input.checked = modeOptions.length ? first.route === current : mode.routes.includes(current);
+        input.checked = mode.routes.includes(current);
         input.disabled = !first.info?.available;
         card.append(input);
       }

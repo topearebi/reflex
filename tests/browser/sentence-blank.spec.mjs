@@ -31,35 +31,42 @@ async function importMixed(page) {
   });
 }
 
+async function openMixed(page) {
+  await importMixed(page);
+  await page.locator(".home-deck-entry", { hasText: "Sentence Mixed Test" }).click();
+  await expect(page.locator("#practiceModal")).toBeVisible();
+}
+
 test.describe("@ui @drill a sentence card is a fill-in-the-blank inside Drill (#109)", () => {
   test("@ui one mixed deck renders the sentence card as a blank and the word card as direct recall, grading both", async ({ page }) => {
-    await importMixed(page);
-    await page.locator(".home-deck-entry", { hasText: "Sentence Mixed Test" }).click();
-    await expect(page.locator("#practiceModal")).toBeVisible();
+    await openMixed(page);
     await page.locator("#btnStart").click();
     await expect(page.locator("#stage")).toBeVisible();
 
     // Walk the endless run answering both card kinds until both renders are seen.
+    // Each answer must advance the card (the prompt changes to the other one).
     const seen = new Set();
     for (let i = 0; i < 24 && seen.size < 2; i++) {
+      const before = (await page.locator("#cardPrompt").innerText()).trim();
       const blank = page.locator("#cardPrompt .cloze-input");
       if (await blank.count()) {
         seen.add("sentence");
+        expect(before).toContain("fox"); // the rendered sentence, with the blank inline
         await blank.fill("quick");
       } else {
         seen.add("word");
+        expect(before).toBe("bonjour"); // a word card is direct recall, no blank
         await page.locator("#answerInput").fill("hello");
       }
-      await page.waitForTimeout(350);
+      // Grading advances the card: the prompt becomes the other card.
+      await expect.poll(() => page.locator("#cardPrompt").innerText(), { timeout: 4000 }).not.toBe(before);
     }
     expect([...seen].sort()).toEqual(["sentence", "word"]);
   });
 
   test("@ui the Drill blank option shows only on a sentence deck", async ({ page }) => {
     // The mixed deck declares a `sentence` field, so Drill carries the two chips.
-    await importMixed(page);
-    await page.locator(".home-deck-entry", { hasText: "Sentence Mixed Test" }).click();
-    await expect(page.locator("#practiceModal")).toBeVisible();
+    await openMixed(page);
     const drillOpts = page.locator('.mode-card[data-mode="drill"] .mode-opt');
     await expect(drillOpts).toHaveCount(2);
     await expect(drillOpts.nth(0)).toContainText("Deck's word");
@@ -73,5 +80,23 @@ test.describe("@ui @drill a sentence card is a fill-in-the-blank inside Drill (#
     await expect(page.locator("#practiceModal")).toBeVisible();
     await expect(page.locator('.mode-card[data-mode="drill"] .mode-opt')).toHaveCount(0);
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("reflex");
+  });
+
+  test("@ui choosing a Drill blank chip returns to Drill after Review, with one radio checked", async ({ page }) => {
+    await openMixed(page);
+    // Select Review: exactly one radio is checked (Review's).
+    await page.locator('.mode-card[data-mode="review"]').click();
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveCount(1);
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("sensory-flash");
+
+    // Clicking a Drill blank chip must leave Review and re-check the chip alone.
+    await page.locator('.mode-card[data-mode="drill"] .mode-opt').nth(1).click();
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveCount(1);
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("variable-cloze");
+
+    // "Deck's word" switches the strategy back.
+    await page.locator('.mode-card[data-mode="drill"] .mode-opt').nth(0).click();
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("contextual-cloze");
+    await expect(page.locator("#practiceModal [data-close]").first()).toBeVisible();
   });
 });

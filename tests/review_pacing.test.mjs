@@ -26,6 +26,11 @@ test("#116 the presets are Classic 2.0/0.7/2.0 (default), Normal and Slow", () =
   assert.deepEqual(REVIEW_PRESETS.classic, { front: 2.0, afterSpeech: 0.7, silent: 2.0 });
   assert.deepEqual(REVIEW_PRESETS.normal, { front: 3.5, afterSpeech: 1.5, silent: 3.5 });
   assert.deepEqual(REVIEW_PRESETS.slow, { front: 5.0, afterSpeech: 3.0, silent: 6.0 });
+  for (const preset of Object.values(REVIEW_PRESETS)) {
+    for (const v of Object.values(preset)) {
+      assert.ok(v >= REVIEW_MIN_SECONDS && v <= REVIEW_MAX_SECONDS, `preset ${v} is within 0.5–15s`);
+    }
+  }
 });
 
 test("#116 an old save with no prefs.review, a non-object and an unknown preset all load Classic", () => {
@@ -42,15 +47,19 @@ test("#116 every value clamps to 0.5-15s and a bad slot falls back to the Classi
   const tooBig = normalizeReviewPref({ preset: "custom", custom: { front: 99, afterSpeech: 0.1, silent: 20 } });
   assert.deepEqual(tooBig.custom, { front: REVIEW_MAX_SECONDS, afterSpeech: REVIEW_MIN_SECONDS, silent: REVIEW_MAX_SECONDS });
 
-  for (const bad of [0, -3, NaN, Infinity, "2", null, undefined]) {
-    const got = normalizeReviewPref({ preset: "custom", custom: { front: bad, afterSpeech: 1, silent: 1 } });
-    assert.equal(got.custom.front, REVIEW_PRESETS.classic.front, `front ${String(bad)} falls back to Classic`);
+  for (const slot of ["front", "afterSpeech", "silent"]) {
+    for (const bad of [0, -3, NaN, Infinity, -Infinity, "2", null, undefined]) {
+      const got = normalizeReviewPref({ preset: "custom", custom: { front: 1, afterSpeech: 1, silent: 1, [slot]: bad } });
+      assert.equal(got.custom[slot], REVIEW_PRESETS.classic[slot], `${slot} ${String(bad)} falls back to Classic`);
+    }
   }
 });
 
 test("#116 reviewPacingMs reads a preset's table and a custom's normalised slots (in ms)", () => {
   assert.deepEqual(reviewPacingMs({ preset: "classic" }), { front: 2000, afterSpeech: 700, silent: 2000 });
+  assert.deepEqual(reviewPacingMs({ preset: "normal" }), { front: 3500, afterSpeech: 1500, silent: 3500 });
   assert.deepEqual(reviewPacingMs({ preset: "slow" }), { front: 5000, afterSpeech: 3000, silent: 6000 });
+  assert.deepEqual(reviewPacingMs(undefined), { front: 2000, afterSpeech: 700, silent: 2000 });
   assert.deepEqual(
     reviewPacingMs({ preset: "custom", custom: { front: 4, afterSpeech: 2.5, silent: 9 } }),
     { front: 4000, afterSpeech: 2500, silent: 9000 }
@@ -74,11 +83,29 @@ test("#116 the store persists the shape under prefs.review, never the strictness
   assert.equal(store.reviewPref.preset, "custom");
 });
 
-test("#116 a store with no stored prefs.review reads Classic (old-save default)", () => {
-  const store = new Store();
-  // Simulate an old save: prefs present but with no `review` key.
-  store.state.prefs = { currentDeckId: "", decks: {}, run: { mode: "zen", size: 10 } };
-  assert.deepEqual(store.reviewPref, { preset: "classic", custom: { front: 2.0, afterSpeech: 0.7, silent: 2.0 } });
+test("#116 an old localStorage save with no prefs.review loads Classic", () => {
+  const prev = globalThis.localStorage;
+  globalThis.localStorage = {
+    store: {
+      reflex_v3: JSON.stringify({ version: 3, prefs: { currentDeckId: "", decks: {}, run: { mode: "zen", size: 10 } } })
+    },
+    getItem(k) {
+      return Object.prototype.hasOwnProperty.call(this.store, k) ? this.store[k] : null;
+    },
+    setItem(k, v) {
+      this.store[k] = String(v);
+    },
+    removeItem(k) {
+      delete this.store[k];
+    }
+  };
+  try {
+    const store = new Store();
+    assert.deepEqual(store.reviewPref, { preset: "classic", custom: { front: 2.0, afterSpeech: 0.7, silent: 2.0 } });
+  } finally {
+    if (prev === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prev;
+  }
 });
 
 test("#116 setReviewPref announces review-pacing-changed", () => {
@@ -114,6 +141,18 @@ test("#116 setPacing adopts finite ms and ignores bad values", () => {
   assert.equal(controller.pacing.front, 5000);
   assert.equal(controller.pacing.afterSpeech, REVEAL_HOLD_MS, "a non-positive value falls back");
   assert.equal(controller.pacing.silent, REVEAL_SILENT_HOLD_MS);
+
+  for (const bad of [NaN, Infinity, "5000", undefined, null]) {
+    controller.setPacing({ front: bad, afterSpeech: bad, silent: bad });
+    assert.deepEqual(controller.pacing, {
+      front: PACING_COUNTDOWN_MS,
+      afterSpeech: REVEAL_HOLD_MS,
+      silent: REVEAL_SILENT_HOLD_MS
+    });
+  }
+  // A null/primitive argument must not throw.
+  controller.setPacing(null);
+  assert.equal(controller.pacing.front, PACING_COUNTDOWN_MS);
 });
 
 test("#116 the configured front hold arms the timer and reveals on expiry", (t) => {
@@ -126,6 +165,54 @@ test("#116 the configured front hold arms the timer and reveals on expiry", (t) 
   assert.equal(controller.phase, "answering", "short of the configured front hold, nothing reveals");
   t.mock.timers.tick(1);
   assert.equal(controller.phase, "revealed", "the configured front hold reveals the card");
+  controller.cancelTimers();
+});
+
+test("#116 scheduleAdvance uses the configured back holds (afterSpeech on a spoken finish, silent otherwise)", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const [status, holdKey] of [["finished", "afterSpeech"], ["cancelled", "silent"]]) {
+    const audio = {
+      playCurrent: () => Promise.resolve({ status }),
+      stopAll() {},
+      preloadQueue() {},
+      retainStumbled() {},
+      clearStumbled() {}
+    };
+    const controller = new RouteController({ store: null, audio, defaultRoute: Routes.SENSORY_FLASH });
+    const events = [];
+    controller.addEventListener("advance", () => events.push("advance"));
+    const holds = { afterSpeech: 5000, silent: 9000 };
+    controller.setPacing({ front: 2000, ...holds });
+
+    controller.mountCard({ id: "c1", prompt: "a", answer: "b" });
+    controller.revealCard("tap");
+    await Promise.resolve();
+
+    const hold = holds[holdKey];
+    t.mock.timers.tick(hold - 1);
+    assert.deepEqual(events, [], `${holdKey}: no advance before ${hold}ms`);
+    t.mock.timers.tick(1);
+    assert.deepEqual(events, ["advance"], `${holdKey}: advances at ${hold}ms`);
+    controller.cancelTimers();
+  }
+});
+
+test("#116 resume (pause then play) on a revealed card uses the configured silent hold", (t) => {
+  const controller = new RouteController({ store: null, audio: mockAudio(), defaultRoute: Routes.SENSORY_FLASH });
+  const events = [];
+  controller.addEventListener("advance", () => events.push("advance"));
+  controller.setPacing({ front: 2000, afterSpeech: 700, silent: 9000 });
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  controller.mountCard({ id: "c1", prompt: "a", answer: "b" });
+  controller.revealCard("tap"); // spoken finish arms the 700ms hold
+  controller.pause(); // cancels it, freezing on the revealed face
+  controller.play(); // resume: scheduleAdvance(null) -> the silent hold
+
+  t.mock.timers.tick(800); // past the old 700ms spoken hold, short of 9000ms
+  assert.deepEqual(events, [], "resume uses the silent hold, not the 700ms spoken one");
+  t.mock.timers.tick(9000 - 800);
+  assert.deepEqual(events, ["advance"], "the silent hold advances at the configured 9000ms");
   controller.cancelTimers();
 });
 

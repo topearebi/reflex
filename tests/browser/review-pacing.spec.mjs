@@ -87,9 +87,25 @@ test.describe("@ui @drill Review pacing settings (#116)", () => {
 
     await page.locator("#reviewPacingPreset").selectOption("custom");
     await expect(page.locator("#reviewPacingCustom")).toBeVisible();
-    await expect(page.locator("#reviewPacingFront")).toBeVisible();
-    await expect(page.locator("#reviewPacingAfterSpeech")).toBeVisible();
-    await expect(page.locator("#reviewPacingSilent")).toBeVisible();
+    // Accessible names come from the wrapping labels, not just the ids.
+    await expect(page.getByLabel("Front hold (seconds)")).toBeVisible();
+    await expect(page.getByLabel("Back hold after speech (seconds)")).toBeVisible();
+    await expect(page.getByLabel("Back hold when silent (seconds)")).toBeVisible();
+    await expect(page.getByLabel("Preset")).toBeVisible();
+
+    // The default Classic custom values (0.7s) are valid against the inputs.
+    const valid = await page.evaluate(() => {
+      const ids = ["reviewPacingFront", "reviewPacingAfterSpeech", "reviewPacingSilent"];
+      return ids.map((id) => document.getElementById(id).validity.valid);
+    });
+    expect(valid).toEqual([true, true, true]);
+
+    // An out-of-range value is clamped and written back.
+    await page.locator("#reviewPacingFront").fill("99");
+    await page.locator("#reviewPacingFront").blur();
+    await expect(page.locator("#reviewPacingFront")).toHaveValue("15");
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("reflex_v3") || "{}").prefs.review);
+    expect(stored.custom.front).toBe(15);
   });
 
   test("@ui a custom front hold persists a reload and drives the bar", async ({ page }) => {

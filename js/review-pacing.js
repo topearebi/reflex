@@ -63,9 +63,10 @@ export function normalizeReviewPref(pref) {
 export function reviewPacingMs(pref) {
   const { preset, custom } = normalizeReviewPref(pref);
   const seconds = preset === "custom" ? custom : REVIEW_PRESETS[preset];
+  // Clamp uniformly (no preset bypass) and round to whole ms.
   return {
-    front: seconds.front * 1000,
-    afterSpeech: seconds.afterSpeech * 1000,
-    silent: seconds.silent * 1000
+    front: Math.round(clampSeconds(seconds.front) * 1000),
+    afterSpeech: Math.round(clampSeconds(seconds.afterSpeech) * 1000),
+    silent: Math.round(clampSeconds(seconds.silent) * 1000)
   };
 }

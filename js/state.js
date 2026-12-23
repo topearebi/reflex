@@ -182,7 +182,7 @@ function emptyState() {
       decks: {},
       run: { mode: "zen", size: 10 },
       // Review pacing (#116): a global learner default, never prefs.decks[id].mode.
-      review: { preset: "classic", custom: { front: 2, afterSpeech: 0.7, silent: 2 } }
+      review: normalizeReviewPref()
     },
     sync: { lastSynced: null }
   };

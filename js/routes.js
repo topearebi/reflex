@@ -677,11 +677,12 @@ export class RouteController extends EventTarget {
    * next card or re-arm (Settings cannot be reached mid-Review).
    */
   setPacing(pacing = {}) {
+    const p = pacing && typeof pacing === "object" ? pacing : {};
     const pos = (v, fallback) => (Number.isFinite(v) && v > 0 ? v : fallback);
     this.pacing = {
-      front: pos(pacing.front, PACING_COUNTDOWN_MS),
-      afterSpeech: pos(pacing.afterSpeech, REVEAL_HOLD_MS),
-      silent: pos(pacing.silent, REVEAL_SILENT_HOLD_MS)
+      front: pos(p.front, PACING_COUNTDOWN_MS),
+      afterSpeech: pos(p.afterSpeech, REVEAL_HOLD_MS),
+      silent: pos(p.silent, REVEAL_SILENT_HOLD_MS)
     };
   }
 

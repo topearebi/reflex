@@ -80,7 +80,7 @@ test.describe("@audio #87 a deck can carry its own clip files", () => {
     // Open the deck, choose Audio Flashcards, run it.
     await page.locator(".home-deck-entry", { hasText: "Clip Test" }).click();
     await expect(page.locator("#practiceModal")).toBeVisible();
-    await page.locator('.mode-card[data-mode="audio"]').click();
+    await page.locator('.mode-card[data-mode="review"]').click();
     await page.locator("#btnStart").click();
     await expect(page.locator("#stage")).toBeVisible();
 
@@ -106,7 +106,7 @@ test.describe("@audio #87 a deck can carry its own clip files", () => {
 
     await page.locator(".home-deck-entry", { hasText: "Audio External" }).click();
     await expect(page.locator("#practiceModal")).toBeVisible();
-    await page.locator('.mode-card[data-mode="audio"]').click();
+    await page.locator('.mode-card[data-mode="review"]').click();
     await page.locator("#btnStart").click();
     await expect(page.locator("#stage")).toBeVisible();
     await page.locator("#sensoryTapSurface").click();

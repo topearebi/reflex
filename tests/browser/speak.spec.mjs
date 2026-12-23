@@ -112,7 +112,7 @@ test.describe("@audio card speaker button (#68)", () => {
   test("@audio the speaker button is hidden in Audio Flashcards (#68)", async ({ page }) => {
     await page.locator(".home-deck-entry", { hasText: "HSK 1" }).click();
     await expect(page.locator("#practiceModal")).toBeVisible();
-    await page.locator('.mode-card[data-mode="audio"]').click();
+    await page.locator('.mode-card[data-mode="review"]').click();
     await page.locator("#btnStart").click();
     await expect(page.locator("#stage")).toBeVisible();
     await expect(page.locator("#btnSpeak")).toBeHidden();

@@ -50,7 +50,7 @@ test.describe("@audio speech voice selection (#65) and language detection (#66)"
 
     await page.locator(".home-deck-entry", { hasText: "HSK 1" }).click();
     await expect(page.locator("#practiceModal")).toBeVisible();
-    await page.locator('.mode-card[data-mode="audio"]').click();
+    await page.locator('.mode-card[data-mode="review"]').click();
     await page.locator("#btnStart").click();
     await expect(page.locator("#stage")).toBeVisible();
 

@@ -20,24 +20,26 @@ export const Routes = Object.freeze({
 });
 
 export const ROUTE_LABELS = Object.freeze({
-  [Routes.REFLEX]: "Recall",
-  [Routes.CONTEXT_CLOZE]: "Cloze",
-  [Routes.VARIABLE_CLOZE]: "Cloze",
-  [Routes.SENSORY_FLASH]: "Audio Flashcards",
-  [Routes.STRICT_PRODUCTION]: "Recall"
+  [Routes.REFLEX]: "Drill",
+  [Routes.CONTEXT_CLOZE]: "Drill",
+  [Routes.VARIABLE_CLOZE]: "Drill",
+  [Routes.SENSORY_FLASH]: "Review",
+  [Routes.STRICT_PRODUCTION]: "Drill"
 });
 
 /**
  * One-line description and scoring tag per route, for the practice surface
  * (#28). `tag` is "scored" when a correct answer banks progress, "exposure"
- * when the route only shows the cards (Audio Flashcards, #25).
+ * when the route only shows the cards (Review, #25). The four Drill routes
+ * share one description: the card's shape, not the route, decides the render
+ * (#108).
  */
 export const ROUTE_BLURBS = Object.freeze({
   [Routes.REFLEX]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" },
-  [Routes.CONTEXT_CLOZE]: { text: "Fill one blank in the sentence.", tag: "scored" },
-  [Routes.VARIABLE_CLOZE]: { text: "Fill the blank that needs the most practice.", tag: "scored" },
-  [Routes.SENSORY_FLASH]: { text: "Hands-free: hear and see the card; not scored.", tag: "exposure" },
-  [Routes.STRICT_PRODUCTION]: { text: "Type the deck's own script from its reading; Enter commits.", tag: "scored" }
+  [Routes.CONTEXT_CLOZE]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" },
+  [Routes.VARIABLE_CLOZE]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" },
+  [Routes.SENSORY_FLASH]: { text: "Front then back: see and hear the card; not scored.", tag: "exposure" },
+  [Routes.STRICT_PRODUCTION]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" }
 });
 
 /** Display label for a route's scoring tag. */
@@ -47,47 +49,36 @@ export const ROUTE_TAG_LABELS = Object.freeze({
 });
 
 /**
- * The three modes the practice surface offers (#54), each an interaction with
- * optional variants. A mode's `routes` are the routes it can take; Recall's
- * route follows the field you type (the Card sides control picks the fields,
- * and a field that needs composing uses strict production / IME), Cloze picks
- * its blank (the deck's word or the least-practised token), Audio is fixed.
- * `optionLabel` is the heading for a variant control, or null when there is none.
+ * The two modes the practice surface offers (#108). A mode's `routes` are the
+ * routes it can take; Drill produces the answer and folds the four typed routes
+ * (its route follows the field you type and, for a sentence deck, the card's
+ * shape — the Card sides control picks the fields, and a field that needs
+ * composing uses strict production / IME). Review absorbs the card and takes the
+ * sensory-flash route. `optionLabel` is the heading for a variant control, or
+ * null when there is none.
  */
 export const MODES = Object.freeze([
   {
-    id: "recall",
-    label: "Recall",
+    id: "drill",
+    label: "Drill",
     blurb: "Type the answer from memory; it advances the moment it matches.",
     tag: "scored",
     optionLabel: null,
-    routes: [Routes.REFLEX, Routes.STRICT_PRODUCTION],
+    routes: [Routes.REFLEX, Routes.STRICT_PRODUCTION, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE],
     options: []
   },
   {
-    id: "cloze",
-    label: "Cloze",
-    blurb: "Fill one blank in the sentence.",
-    tag: "scored",
-    optionLabel: "Blank",
-    routes: [Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE],
-    options: [
-      { id: "word", label: "Deck's word", route: Routes.CONTEXT_CLOZE },
-      { id: "least", label: "Least practised", route: Routes.VARIABLE_CLOZE }
-    ]
-  },
-  {
-    id: "audio",
-    label: "Audio Flashcards",
-    blurb: "Hands-free: hear and see the card; not scored.",
+    id: "review",
+    label: "Review",
+    blurb: "Front then back: see and hear the card; not scored.",
     tag: "exposure",
     optionLabel: null,
     routes: [Routes.SENSORY_FLASH],
-    options: [{ id: "listen", label: "", route: Routes.SENSORY_FLASH }]
+    options: []
   }
 ]);
 
-/** The mode whose routes include `route` (#54). */
+/** The mode whose routes include `route` (#108). */
 export function modeForRoute(route) {
   return MODES.find((m) => m.routes.includes(route)) || MODES[0];
 }
@@ -678,7 +669,7 @@ export class RouteController extends EventTarget {
   /**
    * Banks a scored result, unless the active route is unscored.
    *
-   * Audio Flashcards (Sensory Flash) is an exposure mode: its cards must not
+   * Review (Sensory Flash) is an exposure mode: its cards must not
    * move mastery, accuracy or best streak (#25). Exposure bookkeeping is #26.
    */
   #recordScored(card, correct) {

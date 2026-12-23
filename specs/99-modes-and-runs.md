@@ -219,4 +219,5 @@ Dependencies: **#109** blocked by #108; **#110** blocked by #108; **#111** block
 
 ## Build
 
-(pending review and the story cards)
+- **#108 (A, modes) built 2026-12-23** on `opencode/108-modes-drill-review` — `MODES` collapses to two (`drill`, `review`), `ROUTE_LABELS`/`ROUTE_BLURBS`/`modeForRoute` follow, the practice surface shows the two cards (Review badge "Exposure — not scored"), and no user-facing "Recall"/"Cloze"/"Audio Flashcards" remains. Version v48. The sentence-card render and the Drill **blank** option are #109; the run control is #110.
+- Remaining A–E cards: **#109**–**#112** (Backlog P1).

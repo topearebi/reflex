@@ -1,0 +1,26 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "customDecks": {
+    "sentence-mixed": {
+      "format": 2,
+      "name": "Sentence Mixed Test",
+      "lang": "en",
+      "fields": [
+        { "id": "sentence", "label": "Sentence", "role": "writing", "system": "sentence", "lang": "en", "required": true },
+        { "id": "blank", "label": "Answer", "role": "writing", "system": "plain", "lang": "en", "required": true }
+      ],
+      "defaultPair": { "prompt": ["sentence"], "target": "blank" },
+      "speechField": "sentence",
+      "cards": [
+        { "id": "s1", "group": "G", "unit": "U", "values": { "sentence": "The {{c1::quick}} brown fox jumps over the lazy dog.", "blank": "quick" } },
+        { "id": "w1", "group": "G", "unit": "U", "values": { "sentence": "bonjour", "blank": "hello" } }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

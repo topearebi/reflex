@@ -217,6 +217,15 @@ export function generateCloze(cardOrSentence, options = {}) {
   const tokens = tokenizeSentence(prompt);
   const targetableTokens = tokens.filter((t) => t.isTargetable);
 
+  // Author-validated only (#109): the blank must be a target the author marked —
+  // a legacy {{c1::}} token, the explicit target, or a token equal to the card's
+  // answer — never an arbitrary runtime token (#56). No validated target returns
+  // null, so the caller renders the card as direct recall instead of inventing a
+  // blank. The default (no `validatedOnly`) keeps the historical fallback.
+  if (options.validatedOnly) {
+    return generateValidatedCloze(prompt, cardAnswer, tokens, options, lang);
+  }
+
   let targetIndex = -1;
   let targetWord = "";
   let targetHint = options.hint || cardHint || "";
@@ -290,6 +299,64 @@ export function generateCloze(cardOrSentence, options = {}) {
     tokens: formattedTokens,
     viewMode,
     isLegacy: legacyTokenIndex !== -1,
+    lang
+  };
+}
+
+/**
+ * Builds a cloze structure whose blank is chosen only among the tokens the
+ * author validated (#109, #56): a legacy `{{c1::}}` mark, an explicit
+ * `options.target`/`targetIndex`, or a token equal to the card's answer. The
+ * ledger strategy picks among those candidates only, never an arbitrary
+ * targetable token. Returns `null` when nothing is validated, so the caller can
+ * render the card as direct recall (no invented blank).
+ *
+ * @param {string} prompt - the raw sentence
+ * @param {string} cardAnswer - the card's answer field value
+ * @param {Array} tokens - output of tokenizeSentence
+ * @param {object} options - generateCloze options (strategy, ledger, target, ...)
+ * @param {string} lang - the sentence language
+ * @returns {object|null} a ClozeStructure, or null
+ */
+function generateValidatedCloze(prompt, cardAnswer, tokens, options, lang) {
+  const explicitIndex =
+    typeof options.targetIndex === "number" &&
+    options.targetIndex >= 0 &&
+    options.targetIndex < tokens.length &&
+    tokens[options.targetIndex].isTargetable
+      ? options.targetIndex
+      : -1;
+  const explicitText = options.target ? options.target.trim().toLowerCase() : "";
+  const answerText = cardAnswer ? cardAnswer.trim().toLowerCase() : "";
+
+  const candidates = tokens.filter((t) => t.isTargetable && (
+    t.isLegacy ||
+    t.index === explicitIndex ||
+    (explicitText && t.text.toLowerCase() === explicitText) ||
+    (answerText && t.text.toLowerCase() === answerText)
+  ));
+  if (candidates.length === 0) return null;
+
+  let chosen = null;
+  if (options.strategy === "least" && options.ledger && typeof options.ledger.getLeastDrilledToken === "function") {
+    const texts = candidates.map((t) => t.text);
+    const picked = options.ledger.getLeastDrilledToken(texts, {
+      lang,
+      saturationLimit: options.saturationLimit || 5,
+      stopWords: STOP_WORDS
+    });
+    chosen = candidates.find((t) => t.text === picked) || null;
+  }
+  if (!chosen) chosen = candidates.find((t) => t.isLegacy) || candidates[0];
+
+  return {
+    original: prompt,
+    target: chosen.text,
+    targetIndex: chosen.index,
+    hint: chosen.hint || options.hint || "",
+    tokens: replaceTokenWithBlank(tokens, chosen.index),
+    viewMode: options.viewMode || (isCJK(prompt) ? "native" : "segmented"),
+    isLegacy: chosen.isLegacy,
     lang
   };
 }

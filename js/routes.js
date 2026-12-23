@@ -65,9 +65,15 @@ export const MODES = Object.freeze([
     label: "Drill",
     blurb: DRILL_BLURB,
     tag: "scored",
-    optionLabel: null,
+    // The blank is Drill's only variant, and only a sentence deck shows it
+    // (#109): "Deck's word" blanks the deck's own target, "Least practised" the
+    // least-drilled author-validated blank.
+    optionLabel: "Blank",
     routes: [Routes.REFLEX, Routes.STRICT_PRODUCTION, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE],
-    options: []
+    options: [
+      { id: "word", label: "Deck's word", route: Routes.CONTEXT_CLOZE },
+      { id: "least", label: "Least practised", route: Routes.VARIABLE_CLOZE }
+    ]
   },
   {
     id: "review",

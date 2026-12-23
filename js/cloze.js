@@ -421,7 +421,7 @@ export function renderCloze(clozeStructure, options = {}) {
       input.autocorrect = "off";
       input.autocapitalize = "off";
       input.spellcheck = false;
-      input.setAttribute("aria-label", tok.hint ? `Cloze target: ${tok.hint}` : "Cloze target");
+      input.setAttribute("aria-label", tok.hint ? `Blank target: ${tok.hint}` : "Blank target");
 
       const isCjk = isCJK(clozeStructure.target || tok.text) || Boolean(clozeStructure.lang && (clozeStructure.lang.startsWith("zh") || clozeStructure.lang.startsWith("ja") || clozeStructure.lang.startsWith("ko")));
       input.setAttribute("data-script", isCjk ? "cjk" : "latin");

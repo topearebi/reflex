@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { Store } from "../js/state.js";
 import { RecallEngine } from "../js/engine.js";
-import { Routes, ROUTE_LABELS, MODES, modeForRoute, routesForDeck, ROUTE_BLURBS } from "../js/routes.js";
+import { Routes, ROUTE_LABELS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, ROUTE_BLURBS } from "../js/routes.js";
 
 // #108: two modes (Drill, Review) collapsed from the three; Zen/Sprint runs with
 // a chosen sprint size, and a day-scoped freshness count that deals a card less
@@ -37,22 +37,38 @@ test("#108 modeForRoute folds the four Drill routes to drill and audio to review
 });
 
 test("#108 no user-facing 'Recall', 'Cloze' or 'Audio Flashcards' remains", () => {
-  // No quoted user-facing string carries the retired names, in the JS or the
-  // HTML (internal identifiers such as RecallEngine or generateCloze are not
-  // user-facing and are left alone).
-  for (const token of ["Recall", "Cloze", "Audio Flashcards"]) {
-    const quoted = new RegExp(`["'\`]${token}["'\`]`);
-    assert.ok(!quoted.test(app), `js/app.js must not show "${token}"`);
-    assert.ok(!html.includes(token), `index.html must not show "${token}"`);
-    assert.ok(!ROUTE_BLURBS[Routes.SENSORY_FLASH].text.includes(token));
+  const tokens = ["Recall", "Cloze", "Audio Flashcards"];
+  // Every string/template literal in every js/ module must be free of the
+  // retired names (internal identifiers such as RecallEngine or generateCloze
+  // are not literals and are left alone).
+  const literal = /(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
+  const files = readdirSync(new URL("../js", import.meta.url)).filter((f) => f.endsWith(".js"));
+  for (const file of files) {
+    const src = read(`js/${file}`);
+    for (const m of src.matchAll(literal)) {
+      for (const token of tokens) {
+        assert.ok(
+          !new RegExp(`\\b${token}\\b`).test(m[2]),
+          `js/${file} literal must not contain "${token}": ${JSON.stringify(m[2])}`
+        );
+      }
+    }
   }
-  // The rendered tag copy and the two mode blurbs are the new vocabulary.
-  assert.equal(MODES[1].tag, "exposure");
+  assert.ok(!tokens.some((t) => html.includes(t)), "index.html must not show a retired mode name");
+  // The rendered tag copy and both mode blurbs are the new vocabulary.
+  assert.equal(ROUTE_TAG_LABELS.scored, "Scored");
+  assert.equal(ROUTE_TAG_LABELS.exposure, "Exposure — not scored");
+  for (const mode of MODES) {
+    for (const token of tokens) assert.ok(!mode.blurb.includes(token), `${mode.id} blurb must not show "${token}"`);
+  }
+  for (const blurb of Object.values(ROUTE_BLURBS)) {
+    for (const token of tokens) assert.ok(!blurb.text.includes(token), `a route blurb must not show "${token}"`);
+  }
 });
 
-test("#108 the six built-in decks run under both modes (mode x shape dry-run)", () => {
+test("#108 the six built-in decks offer both modes (mode x shape dry-run)", () => {
   // Test Matrix 1: every built-in deck offers Drill (always) and Review (audio),
-  // and every available route folds to one of the two modes. Completes on #109.
+  // and every available route belongs to a declared mode. Completes on #109.
   const ids = ["zh-hsk1", "zh-radicals", "fr-top500", "fr-verbs", "bilingual-cloze", "yo-core"];
   for (const id of ids) {
     const deck = JSON.parse(read(`data/${id}.json`));
@@ -61,8 +77,12 @@ test("#108 the six built-in decks run under both modes (mode x shape dry-run)", 
     assert.equal(byValue.get(Routes.REFLEX)?.available, true, `${id} must offer Drill`);
     assert.equal(byValue.get(Routes.SENSORY_FLASH)?.available, true, `${id} must offer Review`);
     for (const r of routes.filter((x) => x.available)) {
-      assert.ok(["drill", "review"].includes(modeForRoute(r.value).id), `${id}: ${r.value} must fold to a mode`);
+      // Not a tautology: the route must be declared by some mode, so a route
+      // removed from MODES cannot silently fall back to MODES[0].
+      assert.ok(MODES.some((m) => m.routes.includes(r.value)), `${id}: ${r.value} must belong to a mode`);
     }
+    assert.equal(modeForRoute(Routes.REFLEX).id, "drill");
+    assert.equal(modeForRoute(Routes.SENSORY_FLASH).id, "review");
   }
 });
 

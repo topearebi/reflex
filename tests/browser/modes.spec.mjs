@@ -4,16 +4,36 @@ import { expectFocused } from "./helpers.mjs";
 // #108: the practice surface offers two modes, Drill and Review, collapsed from
 // the old three. The Zen/Sprint run control (#54/#110) and the Card sides
 // controls are exercised here too.
-test.describe("@ui modes: Drill and Review (#108)", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+const BUILT_IN = [
+  "Mandarin · HSK 1 vocabulary",
+  "Mandarin · Kangxi radicals",
+  "French · Top 500 words",
+  "French · Core verb conjugations",
+  "Bilingual Cloze Test Deck",
+  "Yoruba · Core 50"
+];
+
+let errors;
+test.beforeEach(async ({ page }) => {
+  // Listeners are attached before the first navigation so a load-time error is
+  // caught (AC 7).
+  errors = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
   });
+  await page.goto("/");
+  await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+});
 
+async function goHome(page) {
+  // The topbar chrome fades on the stage, so reload to return to Home cleanly.
+  await page.goto("/");
+  await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+}
+
+test.describe("@ui modes: Drill and Review (#108)", () => {
   test("@ui the practice surface offers two modes: Drill and Review", async ({ page }) => {
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-
     // A sentence deck is the harder case; a word deck shows the same two cards.
     await page.locator(".home-deck-entry", { hasText: "Bilingual Cloze" }).click();
     await expect(page.locator("#practiceModal")).toBeVisible();
@@ -31,10 +51,25 @@ test.describe("@ui modes: Drill and Review (#108)", () => {
     // Exactly one route is selected across the two modes (Drill by default).
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveCount(1);
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("reflex");
+    // The retired names are gone from the surface copy.
     await expect(page.locator("#routeList")).not.toContainText("Recall");
+    await expect(page.locator("#routeList")).not.toContainText("Cloze");
     await expect(page.locator("#routeList")).not.toContainText("Audio Flashcards");
 
     expect(errors).toEqual([]);
+  });
+
+  test("@ui the hero CTA names the mode: Start Drill", async ({ page }) => {
+    // The Home hero CTA reads "Start/Resume Drill" (the current mode's label).
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^(Start|Resume) Drill$/);
+  });
+
+  test("@ui the Home mode hint names each mode once (Drill · Review)", async ({ page }) => {
+    // A sentence deck offers all four typed routes plus audio; the hint must
+    // collapse them to one "Drill" and one "Review", not repeat Drill.
+    const hint = page.locator(".home-deck-entry", { hasText: "Bilingual Cloze" }).locator(".home-deck-entry__modes, .home-deck-modes").first();
+    const text = (await hint.innerText()).trim();
+    expect(text).toBe("Drill · Review");
   });
 
   test("@ui the run control switches Zen and Sprint and keeps a size", async ({ page }) => {
@@ -81,6 +116,29 @@ test.describe("@ui modes: Drill and Review (#108)", () => {
     expect(answer).not.toBe(prompt);
     expect(/[\u3400-\u9fff]/.test(answer)).toBe(true);
   });
+
+  test("@ui all six built-in decks run Drill and Review with no error", async ({ page }) => {
+    // Test Matrix 1 dry-run: every built-in deck starts both modes without a
+    // page or console error.
+    for (const deck of BUILT_IN) {
+      // Drill (default).
+      await page.locator(".home-deck-entry", { hasText: deck }).click();
+      await expect(page.locator("#practiceModal")).toBeVisible();
+      await page.locator("#btnStart").click();
+      await expect(page.locator("#stage")).toBeVisible();
+      await goHome(page);
+
+      // Review.
+      await page.locator(".home-deck-entry", { hasText: deck }).click();
+      await expect(page.locator("#practiceModal")).toBeVisible();
+      await page.locator('.mode-card[data-mode="review"]').click();
+      await page.locator("#btnStart").click();
+      await expect(page.locator("#stage")).toBeVisible();
+      await expect(page.locator("body")).toHaveAttribute("data-route", "sensory-flash");
+      await goHome(page);
+    }
+    expect(errors).toEqual([]);
+  });
 });
 
 // #63: a mode with no variant control carries a bare, visually hidden radio, so
@@ -98,7 +156,6 @@ test.describe("@ui mode card selection (#108/#63)", () => {
 
       for (const deck of DECKS) {
         test(`@ui clicking the Review card selects Review on ${deck}`, async ({ page }) => {
-          await page.goto("/");
           await page.locator(".home-deck-entry", { hasText: deck }).click();
           await expect(page.locator("#practiceModal")).toBeVisible();
           // Drill is the default for these word decks.
@@ -116,7 +173,6 @@ test.describe("@ui mode card selection (#108/#63)", () => {
   }
 
   test("@ui the checked mode radio stays focusable and arrow keys move it", async ({ page }) => {
-    await page.goto("/");
     await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
 
@@ -132,7 +188,6 @@ test.describe("@ui mode card selection (#108/#63)", () => {
   });
 
   test("@ui starting with Review selected opens the audio stage", async ({ page }) => {
-    await page.goto("/");
     await page.locator(".home-deck-entry").first().click();
     await expect(page.locator("#practiceModal")).toBeVisible();
 

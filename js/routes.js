@@ -34,12 +34,14 @@ export const ROUTE_LABELS = Object.freeze({
  * share one description: the card's shape, not the route, decides the render
  * (#108).
  */
+const DRILL_BLURB = "Type the answer from memory; it advances the moment it matches.";
+const REVIEW_BLURB = "Front then back: see and hear the card; not scored.";
 export const ROUTE_BLURBS = Object.freeze({
-  [Routes.REFLEX]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" },
-  [Routes.CONTEXT_CLOZE]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" },
-  [Routes.VARIABLE_CLOZE]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" },
-  [Routes.SENSORY_FLASH]: { text: "Front then back: see and hear the card; not scored.", tag: "exposure" },
-  [Routes.STRICT_PRODUCTION]: { text: "Type the answer from memory; it advances the moment it matches.", tag: "scored" }
+  [Routes.REFLEX]: { text: DRILL_BLURB, tag: "scored" },
+  [Routes.CONTEXT_CLOZE]: { text: DRILL_BLURB, tag: "scored" },
+  [Routes.VARIABLE_CLOZE]: { text: DRILL_BLURB, tag: "scored" },
+  [Routes.SENSORY_FLASH]: { text: REVIEW_BLURB, tag: "exposure" },
+  [Routes.STRICT_PRODUCTION]: { text: DRILL_BLURB, tag: "scored" }
 });
 
 /** Display label for a route's scoring tag. */
@@ -61,7 +63,7 @@ export const MODES = Object.freeze([
   {
     id: "drill",
     label: "Drill",
-    blurb: "Type the answer from memory; it advances the moment it matches.",
+    blurb: DRILL_BLURB,
     tag: "scored",
     optionLabel: null,
     routes: [Routes.REFLEX, Routes.STRICT_PRODUCTION, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE],
@@ -70,7 +72,7 @@ export const MODES = Object.freeze([
   {
     id: "review",
     label: "Review",
-    blurb: "Front then back: see and hear the card; not scored.",
+    blurb: REVIEW_BLURB,
     tag: "exposure",
     optionLabel: null,
     routes: [Routes.SENSORY_FLASH],

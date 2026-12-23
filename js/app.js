@@ -53,15 +53,6 @@ function nativeLanguageName(lang) {
   return LANG_NATIVE[baseLang(lang)] || "";
 }
 
-/** Short mode names for the Home card hint (#27); the full label is on #28. */
-const SHORT_MODE_LABELS = {
-  [Routes.REFLEX]: "Drill",
-  [Routes.SENSORY_FLASH]: "Review",
-  [Routes.CONTEXT_CLOZE]: "Drill",
-  [Routes.VARIABLE_CLOZE]: "Drill",
-  [Routes.STRICT_PRODUCTION]: "Drill"
-};
-
 /** The Home group label for a deck's language code (#27); empty -> Other / mixed. */
 function deckGroupName(lang) {
   return lang ? languageName(lang) : MIXED_GROUP;
@@ -72,7 +63,7 @@ function deckGroupName(lang) {
 function deckModeHint(deck) {
   const labels = [];
   for (const r of availableRoutes(deck)) {
-    const label = SHORT_MODE_LABELS[r.value] || r.label;
+    const label = modeForRoute(r.value).label;
     if (!labels.includes(label)) labels.push(label);
   }
   return labels.join(" · ");

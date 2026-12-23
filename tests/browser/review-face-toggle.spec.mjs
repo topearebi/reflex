@@ -98,14 +98,28 @@ test.describe("@ui @drill Review face toggle (#118)", () => {
     await expect(page.locator("#btnReviewReveal")).toHaveText("Reveal");
   });
 
-  test("@ui toggling the face leaves the HUD count unchanged", async ({ page }) => {
+  test("@ui toggling the face leaves the HUD count and exposure unchanged", async ({ page }) => {
     await openReview(page, "Review Two Cards");
+    expect(await hud(page)).toContain("0 seen");
+
     await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    expect(await hud(page)).toContain("1 seen");
     const seen = await hud(page);
+    // Exposure is written once, on the first reveal.
+    const seenCounts = () =>
+      page.evaluate(() => {
+        const s = JSON.parse(localStorage.getItem("reflex_v3") || "{}").seen || {};
+        return Object.values(s).map((e) => e.n);
+      });
+    expect(await seenCounts()).toEqual([1]);
 
     await page.locator("#btnReviewReveal").click(); // Cue
+    await expect(page.locator("#cardReveal")).toBeHidden();
     await page.locator("#btnReviewReveal").click(); // reveal again
+    await expect(page.locator("#cardReveal")).toBeVisible();
     expect(await hud(page)).toBe(seen);
+    expect(await seenCounts()).toEqual([1]);
   });
 
   test("@ui the tap hint follows the face", async ({ page }) => {
@@ -121,19 +135,30 @@ test.describe("@ui @drill Review face toggle (#118)", () => {
     test.slow();
     await openReview(page, "Review Two Cards");
     const first = await prompt(page);
+
+    // The revealed back holds well past the auto front and back holds.
     await tapStage(page);
     await expect(page.locator("#cardReveal")).toBeVisible();
-
-    // Wait well past the auto front and back holds: the reveal holds.
     await page.waitForTimeout(5000);
     await expect(page.locator("#cardReveal")).toBeVisible();
     expect(await prompt(page)).toBe(first);
+
+    // Cue arms no timer either: the front holds past the auto front hold.
+    await tapStage(page); // Cue
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    await page.waitForTimeout(5000);
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    expect(await prompt(page)).toBe(first);
   });
 
-  test("@ui a Cue click never triggers the unlock toast", async ({ page }) => {
+  test("@ui a Cue click never triggers the unlock toast and does not reach the surface", async ({ page }) => {
     await openReview(page, "Review Two Cards");
     await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+
     await page.locator("#btnReviewReveal").click(); // Cue
+    // Hidden proves the click did not bubble to the tap surface and re-reveal.
+    await expect(page.locator("#cardReveal")).toBeHidden();
     await expect(page.locator("#toast")).not.toContainText("Hold 2 seconds");
   });
 

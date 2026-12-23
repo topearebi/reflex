@@ -697,17 +697,12 @@ class App {
     // Pause runs the auto loop; Play resumes a paused one.
     if (el.btnReviewPause) el.btnReviewPause.hidden = !playing;
     if (el.btnReviewPlay) el.btnReviewPlay.hidden = !(auto && !playing);
-    // The primary control. In auto it is the learner's reveal off the timer
-    // (manual / paused), hidden on a revealed card or while playing (#115). In
-    // manual it is the card toggle (#118): it stays visible on both faces and
-    // its label swaps, "Reveal" on the front, "Cue" on the revealed back.
+    // The primary control. Auto hides it off the front or while playing (#115);
+    // manual keeps it visible on both faces and toggles its label, "Reveal" on
+    // the front and "Cue" on the revealed back (#118).
     if (el.btnReviewReveal) {
-      if (auto) {
-        el.btnReviewReveal.hidden = revealed || playing;
-      } else {
-        el.btnReviewReveal.hidden = false;
-      }
-      el.btnReviewReveal.textContent = revealed ? "Cue" : "Reveal";
+      el.btnReviewReveal.hidden = auto && (revealed || playing);
+      el.btnReviewReveal.textContent = !auto && revealed ? "Cue" : "Reveal";
     }
     // Skip stays on the front — it advances without revealing — and is hidden on
     // a revealed card (auto and manual alike).
@@ -786,9 +781,12 @@ class App {
     if (rc.activeRoute !== Routes.SENSORY_FLASH || !rc.activeCard) return;
     // The primary control toggles the face in manual (#118): Reveal shows the
     // back, Cue returns to the front. In auto it is only shown on a paused front,
-    // so this never cues there.
-    if (rc.phase === "revealed") rc.hideCard("manual");
-    else rc.revealCard("manual");
+    // so cue is guarded to manual — a stray call never stalls auto-play.
+    if (rc.phase === "revealed") {
+      if (rc.pace === "manual") rc.hideCard("manual");
+      return;
+    }
+    rc.revealCard("manual");
   }
 
   reviewNext() {

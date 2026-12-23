@@ -143,17 +143,33 @@ test("#118 neither Reveal nor Cue arms a manual timer (fake timers past 4s)", (t
   const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
   controller.pace = "manual";
   const advanced = [];
+  let reveals = 0;
   controller.addEventListener("advance", (e) => advanced.push(e.detail.card.id));
+  controller.addEventListener("card-revealed", () => reveals++);
 
   t.mock.timers.enable({ apis: ["setTimeout"] });
   controller.mountCard(cards[0]);
+
+  // Reveal arms no timer: the back holds well past the auto front and back holds.
   controller.revealCard("manual");
-  controller.hideCard("manual");
-  t.mock.timers.tick(4500);
-  assert.deepEqual(advanced, [], "no auto-advance after > 4s");
-  assert.equal(controller._pacingTimer, null, "no auto-reveal timer");
+  assert.equal(controller._pacingTimer, null, "Reveal arms no front timer");
   assert.equal(controller._advanceTimer, null);
   assert.equal(controller._advanceCeiling, null);
+  t.mock.timers.tick(4500);
+  assert.equal(controller.phase, "revealed", "the revealed back holds");
+  assert.equal(reveals, 1, "no auto second reveal");
+  assert.deepEqual(advanced, [], "no auto-advance");
+
+  // Cue arms no timer either: the front holds.
+  controller.hideCard("manual");
+  assert.equal(controller.phase, "answering");
+  assert.equal(controller._pacingTimer, null, "Cue arms no front timer");
+  assert.equal(controller._advanceTimer, null);
+  assert.equal(controller._advanceCeiling, null);
+  t.mock.timers.tick(4500);
+  assert.equal(controller.phase, "answering", "the front holds");
+  assert.equal(reveals, 1, "Cue arms no auto-reveal");
+  assert.deepEqual(advanced, [], "no auto-advance");
 });
 
 /* -------------------------------------------------------------------- auto */
@@ -177,27 +193,99 @@ test("#118 auto is unchanged: a revealed tap advances and never cues", () => {
   controller.cancelTimers();
 });
 
+test("#118 auto-paused: a revealed tap does nothing and never cues", () => {
+  const { store, cards } = storeWithCards(3);
+  const audio = mockAudio();
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  controller.mountCard(cards[0]);
+  controller.revealCard("pacing-timeout");
+  controller.pause();
+  assert.equal(controller.phase, "revealed");
+
+  let advanced = 0;
+  let hidden = 0;
+  controller.addEventListener("advance", () => advanced++);
+  controller.addEventListener("card-hidden", () => hidden++);
+  controller._lastTapTime = 0;
+  controller.handleTapSurface();
+  assert.equal(controller.phase, "revealed", "the tap is inert while auto is paused");
+  assert.equal(advanced, 0, "a paused tap never advances");
+  assert.equal(hidden, 0, "a paused tap never cues");
+  controller.cancelTimers();
+});
+
+test("#118 a back tap emits no advance and keeps a mid-history cursor", () => {
+  const { store } = storeWithCards(3);
+  const audio = mockAudio();
+  const engine = new RecallEngine(store);
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  engine.setHistory(true);
+  engine.addEventListener("card", ({ detail: { card } }) => controller.mountCard(card));
+  controller.pace = "manual";
+  engine.next();
+  engine.next();
+  engine.stepBack(); // the cursor sits mid-history
+  const cursor = engine.historyCursor;
+
+  let advanced = 0;
+  controller.addEventListener("advance", () => advanced++);
+  controller.revealCard("manual");
+  controller._lastTapTime = 0;
+  controller.handleTapSurface();
+  assert.equal(controller.phase, "answering", "the back tap cues the front");
+  assert.equal(advanced, 0, "a back tap emits no advance");
+  assert.equal(engine.historyCursor, cursor, "the history cursor is unchanged");
+  controller.cancelTimers();
+});
+
+test("#118 hideCard is safe with nothing to hide; the tap debounce guards a double-tap", () => {
+  const { store, cards } = storeWithCards(3);
+  const audio = mockAudio();
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  controller.pace = "manual";
+
+  // No active card: hideCard does not throw.
+  assert.doesNotThrow(() => controller.hideCard("manual"));
+
+  controller.mountCard(cards[0]);
+  assert.equal(controller.phase, "answering");
+  controller.hideCard("manual"); // idempotent on a front card
+  assert.equal(controller.phase, "answering");
+
+  // The 200ms debounce guards a rapid second tap from immediately cueing back.
+  let hidden = 0;
+  controller.addEventListener("card-hidden", () => hidden++);
+  controller.revealCard("manual");
+  controller._lastTapTime = Date.now();
+  controller.handleTapSurface(); // within 200ms -> ignored
+  assert.equal(controller.phase, "revealed", "a rapid second tap is debounced");
+  assert.equal(hidden, 0);
+  controller._lastTapTime = 0;
+  controller.handleTapSurface();
+  assert.equal(controller.phase, "answering", "the tap after the debounce cues");
+  assert.equal(hidden, 1);
+});
+
 /* ---------------------------------------------------------------- app, src */
 
-test("#118 the primary control toggles Reveal/Cue and stays visible in manual", () => {
+test("#118 the primary control toggles Reveal/Cue in manual only", () => {
   assert.match(
     app,
-    /el\.btnReviewReveal\.textContent = revealed \? "Cue" : "Reveal"/,
-    "the label swaps with the face"
+    /el\.btnReviewReveal\.textContent = !auto && revealed \? "Cue" : "Reveal"/,
+    "the label swaps with the face, manual only"
   );
-  assert.match(app, /el\.btnReviewReveal\.hidden = false/, "the manual control stays visible");
   assert.match(
     app,
-    /if \(rc\.phase === "revealed"\) rc\.hideCard\("manual"\)/,
-    "activating it on the back cues the front"
+    /if \(rc\.phase === "revealed"\) \{[\s\S]{0,160}if \(rc\.pace === "manual"\) rc\.hideCard\("manual"\)/,
+    "activating it on the back cues the front, manual only"
   );
 });
 
 test("#118 auto still hides the primary control (no Cue shows in auto)", () => {
   assert.match(
     app,
-    /el\.btnReviewReveal\.hidden = revealed \|\| playing/,
-    "auto hides it while playing and on a revealed card"
+    /el\.btnReviewReveal\.hidden = auto && \(revealed \|\| playing\)/,
+    "auto hides it while playing and on a revealed card; manual keeps it visible"
   );
 });
 
@@ -215,7 +303,11 @@ test("#118 the manual tap hint follows the face", () => {
 });
 
 test("#118 a player control click still stays off the surface and the toast", () => {
-  assert.match(app, /e\.stopPropagation\(\)/, "a control click stops propagation");
+  assert.match(
+    app,
+    /const playerAction = \(fn\) => \(e\) => \{\s*e\.stopPropagation\(\);/,
+    "the player action stops a control click from propagating"
+  );
   assert.match(app, /!e\.target\.closest\("#reviewControls"\)/, "the #stage toast excludes the controls");
   assert.match(
     app,

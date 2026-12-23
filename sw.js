@@ -8,7 +8,7 @@
  * can never answer a newer request. The cache still opens the app offline.
  */
 
-const CACHE_NAME = "reflex-v52";
+const CACHE_NAME = "reflex-v53";
 const CACHE = CACHE_NAME;
 // index.html asks for `?v=N`; derive N from the cache name so the precache
 // holds the same URLs the app requests (offline needs the versioned copies).
@@ -30,6 +30,7 @@ const CORE = [
   "./js/github-sync.js",
   "./js/cloud-sync.js",
   "./js/media-store.js",
+  "./js/review-pacing.js",
   "./data/manifest.json",
   "./vendor/ui-themes/js/theme-init.js",
   "./vendor/ui-themes/themes/all.css",

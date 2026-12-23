@@ -204,6 +204,14 @@ export class RouteController extends EventTarget {
     // face (`phase`); manual has no timers, so its flow is effectively paused.
     this.flow = "playing";
 
+    // Review pacing (#116): the three durations in ms, defaulting to the
+    // constants above; the app sets them from `prefs.review` via setPacing().
+    this.pacing = {
+      front: PACING_COUNTDOWN_MS,
+      afterSpeech: REVEAL_HOLD_MS,
+      silent: REVEAL_SILENT_HOLD_MS
+    };
+
     this.activeCard = null;
     this.phase = "answering"; // "answering" | "revealed" | "advancing"
     this.isComposing = false;
@@ -470,7 +478,7 @@ export class RouteController extends EventTarget {
       } else {
         this._pacingTimer = setTimeout(() => {
           this.handlePacingTimeout();
-        }, PACING_COUNTDOWN_MS);
+        }, this.pacing.front);
       }
     } else if (this.activeRoute === Routes.STRICT_PRODUCTION) {
       if (this.elements.nativeInput && typeof this.elements.nativeInput.focus === "function") {
@@ -629,7 +637,7 @@ export class RouteController extends EventTarget {
     if (!this.isPlaying() || !this.activeCard) return;
     if (this.phase === "answering") {
       if (!this._pacingTimer) {
-        this._pacingTimer = setTimeout(() => this.handlePacingTimeout(), PACING_COUNTDOWN_MS);
+        this._pacingTimer = setTimeout(() => this.handlePacingTimeout(), this.pacing.front);
       }
     } else if (this.phase === "revealed") {
       // Silent hold: resume does not replay the reveal's speech, so nothing is
@@ -660,6 +668,21 @@ export class RouteController extends EventTarget {
       this.flow = "playing";
       this.#armForFace();
     }
+  }
+
+  /**
+   * Sets the Review pacing durations (ms) from stored prefs (#116). Each value
+   * falls back to its built-in constant when not a positive finite number, so a
+   * bad value can never disarm the timer entirely. A change takes effect on the
+   * next card or re-arm (Settings cannot be reached mid-Review).
+   */
+  setPacing(pacing = {}) {
+    const pos = (v, fallback) => (Number.isFinite(v) && v > 0 ? v : fallback);
+    this.pacing = {
+      front: pos(pacing.front, PACING_COUNTDOWN_MS),
+      afterSpeech: pos(pacing.afterSpeech, REVEAL_HOLD_MS),
+      silent: pos(pacing.silent, REVEAL_SILENT_HOLD_MS)
+    };
   }
 
   /** Reveal + speak the card, then arm the automatic hop to the next one. */
@@ -708,13 +731,13 @@ export class RouteController extends EventTarget {
         if (seq !== this._advanceSeq || !this._advanceCeiling) return;
         clearTimeout(this._advanceCeiling);
         this._advanceCeiling = null;
-        arm(res && res.status === "finished" ? REVEAL_HOLD_MS : REVEAL_SILENT_HOLD_MS);
+        arm(res && res.status === "finished" ? this.pacing.afterSpeech : this.pacing.silent);
       },
       () => {
         if (seq !== this._advanceSeq || !this._advanceCeiling) return;
         clearTimeout(this._advanceCeiling);
         this._advanceCeiling = null;
-        arm(REVEAL_SILENT_HOLD_MS);
+        arm(this.pacing.silent);
       }
     );
   }

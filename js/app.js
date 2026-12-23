@@ -11,6 +11,7 @@ import { CloudSync } from "./cloud-sync.js";
 import { MediaStore, isMediaId, isSameOriginMediaPath } from "./media-store.js";
 import { AudioController, AutoplaySettings, SLOW_SPEECH_RATE } from "./audio.js";
 import { renderCloze, renderClozeGap } from "./cloze.js";
+import { reviewPacingMs } from "./review-pacing.js";
 import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, availableRoutes, deckCapabilities, DeckContent } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
 import { mountAppearance } from "../vendor/ui-themes/js/appearance.js";
@@ -144,6 +145,10 @@ class App {
       optDefaultHints: $("optDefaultHints"),
       optAudio: $("optAudio"),
       optSlowSpeech: $("optSlowSpeech"),
+      // Review pacing (#116): preset first, then custom durations.
+      reviewPacingPreset: $("reviewPacingPreset"), reviewPacingCustom: $("reviewPacingCustom"),
+      reviewPacingFront: $("reviewPacingFront"), reviewPacingAfterSpeech: $("reviewPacingAfterSpeech"),
+      reviewPacingSilent: $("reviewPacingSilent"),
       themeSelect: $("themeSelect"), colorModeSelect: $("colorModeSelect"), nightThemeSelect: $("nightThemeSelect"),
 
       // Tabular Deck Builder
@@ -196,6 +201,7 @@ class App {
     this.bindSheets();
     this.bindSettings();
     this.bindAudio();
+    this.bindReviewPacing();
     this.bindTabularDeckBuilder();
     this.bindEngine();
     this.bindServiceWorker();
@@ -238,6 +244,53 @@ class App {
     this.updateSpeakButton();
   }
 
+  /* ---------------- Review pacing settings (#116) ---------------- */
+
+  /**
+   * Binds the Review pacing controls in Settings → Session Preferences: the
+   * preset select and, for Custom, the three second inputs. Each change is
+   * persisted through the store (which normalises and clamps).
+   */
+  bindReviewPacing() {
+    const el = this.el;
+    el.reviewPacingPreset?.addEventListener("change", () => {
+      const custom = this.store.reviewPref.custom;
+      this.store.setReviewPref({ preset: el.reviewPacingPreset.value, custom });
+    });
+    const readCustom = () => ({
+      front: Number(el.reviewPacingFront?.value),
+      afterSpeech: Number(el.reviewPacingAfterSpeech?.value),
+      silent: Number(el.reviewPacingSilent?.value)
+    });
+    for (const input of [el.reviewPacingFront, el.reviewPacingAfterSpeech, el.reviewPacingSilent]) {
+      input?.addEventListener("change", () => this.store.setReviewPref({ preset: "custom", custom: readCustom() }));
+    }
+    this.store.addEventListener("review-pacing-changed", () => {
+      this.applyReviewPacing();
+      this.renderReviewPacing();
+    });
+  }
+
+  /** Pushes the stored Review durations onto the route controller and the bar. */
+  applyReviewPacing() {
+    const ms = reviewPacingMs(this.store.reviewPref);
+    this.routeController.setPacing(ms);
+    if (this.el.pacingBar) {
+      this.el.pacingBar.style.setProperty("--pacing-duration", `${ms.front}ms`);
+    }
+  }
+
+  /** Reflects the stored preference into the Settings controls (#116). */
+  renderReviewPacing() {
+    const el = this.el;
+    const { preset, custom } = this.store.reviewPref;
+    if (el.reviewPacingPreset) el.reviewPacingPreset.value = preset;
+    if (el.reviewPacingCustom) el.reviewPacingCustom.hidden = preset !== "custom";
+    if (el.reviewPacingFront) el.reviewPacingFront.value = String(custom.front);
+    if (el.reviewPacingAfterSpeech) el.reviewPacingAfterSpeech.value = String(custom.afterSpeech);
+    if (el.reviewPacingSilent) el.reviewPacingSilent.value = String(custom.silent);
+  }
+
   /** Mount the shared appearance controls once the engine has its manifest. */
   async initAppearance() {
     try {
@@ -258,6 +311,7 @@ class App {
     await this.store.init();
     this.renderDeck();
     this.applyAudioPref();
+    this.applyReviewPacing();
     if (this.store.deckIds().length === 0) {
       this.showHomeError();
       return;
@@ -1142,7 +1196,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=52").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=53").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1961,6 +2015,7 @@ class App {
     if (el.optSlowSpeech) {
       el.optSlowSpeech.checked = store.state.prefs.slowSpeech === true;
     }
+    this.renderReviewPacing();
   }
 
   /** The heavy sections that moved into Manage (#31). */

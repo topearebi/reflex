@@ -1283,7 +1283,8 @@ body[data-route="sensory-flash"] .card__prompt,
   width: 100%;
   background: var(--accent);
   transform-origin: left;
-  animation: pacingDeplete 2000ms linear forwards;
+  /* (issue 116) the front hold is configurable; the app sets --pacing-duration. */
+  animation: pacingDeplete var(--pacing-duration, 2000ms) linear forwards;
 }
 
 @keyframes pacingDeplete {

@@ -579,9 +579,8 @@ export class RouteController extends EventTarget {
     const playing = this.isPlaying();
     if (this.phase === "answering") {
       // A tap reveals now while the auto front hold runs (tap-early, #115) or in
-      // manual (#114). While auto is paused it does nothing.
-      if (playing) this.revealCard("tap");
-      else if (this.pace === "manual") this.revealCard("manual");
+      // manual (#114). While auto is paused it does nothing. Both are "tap".
+      if (playing || this.pace === "manual") this.revealCard("tap");
     } else if (this.phase === "revealed" && playing) {
       // Tap during the reinforcement window moves on now; tap-early is
       // auto-playing only (#115). In manual, or while paused, a revealed tap
@@ -619,7 +618,7 @@ export class RouteController extends EventTarget {
    * back hold (no speech will settle, so the spoken hold does not apply).
    */
   play() {
-    if (this.activeRoute !== Routes.SENSORY_FLASH || this.pace !== "auto") return;
+    if (this.activeRoute !== Routes.SENSORY_FLASH || this.pace !== "auto" || this.flow === "playing") return;
     this.flow = "playing";
     this.#armForFace();
     this.dispatchEvent(new CustomEvent("flow-changed", { detail: { flow: this.flow } }));
@@ -645,8 +644,13 @@ export class RouteController extends EventTarget {
    * front countdown for a card still on its front. A no-op off the Review route.
    */
   setPace(pace) {
-    this.pace = pace === "manual" ? "manual" : "auto";
+    const next = pace === "manual" ? "manual" : "auto";
+    const changed = next !== this.pace;
+    this.pace = next;
     if (this.activeRoute !== Routes.SENSORY_FLASH) return;
+    // Re-clicking the already-active control is a no-op, so it cannot re-arm a
+    // hold under a live reveal (#115). A pause-then-Auto-click still resumes.
+    if (!changed && (next === "manual" || this.flow === "playing")) return;
     if (this.pace === "manual") {
       // Manual is timer-free and effectively paused (#114/#115).
       this.flow = "paused";

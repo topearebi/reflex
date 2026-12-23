@@ -146,6 +146,58 @@ test("#115 Play on a revealed card arms the silent back hold, not the spoken one
   assert.equal(controller.phase, "advancing", "the silent hold then advances");
 });
 
+test("#115 Pause with a live back hold cancels it and nothing hops", async (t) => {
+  const { store, cards } = storeWithCards(3);
+  const audio = mockAudio();
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  const events = [];
+  controller.addEventListener("advance", () => events.push("advance"));
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  controller.mountCard(cards[0]);
+  controller.revealCard("tap"); // playing -> scheduleAdvance
+  await Promise.resolve(); // the speech settles, arming the back hold
+  assert.ok(controller._advanceTimer, "the back hold is armed");
+
+  controller.pause();
+  assert.equal(controller._advanceTimer, null, "Pause cancels the armed back hold");
+  assert.equal(controller._advanceCeiling, null);
+  t.mock.timers.tick(REVEAL_MAX_MS + REVEAL_SILENT_HOLD_MS);
+  assert.equal(controller.phase, "revealed", "a paused card does not hop");
+  assert.deepEqual(events, []);
+});
+
+test("#115 Pause before the speech promise resolves stops the pending reveal's hop", async (t) => {
+  const { store, cards } = storeWithCards(3);
+  let settle;
+  const audio = {
+    plays: [],
+    stops: 0,
+    playCurrent(card) {
+      this.plays.push(card.id);
+      return new Promise((r) => { settle = r; });
+    },
+    stopAll() { this.stops++; },
+    preloadQueue() {}, retainStumbled() {}, clearStumbled() {}
+  };
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  const events = [];
+  controller.addEventListener("advance", () => events.push("advance"));
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  controller.mountCard(cards[0]);
+  controller.revealCard("tap");
+  assert.equal(controller._advanceTimer, null, "the hold waits on the utterance");
+
+  controller.pause(); // while the speech promise is still pending
+  settle({ status: "finished" }); // it settles after the pause
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(controller._advanceTimer, null, "the stale continuation arms no hold");
+  t.mock.timers.tick(REVEAL_MAX_MS + REVEAL_SILENT_HOLD_MS);
+  assert.deepEqual(events, [], "no hop fires");
+});
+
 test("#115 tap-early reveals on the front and advances on the revealed card while playing", () => {
   const { store, cards } = storeWithCards(3);
   const audio = mockAudio();
@@ -207,6 +259,51 @@ test("#115 setPace('auto') resumes playing; setPace('manual') pauses", async () 
   assert.equal(controller.flow, "playing");
   assert.ok(controller._pacingTimer, "auto re-arms the front hold");
   controller.cancelTimers();
+});
+
+test("#115 play() is idempotent and setPace() ignores a re-click of the active pace", async () => {
+  const { store, cards } = storeWithCards(3);
+  const audio = mockAudio();
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  await controller.switchRoute(Routes.SENSORY_FLASH);
+  controller.mountCard(cards[0]);
+
+  // Already playing: play() must not re-arm or re-announce.
+  let flows = 0;
+  controller.addEventListener("flow-changed", () => flows++);
+  assert.ok(controller._pacingTimer, "the front hold is armed");
+  controller.play();
+  assert.ok(controller._pacingTimer, "play while playing leaves the hold alone");
+  assert.equal(flows, 0, "play while playing fires no flow change");
+
+  // Re-clicking the active Auto chip does not re-arm under a live reveal.
+  controller.revealCard("tap");
+  await Promise.resolve();
+  const spoken = controller._advanceTimer;
+  assert.equal(controller.pace, "auto");
+  controller.setPace("auto"); // same pace
+  assert.equal(controller._advanceTimer, spoken, "a re-click leaves the armed hold untouched");
+  controller.cancelTimers();
+});
+
+test("#115 a second playCurrent aborts the first pending play", async () => {
+  let resolveFirst;
+  let calls = 0;
+  const audio = new AudioController({
+    fetchAudio: () => {
+      calls++;
+      if (calls === 1) return new Promise((r) => { resolveFirst = r; });
+      return Promise.resolve(null);
+    },
+    speechSynthesis: null,
+    autoUnlock: false
+  });
+  const card = { id: "c1", media: "m1", prompt: "hi" };
+  const first = audio.playCurrent(card, "reveal");
+  const second = audio.playCurrent(card, "reveal"); // stopAll aborts the first
+  resolveFirst(null);
+  assert.equal((await first).status, "aborted", "the first play is aborted by the second");
+  assert.equal((await second).status, "silence", "the second play still resolves");
 });
 
 test("#115 leaving Review resets the flow to playing", async () => {
@@ -445,4 +542,15 @@ test("#115 Pause/Play are gated on the flow, not only the face", () => {
 
 test("#115 the kid lock keeps the player hidden", () => {
   assert.match(app, /el\.reviewControls\.hidden = !isReview \|\| rc\.locked/, "the lock suppresses the player buttons");
+});
+
+test("#115 the app's own advance walks the Review history (the revisited-card path)", () => {
+  // The unit test above drives the same wiring; this guards against the app
+  // dropping it. The app must step the history on a Review advance, never deal.
+  assert.match(
+    app,
+    /if \(this\.routeController\.activeRoute === Routes\.SENSORY_FLASH\) this\.engine\.stepForward\(\)/,
+    "Review's advance walks the engine history"
+  );
+  assert.ok(!/else this\.engine\.next\(\)/.test(app), "the advance handler must not deal for Drill");
 });

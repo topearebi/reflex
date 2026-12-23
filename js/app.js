@@ -337,6 +337,8 @@ class App {
 
     // Auto/Manual pace control (#114): beside the run control, not a mode option.
     const setPace = (pace) => {
+      // Re-clicking the already-active chip is a no-op; resume is Play's job (#115).
+      if (this.routeController.pace === pace) return;
       this.routeController.setPace(pace);
       this.syncReviewChrome();
     };

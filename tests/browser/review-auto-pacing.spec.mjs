@@ -147,11 +147,21 @@ test.describe("@ui @drill Review auto pacing (#115)", () => {
     await expect(page.locator("#btnReviewPlay")).toBeVisible();
     await expect(page.locator("#btnReviewPause")).toBeHidden();
     await page.locator("#btnReviewNext").click();
+    // Previous steps back through the history while still paused.
+    await page.locator("#btnReviewPrev").click();
 
     // Nothing hops while paused, even past the auto ceiling.
     const stable = await prompt(page);
     await page.waitForTimeout(4500);
     expect(await prompt(page)).toBe(stable);
     await expect(page.locator("#btnReviewPlay")).toBeVisible();
+  });
+
+  test("@ui a tap on the front while paused does nothing", async ({ page }) => {
+    await openPausedAutoReview(page, "Review Two Cards");
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    await tapStage(page);
+    await page.waitForTimeout(400);
+    await expect(page.locator("#cardReveal")).toBeHidden();
   });
 });

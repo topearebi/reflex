@@ -603,6 +603,8 @@ export class AudioController {
           }
         }, 0);
       } catch {
+        // Nothing will play: clear the pending abort armed by playCurrent (#115).
+        this.activeAbort = null;
         resolve({ status: "silence", mode: "fallback" });
       }
     });

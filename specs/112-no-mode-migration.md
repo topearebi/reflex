@@ -1,0 +1,65 @@
+# #112: Confirm no mode data migration is needed; the strictness key is not repurposed
+
+Status: **in progress** · Epic #99 · Last verified against: repo `main` `f6fa540` (v56)
+Decisions: `docs/decisions/0010-modes-drill-and-review.md` (progress carries across the collapse; `0008` replaced).
+Related: #99 (modes and runs, story E) · #108 (two modes) · `specs/99-modes-and-runs.md` §3.
+
+## The card             (copied from issue #112; never edit here — change the card, then recopy)
+
+**Story:** As an existing learner, I want my progress and settings preserved across the mode collapse, so that nothing is lost.
+
+**Outcome:** The practice route is **not persisted**, so the collapse needs **no** data migration. This card is the guard: no `recall`/`cloze`/`audio` value is stored, the strictness key `prefs.decks[id].mode` is untouched and not repurposed, and progress state is unchanged.
+
+**Acceptance criteria**
+- [ ] Given the app's stored state, then the practice route is **in-memory only** — no `recall`/`cloze`/`audio` value is written to storage (asserted) — so no mode migration runs.
+- [ ] Given a stored strictness mode `prefs.decks[id].mode` (`"standard"`/`"relaxed"`/`"strict"`), then it survives two reloads unchanged.
+- [ ] Given stored local state with mastery (`weight`), exposure, the token ledger, `seenToday` and `hasProgress`, then all are unchanged after the collapse; the sync/import payload still excludes `seenToday` (local-only).
+- [ ] Given an old payload loads under the two-mode model, then no card is skipped or mis-graded.
+- [ ] Unit tests assert: no stored practice mode; the strictness value preserved across reloads; mastery, exposure, the ledger, `seenToday` and `hasProgress` preserved; a regression on grading, the ledger and card-skip.
+
+**Out of scope:** the strictness model (#100/#101); the run axis (#110); the mode names and copy (#108).
+**Constraints:** no new dependencies; do not change the ledger key format or the sync payload shape; the new face/mode preference (#104) uses a new key, never `mode`.
+**Decisions already made:** Tope, 2026-12-23 — progress carries across the collapse (ADR `0010`); `0008` replaced.
+
+**Verification**
+- Command: `npm test` and `npm run test:browser`.
+- Test scope: shared data path (`area/data`).
+- Required tests: one per criterion; unit guards for the un-persisted route and the preserved keys + a regression on grading, ledger and card-skip.
+- Proof in the merge commit: one line per criterion.
+
+**Risk and rollback:** repurposing `prefs.decks[id].mode` for the face choice would clobber a user's strictness setting; the strictness-preserved criterion guards it. Roll back the commit.
+**Dependencies:** Blocked by: none · Blocks: none · Ships with: #108
+
+## How it happens now    (files and lines, checked in the worktree at `f6fa540`, v56)
+
+- **The practice route is in-memory only.** `js/routes.js` — `RouteController.activeRoute` is set in the constructor (`:190`, `options.defaultRoute || Routes.REFLEX`) and changed by a route control (`:292`, `this.activeRoute = newRoute`). `js/routes.js` never touches `localStorage` and never calls `Store.save()`; the controller holds no store reference for persistence.
+- **Only the strictness mode is stored per deck.** `js/state.js:713-728` — `#deckPrefs(id)` creates `{ mode: null, units: null }` and `setMode(mode)` writes `prefs.decks[id].mode`. `js/state.js:721` reads it through `effectiveMode(...)`; the value is a strictness value (`standard`/`relaxed`/`strict`, from `Modes`), not a route. `js/app.js:1626` wires the strictness control to `store.setMode`.
+- **The run shape is stored separately.** `js/state.js:732-750` — `prefs.run` (`{ mode: "zen"|"sprint", size }`) and `prefs.review` (`js/state.js:760-769`, #116) are their own keys; neither is a practice mode.
+- **Progress keeps its keys.** `js/state.js` — mastery `progress`/`weight` (`:844-856`), exposure `seen`/`recordSeen`/`exposureOf` (`:870-889`), the token ledger (`TokenExposureLedger`, `:33-99`, storage key `reflex_token_ledger`), daily freshness `seenToday`/`todaySeen`/`recordSeenToday` (`:774-789`), and `hasProgress` (`:1024-1027`). `exportData()` (`:1031-1046`) emits `progress`, `seen`, `prefs` — it does **not** include `seenToday`, which stays local-only.
+- **No route value is stored anywhere.** `js/state.js` never references `activeRoute`; `exportData()` has no route key; `prefs.decks[id]` carries only `mode` (strictness) and `units`.
+
+**Gap.** None. The route was already never persisted (the #99 review corrected the story: there is no data migration to run), and the strictness key keeps its meaning. This card adds the **guard** the epic asked for — regression tests that pin the absence of a stored practice mode and the survival of every progress/setting key — and changes no code.
+
+## Steps
+
+1. **Add the unit guard — `tests/no_mode_migration.test.mjs`.** One test per criterion: (C1) no stored practice route; (C2) the strictness value across two reloads; (C3) mastery, exposure, the ledger, `seenToday` and `hasProgress` preserved and `seenToday` absent from the sync payload; (C4) an old payload loads under the two-mode model with a card graded and none skipped; (C5) the grading/ledger/card-skip regression.
+2. **Add the browser guard — `tests/browser/no-mode-migration.spec.mjs`.** Run a Drill and a Review session in a real browser, then read `localStorage.reflex_v3` and assert no practice-route value was stored, `progress`/`seen` grew, the strictness mode set on the surface survives a reload, and `seenToday` is absent from the exported payload.
+3. **Change no `js/`.** The guard is green against the shipped behaviour, so no asset change and **no release-number bump** (stays **v56**).
+
+## Tests                (one per criterion)
+
+- **C1 — the practice route is not persisted.** Unit: a Store with a deck is driven through a Drill route and a Review route on a `RouteController`; the serialised `reflex_v3` is parsed and asserted to contain no `route`/`activeRoute`/`practiceMode` key and no value equal to a `Routes` id, and `prefs.decks[id]` has only `mode`/`units`. Source: `js/routes.js` has no `localStorage` and no `.save(`; `js/state.js` never names `activeRoute`.
+- **C2 — the strictness key survives two reloads.** Unit: `store.setMode("relaxed")`, then a fresh `Store` twice reads `prefs.decks[id].mode === "relaxed"`, still a `Modes` value.
+- **C3 — progress state preserved and `seenToday` stays local.** Unit: `record`/`recordSeen`/`recordSeenToday`/`ledger.recordExposure` write mastery, exposure, the daily count and the ledger; after a reload each is unchanged (`hasProgress` still true), and `exportData()` has no `seenToday` key and still declares `schema: 3`.
+- **C4 — an old payload loads under the two-mode model.** Unit: an old schema-3 payload (strictness `strict`, a progress record, exposure) is merged; `store.mode` is `strict`; the engine deals every card of the pool (none skipped) and a `RouteController` grades a card, writing progress.
+- **C5 — the grading/ledger/card-skip regression.** Unit: a correct typed answer advances and banks mastery + a ledger entry; a wrong answer schedules a stumble and writes no ledger success; a card missing the active target is never dealt.
+- **Browser.** `tests/browser/no-mode-migration.spec.mjs` (`@data`): a Drill and a Review session each leave no route value in storage while `progress`/`seen` grow; the strictness mode set on the practice surface persists across `page.reload()`.
+
+## Constraints          (only those not in AGENTS.md)
+
+- No new dependencies; tests only. Do not change the ledger key format or the sync payload shape.
+- Any change under `js/`, `css/` or `index.html` would bump the shared release number; this card makes none, so it stays **v56**.
+
+## Open questions
+
+- None blocking. The face/mode preference (#104) must use a new key; that is #104's contract, guarded here by C2.

@@ -176,4 +176,40 @@ test.describe("@ui @drill Review face toggle (#118)", () => {
     await tapStage(page); // tap-early advance
     await expect.poll(() => prompt(page), { timeout: 5000 }).not.toBe(first);
   });
+
+  test("@ui auto-paused: a revealed tap is inert and no Cue shows", async ({ page }) => {
+    await openReview(page, "Review Two Cards", { manual: false, slow: true });
+    await page.locator("#btnReviewPause").click();
+    await expect(page.locator("#btnReviewPlay")).toBeVisible();
+    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    // Auto never shows a Cue: the primary control is hidden on the revealed back.
+    await expect(page.locator("#btnReviewReveal")).toBeHidden();
+
+    await tapStage(page); // paused: a revealed tap does nothing
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    await expect(page.locator("#btnReviewPlay")).toBeVisible();
+  });
+
+  test("@ui Cue and Reveal keep the history cursor across Next/Previous", async ({ page }) => {
+    await openReview(page, "Review Two Cards");
+    const first = await prompt(page);
+
+    // Reveal card 1, step to card 2, then toggle card 2's face.
+    await page.locator("#btnReviewReveal").click();
+    await page.locator("#btnReviewNext").click();
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    await expect.poll(() => prompt(page), { timeout: 5000 }).not.toBe(first);
+    const second = await prompt(page);
+
+    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    await page.locator("#btnReviewReveal").click(); // Cue
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    expect(await prompt(page)).toBe(second); // the cursor stayed on card 2
+
+    // Previous still walks back to card 1.
+    await page.locator("#btnReviewPrev").click();
+    await expect.poll(() => prompt(page), { timeout: 5000 }).toBe(first);
+  });
 });

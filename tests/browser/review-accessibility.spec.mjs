@@ -133,6 +133,8 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
     await page.locator("#btnReviewReveal").click();
     await expect(page.locator("#cardReveal")).toBeVisible();
     await expect(page.locator("#btnReviewReveal")).toHaveText("Cue");
+    // The revealed live region still carries the card, never the control name.
+    expect(await page.locator("#card").innerText()).not.toContain("Cue");
     await expect(page.getByRole("group", { name: "Review controls" })).toHaveCount(1);
   });
 

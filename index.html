@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=52" />
+  <link rel="stylesheet" href="css/app.css?v=53" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -406,6 +406,32 @@
               <span>Slow speech (slower pronunciation)</span>
             </label>
           </div>
+          <div class="panel">
+            <h3 class="section-title">Review pacing</h3>
+            <label class="field">
+              <span class="field__label">Preset</span>
+              <select id="reviewPacingPreset">
+                <option value="classic">Classic — 2.0 / 0.7 / 2.0 s</option>
+                <option value="normal">Normal — 3.5 / 1.5 / 3.5 s</option>
+                <option value="slow">Slow — 5.0 / 3.0 / 6.0 s</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <div id="reviewPacingCustom" hidden>
+              <label class="field">
+                <span class="field__label">Front hold (seconds)</span>
+                <input id="reviewPacingFront" type="number" min="0.5" max="15" step="0.1" inputmode="decimal" />
+              </label>
+              <label class="field">
+                <span class="field__label">Back hold after speech (seconds)</span>
+                <input id="reviewPacingAfterSpeech" type="number" min="0.5" max="15" step="0.1" inputmode="decimal" />
+              </label>
+              <label class="field">
+                <span class="field__label">Back hold when silent (seconds)</span>
+                <input id="reviewPacingSilent" type="number" min="0.5" max="15" step="0.1" inputmode="decimal" />
+              </label>
+            </div>
+          </div>
         </section>
 
         <!-- Occasional, heavy work, one step away (#31) -->
@@ -620,6 +646,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=52"></script>
+  <script type="module" src="js/app.js?v=53"></script>
 </body>
 </html>

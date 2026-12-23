@@ -11,6 +11,7 @@
 
 import { Modes, Roles, SYSTEMS, effectiveMode } from "./normalizer.js";
 import { STOP_WORDS } from "./cloze.js";
+import { normalizeReviewPref } from "./review-pacing.js";
 
 const STORAGE_KEY = "reflex_v3";
 const LEGACY_STORAGE_KEY = "speedrecall_v3";
@@ -176,7 +177,13 @@ function emptyState() {
     progress: {},
     seen: {},
     seenToday: {},
-    prefs: { currentDeckId: "", decks: {}, run: { mode: "zen", size: 10 } },
+    prefs: {
+      currentDeckId: "",
+      decks: {},
+      run: { mode: "zen", size: 10 },
+      // Review pacing (#116): a global learner default, never prefs.decks[id].mode.
+      review: normalizeReviewPref()
+    },
     sync: { lastSynced: null }
   };
 }
@@ -740,6 +747,25 @@ export class Store extends EventTarget {
     this.state.prefs.run = run;
     this.save();
     this.dispatchEvent(new CustomEvent("run-changed"));
+  }
+
+  /* ---------- Review pacing (#116) ---------- */
+
+  /**
+   * The normalised Review pacing preference `{ preset, custom }`, tolerating an
+   * old save with no `prefs.review` (which loads Classic). A non-object or an
+   * unknown preset also falls back to Classic; the pure rules live in
+   * `review-pacing.js`.
+   */
+  get reviewPref() {
+    return normalizeReviewPref(this.state.prefs.review);
+  }
+
+  /** Stores a Review pacing preference (normalised) and announces the change. */
+  setReviewPref(pref) {
+    this.state.prefs.review = normalizeReviewPref(pref);
+    this.save();
+    this.dispatchEvent(new CustomEvent("review-pacing-changed"));
   }
 
   /* ---------- daily freshness (#54) ---------- */

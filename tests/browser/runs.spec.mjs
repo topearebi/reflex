@@ -31,10 +31,12 @@ async function importDecks(page) {
   });
 }
 
+/** Import, open the deck's surface, and select Drill explicitly. */
 async function openDeck(page, name) {
   await importDecks(page);
   await page.locator(".home-deck-entry", { hasText: name }).click();
   await expect(page.locator("#practiceModal")).toBeVisible();
+  await page.locator('.mode-card[data-mode="drill"]').click();
 }
 
 async function startSprint(page, size) {
@@ -55,18 +57,41 @@ async function answerCard(page, { wait = true } = {}) {
   const prompt = (await page.locator("#cardPrompt").innerText()).trim();
   await page.locator("#answerInput").fill(prompt.replace(/^q/, "a"));
   if (wait) {
+    // The engine never deals the same card twice in a row, so a new prompt
+    // always appears once the card advances.
     await expect
       .poll(async () => (await page.locator("#cardPrompt").innerText()).trim(), { timeout: 5000 })
       .not.toBe(prompt);
   }
 }
 
-/** Answer `n` cards; the last answer is not waited on (a sprint ends there). */
-async function answerRun(page, n) {
-  for (let i = 0; i < n; i++) await answerCard(page, { wait: i < n - 1 });
+/** Answer `n` cards; `waitLast` controls whether the last answer is awaited. */
+async function answerRun(page, n, { waitLast = false } = {}) {
+  for (let i = 0; i < n; i++) await answerCard(page, { wait: waitLast || i < n - 1 });
 }
 
 test.describe("@ui @drill runs: Zen and Sprint (#110)", () => {
+  test("@ui the run control shows Zen by default and keeps Sprint + size across a reload", async ({ page }) => {
+    await openDeck(page, "Runs Zen Test");
+
+    // Defaults on the practice surface: Zen pressed, the size select hidden.
+    await expect(page.locator("#runZen")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#sprintSizeField")).toBeHidden();
+    await expect(page.locator("#sprintSize")).toHaveValue("10");
+
+    await page.locator("#runSprint").click();
+    await page.locator("#sprintSize").selectOption("20");
+    await expect(page.locator("#sprintSizeField")).toBeVisible();
+
+    // A full reload must read the persisted run preference back.
+    await page.reload();
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+    await page.locator(".home-deck-entry", { hasText: "Runs Zen Test" }).click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await expect(page.locator("#runSprint")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#sprintSize")).toHaveValue("20");
+  });
+
   test("@ui a 10-card Drill sprint ends with the Sprint complete summary", async ({ page }) => {
     await openDeck(page, "Runs Sprint Test");
     await startSprint(page, 10);
@@ -98,9 +123,13 @@ test.describe("@ui @drill runs: Zen and Sprint (#110)", () => {
   });
 
   test("@ui a Zen run is endless and never opens the summary", async ({ page }) => {
+    test.slow();
     await openDeck(page, "Runs Zen Test");
     await startZen(page);
-    await answerRun(page, 6);
+
+    // Cross both the default sprint size (10) and the milestone floor (15).
+    const bound = Math.max(2 * 3, 15);
+    await answerRun(page, bound + 1, { waitLast: true });
 
     await expect(page.locator("#milestoneModal")).toBeHidden();
     await expect(page.locator("#stage")).toBeVisible();

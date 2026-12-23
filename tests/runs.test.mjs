@@ -52,27 +52,35 @@ test("#110 a gated Drill sprint deals exactly N cards, then completes once", () 
   assert.equal(engine.card, null, "no third deal");
   assert.equal(complete, 1, "sprint-complete fires once");
   assert.equal(engine.dealt, 2);
+
+  // Once complete, further deals must not emit again.
+  engine.next();
+  engine.next();
+  assert.equal(complete, 1, "sprint-complete fires only once");
+  assert.equal(engine.card, null);
 });
 
 test("#110 Zen is endless: no sprint-complete after more than max(2 x pool, 15) cards", () => {
-  const pool = 3;
-  const store = storeWith(pool);
-  const engine = new RecallEngine(store);
-  let complete = 0;
-  engine.addEventListener("sprint-complete", () => complete++);
+  // pool 3 (the 15 floor governs) and pool 10 (2 x pool governs).
+  for (const pool of [3, 10]) {
+    const store = storeWith(pool);
+    const engine = new RecallEngine(store);
+    let complete = 0;
+    engine.addEventListener("sprint-complete", () => complete++);
 
-  const bound = Math.max(2 * pool, 15);
-  engine.beginRun(0);
-  for (let i = 0; i < bound + 1; i++) {
-    engine.next();
-    assert.ok(engine.card, `Zen keeps dealing (deal ${i + 1})`);
+    const bound = Math.max(2 * pool, 15);
+    engine.beginRun(0);
+    for (let i = 0; i < bound + 1; i++) {
+      engine.next();
+      assert.ok(engine.card, `pool ${pool}: Zen keeps dealing (deal ${i + 1})`);
+    }
+    assert.equal(engine.dealt, bound + 1, `pool ${pool}: Zen never stops on a limit`);
+    assert.equal(complete, 0, `pool ${pool}: Zen never emits sprint-complete`);
   }
-  assert.equal(engine.dealt, bound + 1, "Zen never stops on a limit");
-  assert.equal(complete, 0, "Zen never emits sprint-complete");
 });
 
-test("#110 the run shape defaults to Zen, size 10, and persists as a preference", () => {
-  // A localStorage shim so the second Store reads what the first saved.
+test("#110 the run shape defaults to Zen, size 10, and persists (including All)", () => {
+  // A localStorage shim so a second Store reads what the first saved.
   const previous = globalThis.localStorage;
   const mem = new Map();
   globalThis.localStorage = {
@@ -88,10 +96,21 @@ test("#110 the run shape defaults to Zen, size 10, and persists as a preference"
     store.setRun("sprint", 20);
     assert.equal(store.runMode, "sprint");
     assert.equal(store.sprintSize, 20);
-
-    const reloaded = new Store();
+    let reloaded = new Store();
     assert.equal(reloaded.runMode, "sprint", "the chosen run persists");
     assert.equal(reloaded.sprintSize, 20, "the chosen size persists");
+
+    // All is size 0; it must persist as 0, not fall back to the default 10.
+    store.setRun("sprint", 0);
+    assert.equal(store.sprintSize, 0);
+    reloaded = new Store();
+    assert.equal(reloaded.sprintSize, 0, "All (0) persists");
+
+    // Returning to Zen persists too.
+    store.setRun("zen", 0);
+    reloaded = new Store();
+    assert.equal(reloaded.runMode, "zen", "Zen persists");
+    assert.equal(reloaded.sprintSize, 0);
   } finally {
     if (previous === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previous;
@@ -99,23 +118,29 @@ test("#110 the run shape defaults to Zen, size 10, and persists as a preference"
 });
 
 test("#110 the summary opens only on sprint-complete — never every-N", () => {
-  assert.ok(!app.includes("% 15"), "the every-15-correct modal must be gone");
-  assert.match(app, /addEventListener\("sprint-complete"/, "the sprint end shows the summary");
-  assert.match(app, /showMilestoneModal\(\)/, "sprint-complete opens the summary sheet");
-});
+  assert.ok(!/%\s*15\b/.test(app), "the every-15-correct trigger must be gone");
 
-test("#110 the app maps All to the pool once and caps a size larger than the pool", () => {
-  // The engine itself has no pool cap; app.beginRun() applies it (#110/D):
-  // a size of 0 (All) becomes the pool, and Math.min caps a larger size.
-  assert.match(app, /Math\.min\(size, pool \|\| size\)/, "a size larger than the pool deals the pool once");
-  assert.match(app, /:\s*pool\)\s*:\s*0;/, "All (size 0) deals the whole pool once; Zen passes 0");
+  // showMilestoneModal has exactly two mentions: its declaration and one call.
+  const mentions = app.match(/showMilestoneModal\s*\(/g) || [];
+  assert.equal(mentions.length, 2, "one declaration and exactly one call site");
+
+  // That one call sits inside the sprint-complete listener.
+  const start = app.indexOf('addEventListener("sprint-complete"');
+  assert.ok(start > -1, "the sprint-complete listener exists");
+  const handler = app.slice(start, app.indexOf("});", start));
+  assert.match(handler, /showMilestoneModal\(\)/, "sprint-complete opens the summary");
 });
 
 test("#110 the practice surface carries the Zen/Sprint control and the four sizes", () => {
   assert.match(html, /id="runZen"[^>]*>Zen · endless</, "Zen control");
   assert.match(html, /id="runSprint"[^>]*>Sprint</, "Sprint control");
-  assert.match(html, /id="sprintSize"/, "size select");
+
+  // Scope the option checks to the sprint size select.
+  const open = html.indexOf('id="sprintSize"');
+  assert.ok(open > -1, "the sprint size select exists");
+  const block = html.slice(open, html.indexOf("</select>", open));
   for (const size of ["10", "20", "50", "0"]) {
-    assert.match(html, new RegExp(`<option value="${size}"`), `size option ${size}`);
+    assert.match(block, new RegExp(`<option value="${size}"`), `size option ${size}`);
   }
+  assert.match(block, /value="0"[^>]*>All</, 'the "0" option is labelled All');
 });

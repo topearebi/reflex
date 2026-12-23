@@ -193,12 +193,15 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
 
   test("@ui activating a control that disables moves focus, and Skip keeps it", async ({ page }) => {
     await openReview(page, "Review Two Cards");
-    // Step to the second card, reveal it, then step back to the first: Previous
-    // disables at the first entry, so focus leaves it for Reveal.
+    // Reveal the first card, then step to the second. On its front Previous is
+    // enabled (aria-disabled false): canStepBack() is true.
     await page.locator("#btnReviewReveal").click();
     await page.locator("#btnReviewNext").click();
     await expect(page.locator("#cardReveal")).toBeHidden();
-    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#btnReviewPrev")).toHaveAttribute("aria-disabled", "false");
+
+    // Previous is enabled and steps back to the first entry, where it disables;
+    // focus then leaves it for the first usable control, Reveal.
     await page.locator("#btnReviewPrev").focus();
     await expectFocused(page.locator("#btnReviewPrev"));
     await page.locator("#btnReviewPrev").press("Enter");
@@ -217,8 +220,7 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
 
   test("@ui an auto-reveal that hides a focused Skip moves focus to Pause", async ({ page }) => {
     // A short front hold so the auto-reveal fires while Skip has focus.
-    await importDecks(page);
-    await setCustomHolds(page, { front: 1.2, afterSpeech: 15, silent: 15 });
+    await setCustomHolds(page, { front: 2, afterSpeech: 15, silent: 15 });
     await openReview(page, "Review Two Cards", { manual: false });
     await expect(page.locator("#pacingBar")).toBeVisible();
 

@@ -651,7 +651,6 @@ export class RouteController extends EventTarget {
       // Manual is timer-free and effectively paused (#114/#115).
       this.flow = "paused";
       this.cancelTimers();
-      if (this.audio && typeof this.audio.stopAll === "function") this.audio.stopAll();
     } else {
       // Back to auto plays; re-arm whichever face is showing (#115).
       this.flow = "playing";

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Store } from "../js/state.js";
+import { RecallEngine } from "../js/engine.js";
 import { Routes, RouteController, PACING_COUNTDOWN_MS, REVEAL_HOLD_MS, REVEAL_SILENT_HOLD_MS, REVEAL_MAX_MS } from "../js/routes.js";
 import { AudioController } from "../js/audio.js";
 
@@ -56,6 +57,22 @@ function mockAudio() {
     retainStumbled() {},
     clearStumbled() {}
   };
+}
+
+/**
+ * Wires the engine's `card` event to the controller and the controller's
+ * `advance` event back to the engine, exactly as the app does (#114/#115), so a
+ * test can drive the real auto loop end to end.
+ */
+function wireEngine(store, audio) {
+  const engine = new RecallEngine(store);
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  engine.setHistory(true);
+  engine.addEventListener("card", ({ detail: { card } }) => controller.mountCard(card));
+  controller.addEventListener("advance", () => {
+    if (controller.activeRoute === Routes.SENSORY_FLASH) engine.stepForward();
+  });
+  return { engine, controller };
 }
 
 /* ----------------------------------------------------------- auto loop */
@@ -199,6 +216,96 @@ test("#115 leaving Review resets the flow to playing", async () => {
   assert.equal(controller.flow, "playing", "flow is never left stuck on paused");
 });
 
+test("#115 an auto-advance from a revisited card walks the history (stepForward, no fresh deal)", async (t) => {
+  const { store } = storeWithCards(3);
+  const audio = mockAudio();
+  const { engine, controller } = wireEngine(store, audio);
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  engine.next(); // c
+  engine.next(); // c2
+  engine.stepBack(); // revisit the first card (its front, no audio)
+  const revisited = engine.card.id;
+  const dealt = engine.dealt;
+
+  controller.revealCard("tap"); // playing -> arms the hop
+  await Promise.resolve();
+  t.mock.timers.tick(REVEAL_SILENT_HOLD_MS + 50);
+  assert.ok(engine.card, "a card is still showing");
+  assert.notEqual(engine.card.id, revisited, "it advanced off the revisited card");
+  assert.equal(engine.dealt, dealt, "walking the history deals no fresh card");
+});
+
+test("#115 stepping with Next/Previous/Skip while auto is paused arms no timer", (t) => {
+  const { store } = storeWithCards(3);
+  const audio = mockAudio();
+  const { engine, controller } = wireEngine(store, audio);
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  engine.next();
+  engine.next();
+  controller.pause();
+  assert.equal(controller.flow, "paused");
+
+  engine.stepBack(); // Previous
+  assert.equal(controller._pacingTimer, null, "Previous mounts a front with no timer");
+  assert.equal(controller.flow, "paused");
+  engine.stepForward(); // Next
+  assert.equal(controller._pacingTimer, null);
+  assert.equal(controller.flow, "paused");
+  engine.next(); // Skip
+  assert.equal(controller._pacingTimer, null);
+  assert.equal(controller.flow, "paused");
+  t.mock.timers.tick(REVEAL_MAX_MS + 1000);
+  assert.equal(controller.phase, "answering", "nothing hops while paused");
+});
+
+test("#115 pause/play are no-ops off Review and in manual", () => {
+  const { store, cards } = storeWithCards(3);
+  const audio = mockAudio();
+
+  const drill = new RouteController({ store, audio, defaultRoute: Routes.REFLEX });
+  drill.pause();
+  assert.equal(drill.flow, "playing", "Pause is a no-op off Review");
+  drill.play();
+  assert.equal(drill.flow, "playing");
+
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  controller.mountCard(cards[0]);
+  controller.setPace("manual");
+  const stops = audio.stops;
+  controller.pause();
+  assert.equal(controller.flow, "paused");
+  controller.play();
+  assert.equal(controller.flow, "paused", "Play is a no-op in manual");
+  assert.equal(audio.stops, stops, "a no-op pause stops no speech");
+});
+
+test("#115 the kid launch (setPace auto) leaves the flow playing", () => {
+  const { store, cards } = storeWithCards(3);
+  const audio = mockAudio();
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  controller.mountCard(cards[0]);
+  controller.setPace("manual");
+  assert.equal(controller.isPlaying(), false);
+
+  controller.setPace("auto"); // what the kid launch does (#29/#114)
+  assert.equal(controller.isPlaying(), true, "a locked kid launch plays");
+  assert.ok(controller._pacingTimer, "and arms the front hold");
+  controller.cancelTimers();
+});
+
+test("#115 a Skip never reveals, so it writes no exposure", () => {
+  const { store } = storeWithCards(3);
+  const engine = new RecallEngine(store);
+  engine.setHistory(true);
+  engine.next();
+  const skipped = engine.card;
+  engine.next(); // Skip: a fresh deal, no reveal
+  assert.equal(engine.revealedIds.has(skipped.id), false, "a skipped card is not marked revealed");
+  assert.equal(engine.markRevealed(engine.card), true, "a later reveal still counts");
+});
+
 /* ------------------------------------------------------- audio in flight */
 
 test("#115 playCurrent can be aborted while it awaits the media fetch", async () => {
@@ -225,6 +332,86 @@ test("#115 Drill's speak/replay still works: a completed play leaves no abort (r
   const res = await audio.playCurrent(card, "reveal");
   assert.equal(res.status, "silence", "the silent tier still returns");
   assert.equal(audio.activeAbort, null, "the pending abort is cleared on the silent path");
+});
+
+test("#115 playCurrent aborts while the AudioContext resume is still pending", async () => {
+  let resume;
+  const ctx = {
+    state: "suspended",
+    destination: {},
+    createBufferSource() { return { connect() {}, start() {}, stop() {}, disconnect() {} }; }
+  };
+  const audio = new AudioController({
+    audioContext: ctx,
+    speechSynthesis: null,
+    autoUnlock: false,
+    fetchAudio: async () => ({ duration: 1 })
+  });
+  audio.resumeContext = () => new Promise((r) => { resume = r; });
+
+  const card = { id: "c1", media: "m1", prompt: "hi" };
+  const pending = audio.playCurrent(card, "reveal");
+  await Promise.resolve();
+  await Promise.resolve(); // let the fetch settle and reach the resume await
+  audio.stopAll();
+  resume();
+  const res = await pending;
+  assert.equal(res.status, "aborted", "a Pause during the context resume stops the play");
+});
+
+test("#115 the Web Audio tier plays a buffered clip and aborts on stopAll", async () => {
+  let started = false;
+  const ctx = {
+    state: "running",
+    destination: {},
+    createBufferSource() {
+      return { buffer: null, connect() {}, start() { started = true; }, stop() {}, disconnect() {}, onended: null };
+    }
+  };
+  const audio = new AudioController({
+    audioContext: ctx,
+    speechSynthesis: null,
+    autoUnlock: false,
+    fetchAudio: async () => ({ duration: 1 })
+  });
+  const card = { id: "c1", media: "m1", prompt: "hi" };
+  const pending = audio.playCurrent(card, "reveal");
+  await Promise.resolve();
+  assert.equal(started, true, "a buffered clip starts through the Web Audio tier");
+  audio.stopAll();
+  const res = await pending;
+  assert.equal(res.status, "aborted", "stopAll aborts a live clip");
+});
+
+test("#115 the speech tier resolves finished, and stopAll mid-speech aborts it (regression)", async () => {
+  const Utterance = class {};
+  let spoken = null;
+  const synth = {
+    speaking: false,
+    pending: false,
+    getVoices: () => [],
+    speak(u) { spoken = u; this.speaking = true; },
+    cancel() { this.speaking = false; }
+  };
+  const audio = new AudioController({
+    fetchAudio: async () => null,
+    speechSynthesis: synth,
+    SpeechSynthesisUtterance: Utterance,
+    autoUnlock: false
+  });
+  const card = { id: "c1", prompt: "hello" };
+
+  const first = audio.playCurrent(card, "reveal");
+  await new Promise((r) => setTimeout(r, 5)); // the deferred speak()
+  assert.ok(spoken, "the utterance is spoken");
+  spoken.onend();
+  assert.equal((await first).status, "finished", "a settled utterance resolves finished");
+  assert.equal(audio.activeAbort, null, "a finished utterance clears the abort");
+
+  const second = audio.playCurrent(card, "reveal");
+  await new Promise((r) => setTimeout(r, 5));
+  audio.stopAll();
+  assert.equal((await second).status, "aborted", "stopAll aborts speech in flight");
 });
 
 /* ------------------------------------------------------------- app wiring */

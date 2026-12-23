@@ -42,6 +42,22 @@ async function openAutoReview(page, name) {
   await expect(page.locator("#stage")).toBeVisible();
 }
 
+/**
+ * Open Review and Pause before starting, so the front lands without a timer
+ * (deterministic: no race with the 2s front hold). The Pause handler runs on the
+ * surface even though the control is hidden there.
+ */
+async function openPausedAutoReview(page, name) {
+  await importDecks(page);
+  await page.locator(".home-deck-entry", { hasText: name }).click();
+  await expect(page.locator("#practiceModal")).toBeVisible();
+  await page.locator('.mode-card[data-mode="review"]').click();
+  await expect(page.locator("#paceControl")).toBeVisible();
+  await page.evaluate(() => document.getElementById("btnReviewPause").click());
+  await page.locator("#btnStart").click();
+  await expect(page.locator("#stage")).toBeVisible();
+}
+
 const prompt = (page) => page.locator("#cardPrompt").innerText().then((t) => t.trim());
 
 /** Tap the stage away from the bottom controls. */
@@ -110,5 +126,32 @@ test.describe("@ui @drill Review auto pacing (#115)", () => {
     await page.locator("#btnReviewSkip").click();
     await expect(page.locator("#cardReveal")).toBeHidden();
     await expect.poll(() => prompt(page), { timeout: 5000 }).not.toBe(first);
+  });
+
+  test("@ui auto-paused offers Reveal/Next/Previous/Skip + Play, and stepping arms no hop", async ({ page }) => {
+    test.slow();
+    await openPausedAutoReview(page, "Review Two Cards");
+
+    // Paused on the front: the learner gets the full manual set and Play.
+    await expect(page.locator("#pacingBar")).toBeHidden();
+    await expect(page.locator("#btnReviewPlay")).toBeVisible();
+    await expect(page.locator("#btnReviewPause")).toBeHidden();
+    await expect(page.locator("#btnReviewReveal")).toBeVisible();
+    await expect(page.locator("#btnReviewSkip")).toBeVisible();
+    await expect(page.locator("#btnReviewPrev")).toBeVisible();
+
+    // Reveal, then Next: Play stays, Pause stays hidden, Skip hides on revealed.
+    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    await expect(page.locator("#btnReviewSkip")).toBeHidden();
+    await expect(page.locator("#btnReviewPlay")).toBeVisible();
+    await expect(page.locator("#btnReviewPause")).toBeHidden();
+    await page.locator("#btnReviewNext").click();
+
+    // Nothing hops while paused, even past the auto ceiling.
+    const stable = await prompt(page);
+    await page.waitForTimeout(4500);
+    expect(await prompt(page)).toBe(stable);
+    await expect(page.locator("#btnReviewPlay")).toBeVisible();
   });
 });

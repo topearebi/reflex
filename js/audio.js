@@ -552,6 +552,8 @@ export class AudioController {
             : this.options.SpeechSynthesisUtterance;
 
         if (!UtteranceClass || !this.speechSynthesis || typeof this.speechSynthesis.speak !== "function") {
+          // Nothing will play: clear the pending abort armed by playCurrent (#115).
+          this.activeAbort = null;
           return resolve({ status: "silence", mode: "fallback" });
         }
 

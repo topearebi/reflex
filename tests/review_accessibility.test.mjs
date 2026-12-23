@@ -62,27 +62,11 @@ test("#117 the DOM order is the focus order the card names", () => {
 
 test("#117 focus is retained across a state change by one general rule", () => {
   // The transitions themselves are covered end to end by
-  // tests/browser/review-accessibility.spec.mjs; these are the structural guards
-  // that the one rule exists and is applied.
-  assert.match(app, /#retainReviewFocus\(previousFocus\)/, "the renderer runs the general rule after the state change");
-  assert.match(app, /if \(this\.#reviewControlUsable\(previousFocus\)\) return;/, "a usable control keeps focus");
-  assert.match(
-    app,
-    /previousFocus === el\.btnReviewPause \|\| previousFocus === el\.btnReviewPlay/,
-    "the Pause/Play pair is special-cased"
-  );
-  assert.match(app, /\[el\.btnReviewPause, el\.btnReviewPlay\]\.find\(\(b\) => this\.#reviewControlUsable\(b\)\)/, "the pair keeps focus");
-  assert.match(
-    app,
-    /this\.#reviewControlOrder\(\)\.find\(\(b\) => this\.#reviewControlUsable\(b\)\)/,
-    "otherwise focus falls to the first usable control"
-  );
-  // "Usable" means visible, the layer is shown, and it is not inert.
-  assert.match(
-    app,
-    /#reviewControlUsable\(btn\) \{[\s\S]*?btn\.hidden[\s\S]*?this\.el\.reviewControls\?\.hidden[\s\S]*?aria-disabled"\) !== "true"/,
-    "usable means visible and not aria-disabled"
-  );
+  // tests/browser/review-accessibility.spec.mjs. This guards only that the one
+  // rule exists and is applied from the renderer, without pinning its internals.
+  assert.match(app, /#retainReviewFocus\(/, "the general rule exists");
+  assert.match(app, /this\.#retainReviewFocus\(/, "the renderer runs it after the state change");
+  assert.match(app, /#reviewControlUsable\(/, "the rule tests whether a control is usable");
 });
 
 /* -------------------------------------------------- Previous at the first (AC3) */

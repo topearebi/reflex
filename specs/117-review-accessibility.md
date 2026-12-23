@@ -46,27 +46,28 @@ Parent: #102 (epic) · Spec: `specs/102-review-player.md` · Blocked by: #114, #
 
 - **Unit (`tests/review_accessibility.test.mjs`).** Structural guards only (the behaviour is driven by the browser spec below).
   - *Names + live region (criterion 1).* Parse `index.html`: each of the six ids carries non-empty button text (its accessible name), the layer has `role="group"` + a non-empty `aria-label`, and `#reviewControls` is a sibling of `#card`, **not nested** inside the `aria-live` `<section>`.
-  - *Focus retention (criterion 2).* The one general rule exists and is applied after the state change (`#retainReviewFocus`), a usable control keeps focus, the Pause/Play pair is special-cased, and the fallback order is read from the DOM.
+  - *Focus retention (criterion 2).* The one general rule exists (`#retainReviewFocus`) and is applied from the renderer; the fallback order is read from the DOM.
   - *Previous (criterion 3).* `#btnReviewPrev` gets `aria-disabled` (never `.disabled`) and `reviewPrev` guards on `canStepBack()`.
-- **Browser (`tests/browser/review-accessibility.spec.mjs`, 10 specs).**
+- **Browser (`tests/browser/review-accessibility.spec.mjs`, 11 specs).**
   - Every control exposes its name and is **outside** `#card` (`#card #reviewControls` count 0; each control is a native button with its text as its name; the group carries its label).
   - **Tab reaches the controls in each state** — tabbed into the player from the safety-lock glyph (not `.focus()`), then collected until focus leaves: manual front → Reveal, Previous, Skip; manual revealed → Next, Previous; auto-playing front → Skip, Pause; auto-playing revealed → Pause; auto-paused front → Reveal, Previous, Skip, Play; auto-paused revealed → Next, Previous, Play.
-  - **Focus retention:** activating Reveal moves focus to Next; activating Next on a front card with no forward entry (Next then hides) moves focus to Reveal; activating Previous across the first entry (Previous then disables) moves focus to Reveal; a still-usable control (Skip) keeps focus; the Pause ↔ Play toggle keeps focus on the visible member.
+  - **Focus retention:** activating Reveal moves focus to Next; activating Next on a front card with no forward entry (Next then hides) moves focus to Reveal; activating Previous across the first entry (Previous then disables) moves focus to Reveal; an **auto-reveal** that hides a focused Skip moves focus to Pause; a still-usable control (Skip) keeps focus across a real re-render (its deal changes the prompt); the Pause ↔ Play toggle keeps focus on the visible member.
   - **Previous at the first entry:** `aria-disabled="true"`, still focusable, and activating it (Enter, Space, click) changes nothing.
-  - **Accessibility tree:** `ariaSnapshot()` of `#reviewControls` in each state shows the named controls and hides the rest, and the revealed card's snapshot carries its text with no control name.
+  - **Accessibility tree:** `ariaSnapshot()` of `#reviewControls` in each state (manual front/revealed; auto-playing front/revealed; auto-paused front/revealed) shows the named controls and hides the rest, and the revealed card's snapshot carries its text with no control name.
 - **Screen-reader pass (criterion 5).** The browser step above captures the tree a screen reader reads, in each state; the results are recorded in this spec. Limit stated below.
 - **Regression.** `npm test` and `npm run test:browser` stay green; the #114/#115 specs that asserted `toBeDisabled()` on Previous are updated to `aria-disabled`.
 
-Verification run: `npm test` **422 pass** (was 418; +4 in `tests/review_accessibility.test.mjs`) · `npm run lint` clean · `npm run test:browser -- --workers=1` **114 pass** (was 104; +10 in `tests/browser/review-accessibility.spec.mjs`).
+Verification run: `npm test` **422 pass** (was 418; +4 in `tests/review_accessibility.test.mjs`) · `npm run lint` clean · `npm run test:browser -- --workers=1` **115 pass** (was 104; +11 in `tests/browser/review-accessibility.spec.mjs`).
 
 ## Screen-reader pass                (recorded here per criterion 5; not deferred to #80)
 
 The environment is headless Linux with no assistive technology (no NVDA, VoiceOver, Orca or TalkBack) and no audio output, so a **real** screen-reader run is not possible here. The automatable equivalent — the accessibility tree Chromium exposes to AT, read through Playwright's `ariaSnapshot()` — was captured for `#reviewControls` in every relevant state and for `#card` in the revealed state, and is committed as a browser test. The snapshots recorded:
 
 - **manual, front:** `group "Review controls"` → `button "Reveal"`, `button "Previous" [disabled]`, `button "Skip"` (`Next` has no forward entry, `Pause`/`Play` are auto-only).
-- **manual, revealed:** `button "Next"`, `button "Previous"` (`Reveal`/`Skip` hidden on a revealed card).
-- **auto, playing, front:** `button "Pause"`, `button "Skip"`.
+- **manual, revealed:** `button "Next"`, `button "Previous" [disabled]` at the first entry (`Reveal`/`Skip` hidden on a revealed card).
+- **auto, playing, front:** `button "Skip"`, `button "Pause"` (DOM order).
 - **auto, playing, revealed:** `button "Pause"` only.
+- **auto, paused, front:** `button "Reveal"`, `button "Previous" [disabled]`, `button "Skip"`, `button "Play"`.
 - **auto, paused, revealed:** `button "Next"`, `button "Previous" [disabled]`, `button "Play"`.
 - **`#card` (revealed):** the prompt/answer text only; **no** control name appears inside it (R15).
 

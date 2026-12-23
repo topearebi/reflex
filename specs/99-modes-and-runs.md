@@ -150,7 +150,7 @@ blank is the **author-validated target** (#56). Cloze is not a mode.
 |---|---|
 | **#108 A. Modes: Drill and Review** | §1 — `MODES`, `ROUTE_LABELS`, `ROUTE_BLURBS`, `modeForRoute`; old names gone (js + HTML) |
 | **#109 B. A sentence card is a fill-in-the-blank inside Drill** | §1 — per-card render; the blank option under Drill |
-| **#110 C. Runs: Zen/Sprint + size; only sprint completion is celebrated** | §2 — keep #54's run control and the `sprint-complete` summary; scope the celebration to scored (Drill) sprints |
+| **#110 C. Runs: Zen/Sprint + size; only sprint completion is celebrated** | §2 — keep #54's run control and the `sprint-complete` summary; a Drill sprint is celebrated |
 | **#111 D. Review: an auto sprint ends at its size and is not celebrated** | §2 — the Review run rule |
 | **#112 E. Confirm no mode migration is needed; the strictness key is not repurposed** | §3 — no stored practice mode exists; the strictness key and progress state are unchanged; a regression on grading/ledger/card-skip |
 

@@ -218,7 +218,10 @@ test("#112 C3 mastery, exposure, the ledger and seenToday are preserved; seenTod
     assert.equal(reloaded.tokenLedger.getTokenStats("a1").reviews, 1, "the token ledger preserved");
 
     // An incoming payload never brings seenToday in, and never clobbers the local one.
-    reloaded.mergeData({ schema: 3, seenToday: { "d::c1": { d: "1999-01-01", n: 99 } } });
+    reloaded.mergeData({
+      schema: 3,
+      seenToday: { "d::c1": { d: "1999-01-01", n: 99 }, "d::c2": { d: "1999-01-01", n: 5 } }
+    });
     assert.deepEqual(reloaded.state.seenToday[key], before.seenToday[key], "an import cannot clobber local seenToday");
     assert.equal(reloaded.state.seenToday["d::c2"], undefined, "an import cannot add a seenToday key either");
 
@@ -264,6 +267,8 @@ test("#112 C4 an old payload loads under the two-mode model with nothing skipped
     // The engine deals every card in the pool: none is skipped under two modes.
     const engine = new RecallEngine(store);
     engine.beginRun(0);
+    // Deterministic: the pool itself holds every card.
+    assert.deepEqual(store.pool().map((c) => c.id).sort(), ["c1", "c2", "c3"], "the pool holds every card");
     const dealt = new Set();
     for (let i = 0; i < 60; i++) {
       engine.next();

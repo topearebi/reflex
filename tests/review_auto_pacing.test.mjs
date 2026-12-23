@@ -528,7 +528,7 @@ test("#115 the pacing bar follows the auto flow only", () => {
 test("#115 the player hides Reveal/Next/Previous while auto plays and keeps Skip on the front", () => {
   assert.match(app, /el\.btnReviewPrev\.hidden = playing/, "Previous is blocked while auto plays (R13)");
   assert.match(app, /el\.btnReviewNext\.hidden = playing/, "Next is blocked while auto plays");
-  assert.match(app, /el\.btnReviewReveal\.hidden = revealed \|\| playing/, "Reveal is the learner's job off the timer");
+  assert.match(app, /el\.btnReviewReveal\.hidden = auto && \(revealed \|\| playing\)/, "Reveal is the learner's job off the timer");
   assert.match(app, /el\.btnReviewSkip\.hidden = revealed/, "Skip is hidden on a revealed card");
 });
 

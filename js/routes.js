@@ -193,6 +193,12 @@ export class RouteController extends EventTarget {
     // keeps its own scoring and controls.
     this.locked = false;
 
+    // Review pace (#114): "auto" (today's timed loop) or "manual" (the learner
+    // drives with Reveal / Next / Previous / Skip). Session-only; a fresh entry
+    // to Review resets it and leaving the route clears it, so it is never left
+    // undefined. The app's Auto/Manual control sets it directly.
+    this.pace = "auto";
+
     this.activeCard = null;
     this.phase = "answering"; // "answering" | "revealed" | "advancing"
     this.isComposing = false;
@@ -267,6 +273,11 @@ export class RouteController extends EventTarget {
 
     this.isComposing = false;
     this.activeRoute = newRoute;
+
+    // Review pace is session-only (#114): every entry to (or leaving) the review
+    // route resets it to auto, so a reload or deck change never leaves it
+    // undefined. The practice surface's Auto/Manual control sets it afterwards.
+    this.pace = "auto";
 
     // 2. Setup new route environment
     if (newRoute === Routes.REFLEX) {
@@ -438,10 +449,15 @@ export class RouteController extends EventTarget {
     } else if (this.activeRoute === Routes.SENSORY_FLASH) {
       // The card lands silently: the word is spoken at reveal (reinforcement),
       // once per card, not on arrival.
-      // Pacing countdown timer: depletes over 2.0s
-      this._pacingTimer = setTimeout(() => {
-        this.handlePacingTimeout();
-      }, PACING_COUNTDOWN_MS);
+      // Manual Review is timer-free (#114): the learner reveals and moves, so no
+      // auto-reveal or auto-advance is armed. Auto arms the 2.0s pacing countdown.
+      if (this.pace === "manual") {
+        this._pacingTimer = null;
+      } else {
+        this._pacingTimer = setTimeout(() => {
+          this.handlePacingTimeout();
+        }, PACING_COUNTDOWN_MS);
+      }
     } else if (this.activeRoute === Routes.STRICT_PRODUCTION) {
       if (this.elements.nativeInput && typeof this.elements.nativeInput.focus === "function") {
         this.elements.nativeInput.focus({ preventScroll: true });
@@ -549,10 +565,26 @@ export class RouteController extends EventTarget {
     if (this.phase === "answering") {
       // Tap cancels countdown and reveals the answer immediately
       this.revealCard("tap");
-    } else if (this.phase === "revealed") {
-      // Tap during the reinforcement window moves on now
+    } else if (this.phase === "revealed" && this.pace !== "manual") {
+      // Tap during the reinforcement window moves on now. In manual a tap on the
+      // revealed card does nothing; moving is the controls' job (#114).
       this.cancelAdvance();
       this.advanceCard(true, "tap");
+    }
+  }
+
+  /**
+   * Sets the Review pace (#114). Manual arms no timers; switching to manual
+   * mid-card stops any armed auto pair, and switching back to auto re-arms the
+   * front countdown for a card still on its front. A no-op off the Review route.
+   */
+  setPace(pace) {
+    this.pace = pace === "manual" ? "manual" : "auto";
+    if (this.activeRoute !== Routes.SENSORY_FLASH) return;
+    if (this.pace === "manual") {
+      this.cancelTimers();
+    } else if (this.activeCard && this.phase === "answering" && !this._pacingTimer) {
+      this._pacingTimer = setTimeout(() => this.handlePacingTimeout(), PACING_COUNTDOWN_MS);
     }
   }
 
@@ -565,6 +597,8 @@ export class RouteController extends EventTarget {
     this.phase = "revealed";
     const speech = this.audio ? this.audio.playCurrent(this.activeCard, "reveal") : null;
     this.dispatchEvent(new CustomEvent("card-revealed", { detail: { card: this.activeCard, mode } }));
+    // Manual Review waits for the learner after a reveal (#114): no auto-advance.
+    if (this.pace === "manual") return;
     this.scheduleAdvance(speech);
   }
 

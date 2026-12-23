@@ -10,7 +10,7 @@ import { GitHubSync } from "./github-sync.js";
 import { CloudSync } from "./cloud-sync.js";
 import { MediaStore, isMediaId, isSameOriginMediaPath } from "./media-store.js";
 import { AudioController, AutoplaySettings, SLOW_SPEECH_RATE } from "./audio.js";
-import { renderCloze } from "./cloze.js";
+import { renderCloze, renderClozeGap } from "./cloze.js";
 import { Routes, RouteController, ROUTE_LABELS, ROUTE_BLURBS, ROUTE_TAG_LABELS, MODES, modeForRoute, routesForDeck, availableRoutes, deckCapabilities, DeckContent } from "./routes.js";
 import { ThemeEngine } from "../vendor/ui-themes/js/theme-engine.js";
 import { mountAppearance } from "../vendor/ui-themes/js/appearance.js";
@@ -114,6 +114,10 @@ class App {
       sessionShowHints: $("sessionShowHints"),
       sensoryTapSurface: $("sensoryTapSurface"), safetyLockGlyph: $("safetyLockGlyph"), pacingBar: $("pacingBar"),
       sensoryHud: $("sensoryHud"), sensoryHudText: $("sensoryHudText"),
+      // Review manual player and the Auto/Manual pace control (#114).
+      reviewControls: $("reviewControls"), btnReviewReveal: $("btnReviewReveal"), btnReviewNext: $("btnReviewNext"),
+      btnReviewPrev: $("btnReviewPrev"), btnReviewSkip: $("btnReviewSkip"),
+      paceControl: $("paceControl"), paceAuto: $("paceAuto"), paceManual: $("paceManual"),
       btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnKidStart: $("btnKidStart"), btnDeleteDeck: $("btnDeleteDeck"), btnEditCardsDeck: $("btnEditCardsDeck"), btnManageDeck: $("btnManageDeck"),
 
       // Manage / Library (#31): the heavy sections moved out of Settings.
@@ -313,6 +317,34 @@ class App {
       });
     }
 
+    // Review manual player (#114). Its own control layer above the tap surface;
+    // the buttons stop propagation so a control click never reaches the surface
+    // or the #stage "Hold 2 seconds to unlock" listener.
+    const playerAction = (fn) => (e) => {
+      e.stopPropagation();
+      fn();
+    };
+    this.el.btnReviewReveal?.addEventListener("click", playerAction(() => this.reviewReveal()));
+    this.el.btnReviewNext?.addEventListener("click", playerAction(() => this.reviewNext()));
+    this.el.btnReviewPrev?.addEventListener("click", playerAction(() => this.reviewPrev()));
+    this.el.btnReviewSkip?.addEventListener("click", playerAction(() => this.reviewSkip()));
+
+    // Auto/Manual pace control (#114): beside the run control, not a mode option.
+    const setPace = (pace) => {
+      this.routeController.setPace(pace);
+      // applyRouteChrome re-renders the pace and player controls; on the surface
+      // (not staged) render them directly. The hint follows the pace.
+      if (document.body.dataset.view === "stage") {
+        this.applyRouteChrome(this.routeController.activeRoute);
+      } else {
+        this.renderPaceControl();
+        this.renderReviewControls();
+      }
+      this.syncReviewHint();
+    };
+    this.el.paceAuto?.addEventListener("click", () => setPace("auto"));
+    this.el.paceManual?.addEventListener("click", () => setPace("manual"));
+
     // Safety lock hold-to-unlock (Route 4) — pointer and keyboard parity
     if (this.el.safetyLockGlyph) {
       const glyph = this.el.safetyLockGlyph;
@@ -352,8 +384,14 @@ class App {
     // route chrome is only applied while the drill stage is showing.
     this.routeController.addEventListener("route-changed", ({ detail: { route } }) => {
       if (route === Routes.SENSORY_FLASH) this.sessionCardsSeen = 0;
+      // Review owns a session history; Drill never grows one (#114). Leaving the
+      // route drops the history and the first-reveal track.
+      this.engine.setHistory(route === Routes.SENSORY_FLASH);
+      if (route !== Routes.SENSORY_FLASH) this.engine.clearHistory();
       if (document.body.dataset.view === "stage") this.applyRouteChrome(route);
       this.renderDeckButton();
+      this.renderPaceControl();
+      this.renderReviewControls();
       // Keep the Home hero's mode label live if the route changes off the stage
       // (#108), the same way a deck switch refreshes it.
       if (document.body.dataset.view === "home") this.renderHomeHub();
@@ -366,9 +404,13 @@ class App {
       }
     });
 
-    // The audio stage advances itself; each route advance deals the engine's next card.
+    // The audio stage advances itself. Review walks its session history first
+    // (#114): an auto-advance from a revisited card must not truncate the forward
+    // history, so it uses stepForward() (which only deals at the history end).
+    // Only Review deals here; a Drill route advances through its own engine path,
+    // so an extra next() would double-deal its cards.
     this.routeController.addEventListener("advance", () => {
-      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) this.engine.next();
+      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) this.engine.stepForward();
     });
 
     this.routeController.addEventListener("card-mounted", ({ detail: { route } }) => {
@@ -382,9 +424,9 @@ class App {
             fill.style.animation = "";
           }
         }
-        const hintText = this.el.sensoryTapSurface?.querySelector(".sensory-tap-surface__text");
-        if (hintText) hintText.textContent = "Tap anywhere to reveal / advance";
+        this.syncReviewHint();
       }
+      this.renderReviewControls();
     });
 
     this.routeController.addEventListener("safety-unlocked", () => {
@@ -415,15 +457,24 @@ class App {
           fill.style.animation = "none";
           fill.style.transform = "scaleX(0)";
         }
-        const hintText = this.el.sensoryTapSurface?.querySelector(".sensory-tap-surface__text");
-        if (hintText) hintText.textContent = "Tap anywhere to advance";
+        // The hint follows the pace and face; in manual a revealed tap does
+        // nothing, so it points at the controls rather than the surface (#114).
+        this.syncReviewHint();
+        // Exposure is written once per card per session, on its first reveal
+        // (#114); a skip or a revisit writes nothing. Drill never reaches here.
+        if (this.engine?.markRevealed(card)) {
+          this.sessionCardsSeen++;
+          this.store.recordSeen(card);
+        }
+        this.updateStats();
       }
+      this.renderReviewControls();
     });
 
     // Tapping the card area brings the keyboard back on phones unless in Sensory mode
     stage.addEventListener("click", (e) => {
       if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
-        if (!e.target.closest("#sensoryTapSurface") && !e.target.closest("#safetyLockGlyph")) {
+        if (!e.target.closest("#sensoryTapSurface") && !e.target.closest("#safetyLockGlyph") && !e.target.closest("#reviewControls")) {
           this.toast("Hold 2 seconds to unlock");
         }
         return;
@@ -446,9 +497,11 @@ class App {
     const lockedStage = isSensory || Boolean(this.routeController?.locked);
     if (route) document.body.dataset.route = route;
     else delete document.body.dataset.route;
+    const manual = this.routeController?.pace === "manual";
     if (this.el.sensoryTapSurface) this.el.sensoryTapSurface.hidden = !isSensory;
     if (this.el.safetyLockGlyph) this.el.safetyLockGlyph.hidden = !lockedStage;
-    if (this.el.pacingBar) this.el.pacingBar.hidden = !isSensory;
+    // Manual Review hides the auto pacing bar (the learner sets the pace, #114).
+    if (this.el.pacingBar) this.el.pacingBar.hidden = !isSensory || manual;
     if (this.el.sensoryHud) this.el.sensoryHud.hidden = !isSensory;
     document.body.classList.toggle("route-sensory-flash", isSensory);
     document.body.classList.toggle("locked-stage", lockedStage);
@@ -486,6 +539,8 @@ class App {
       }
     }
 
+    this.renderPaceControl();
+    this.renderReviewControls();
     this.updateSpeakButton();
   }
 
@@ -500,6 +555,80 @@ class App {
     const enabled = this.store.state.prefs.audioEnabled !== false;
     const supported = typeof window !== "undefined" && Boolean(window.speechSynthesis);
     this.el.btnSpeak.hidden = !(enabled && supported && route && route !== Routes.SENSORY_FLASH);
+  }
+
+  /* ---------------- Review manual player (#114) ---------------- */
+
+  /**
+   * The Auto/Manual pace control beside the run control (#114). It is not a
+   * `MODES` option, so it can never break the single-route radio: it only
+   * appears while Review is the selected mode.
+   */
+  renderPaceControl() {
+    const el = this.el;
+    if (!el.paceControl) return;
+    const isReview = this.routeController.activeRoute === Routes.SENSORY_FLASH;
+    el.paceControl.hidden = !isReview;
+    if (!isReview) return;
+    const manual = this.routeController.pace === "manual";
+    el.paceAuto?.setAttribute("aria-pressed", String(!manual));
+    el.paceManual?.setAttribute("aria-pressed", String(manual));
+  }
+
+  /**
+   * Shows the manual player's buttons per the Review state (#114). Auto hides
+   * them for now; #115 gives auto its own controls. Native <button>s with
+   * visible text are the interim accessibility floor before #117.
+   */
+  renderReviewControls() {
+    const el = this.el;
+    if (!el.reviewControls) return;
+    const rc = this.routeController;
+    const manual = rc.activeRoute === Routes.SENSORY_FLASH && rc.pace === "manual";
+    el.reviewControls.hidden = !manual;
+    document.body.classList.toggle("review-manual", manual);
+    if (!manual) return;
+    const revealed = rc.phase === "revealed";
+    // front: Reveal / Next (only with a forward entry) / Previous / Skip.
+    // revealed: Next / Previous only.
+    if (el.btnReviewReveal) el.btnReviewReveal.hidden = revealed;
+    if (el.btnReviewSkip) el.btnReviewSkip.hidden = revealed;
+    if (el.btnReviewNext) el.btnReviewNext.hidden = !revealed && !this.engine?.hasForward?.();
+    if (el.btnReviewPrev) el.btnReviewPrev.disabled = !this.engine?.canStepBack?.();
+  }
+
+  /** The tap-surface hint for the current pace and face (#114). */
+  syncReviewHint() {
+    const hintText = this.el.sensoryTapSurface?.querySelector(".sensory-tap-surface__text");
+    if (!hintText) return;
+    const rc = this.routeController;
+    const manual = rc.pace === "manual";
+    const revealed = rc.phase === "revealed";
+    hintText.textContent = manual
+      ? (revealed ? "Use Next or Previous" : "Tap to reveal")
+      : (revealed ? "Tap anywhere to advance" : "Tap anywhere to reveal / advance");
+  }
+
+  reviewReveal() {
+    const rc = this.routeController;
+    if (rc.activeRoute !== Routes.SENSORY_FLASH || rc.phase === "revealed" || !rc.activeCard) return;
+    rc.revealCard("manual");
+  }
+
+  reviewNext() {
+    if (this.routeController.activeRoute !== Routes.SENSORY_FLASH) return;
+    this.engine.stepForward();
+  }
+
+  reviewPrev() {
+    if (this.routeController.activeRoute !== Routes.SENSORY_FLASH) return;
+    this.engine.stepBack();
+  }
+
+  /** Skip deals a fresh card without revealing; any forward history is cut (#114). */
+  reviewSkip() {
+    if (this.routeController.activeRoute !== Routes.SENSORY_FLASH) return;
+    this.engine.next();
   }
 
   /* ---------------- home hub & quick resume ---------------- */
@@ -579,6 +708,11 @@ class App {
   showHomeHub() {
     // Nothing may keep speaking over the deck menu.
     this.audio.stopAll();
+    // Leaving the stage (including the safety hold, which does not switchRoute)
+    // drops the Review history, timers and first-reveal track (#114).
+    this.routeController.cancelTimers();
+    this.engine.clearHistory();
+    this.sessionCardsSeen = 0;
     this.renderHomeHub();
     if (this.el.homeHub) {
       this.el.homeHub.hidden = false;
@@ -629,12 +763,17 @@ class App {
    *  gated set the user sizes (0 = the whole pool). Review is Zen. */
   beginRun() {
     const route = this.routeController.activeRoute;
-    const sprint = this.store.runMode === "sprint" && route !== Routes.SENSORY_FLASH;
+    const isReview = route === Routes.SENSORY_FLASH;
+    const sprint = this.store.runMode === "sprint" && !isReview;
     const size = this.store.sprintSize;
     const pool = this.store.pool().length;
     const limit = sprint ? (size > 0 ? Math.min(size, pool || size) : pool) : 0;
     this.engine.beginRun(limit);
+    // A run starts a fresh Review history (#114): `beginRun` cleared the list and
+    // first-reveal track, so the app re-arms the route flag and the HUD counter.
+    this.engine.setHistory(isReview);
     this.sessionCardsCleared = 0;
+    this.sessionCardsSeen = 0;
     this.sessionStartTime = Date.now();
   }
 
@@ -951,7 +1090,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=50").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=51").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1002,7 +1141,10 @@ class App {
         this.updateStats();
         return;
       }
-      el.input.disabled = el.btnReveal.disabled = false;
+      const isReview = this.routeController.activeRoute === Routes.SENSORY_FLASH;
+      // Review is "no typing, no grading" (#114): the input stays disabled and
+      // never takes focus.
+      el.input.disabled = el.btnReveal.disabled = isReview;
       el.btnReveal.textContent = "Reveal";
       el.input.placeholder = "Type the answer";
 
@@ -1013,17 +1155,27 @@ class App {
       if (currentIdx !== -1) {
         this.audio.preloadQueue(pool, currentIdx, { stumbleQueue: this.store.stumbleQueue });
       }
-      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
+      if (isReview) {
         // Hand the card to the route so its pacing, tap surface and auto-advance
-        // loop drive the audio-first stage.
-        this.sessionCardsSeen++;
-        // Persist the exposure track (#26): seen, never scored.
-        this.store.recordSeen(card);
+        // loop drive the audio-first stage. Exposure is written on the first
+        // reveal, not here (#114); Drill never counts as exposure.
         this.routeController.mountCard(card);
       }
 
-      // Dynamic cloze rendering vs standard prompt
-      if (card.cloze) {
+      // Dynamic cloze rendering vs standard prompt. Review never renders the live
+      // cloze input (#114): a sentence front shows the blank as a gap, so typing
+      // is impossible and no input can take focus.
+      if (isReview) {
+        document.body.classList.remove("has-cloze");
+        this.activeClozeInput = null;
+        if (card.cloze) {
+          el.prompt.replaceChildren(renderClozeGap(card.cloze));
+          el.prompt.dataset.size = "cloze";
+        } else {
+          el.prompt.textContent = card.prompt;
+          el.prompt.dataset.size = sizeFor(card.prompt);
+        }
+      } else if (card.cloze) {
         document.body.classList.add("has-cloze");
         const { container, input: inlineInput } = renderCloze(card.cloze, {
           onInput: (_e, val) => {
@@ -1064,7 +1216,8 @@ class App {
       el.hint.hidden = !sessionHintsOn || !card.subtitle;
       this.setCardImage(card);
       this.updateStats();
-      if (!card.cloze && !el.practice.open && !el.settings.open) el.input.focus({ preventScroll: true });
+      if (!isReview && !card.cloze && !el.practice.open && !el.settings.open) el.input.focus({ preventScroll: true });
+      this.renderReviewControls();
     });
 
     engine.addEventListener("visual-reinforcement", ({ detail: { canonical, duration = 220 } }) => {
@@ -1155,6 +1308,9 @@ class App {
     engine.addEventListener("pool", () => this.updateStats());
     store.addEventListener("stats-changed", () => this.updateStats());
     store.addEventListener("deck-changed", () => {
+      // The engine clears its own history and first-reveal track before dealing
+      // the new deck's first card, so the exposure counter resets with them (#114).
+      this.sessionCardsSeen = 0;
       this.renderDeck();
       // Home shows the deck walls and the Start/Resume hero, so a deck switch
       // must refresh them live (#27).
@@ -1261,6 +1417,12 @@ class App {
     // honours the 2s-hold exit; scoring still follows the mode.
     el.btnKidStart?.addEventListener("click", () => {
       this.routeController.enterLock();
+      // A locked manual Review could dead-end, so the kid launch forces auto
+      // until #106 gives the lock its own rules (#114).
+      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
+        this.routeController.setPace("auto");
+        this.renderPaceControl();
+      }
       this.startQuickResume();
     });
 
@@ -1442,6 +1604,7 @@ class App {
     }
 
     this.renderRunControl();
+    this.renderPaceControl();
     this.#syncDrillRoute();
     this.renderModeCards(deck);
 

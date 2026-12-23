@@ -209,4 +209,5 @@ Dependencies: **#114** first; **#115** blocked by #114; **#116** blocked by #115
 
 ## Build
 
-- Not started. This spec is the design for epic **#102**; the four stories are created (#114–#117) and were revised after the story-card reviews (r1–r3). They are built one at a time (spec each, per `AGENTS.md`).
+- **#114 (manual player) built:** `specs/114-review-manual-player.md`, branch `opencode/114-review-manual-player` (base `4d6ba51`, v50 → **v51**). Manual pace, the engine-owned history, first-reveal exposure, cloze suppression and the Auto/Manual control. `npm test` 370 · lint clean · `npm run test:browser` 93. Independent review APPROVE (claude-sonnet-5-5; first pass CHANGES NEEDED — a Drill `advance` double-deal and missing behavioural tests — fixed and re-approved). A visible change to the live app: it waits for Tope before the merge.
+- Not started beyond #114. This spec is the design for epic **#102**; the four stories are created (#114–#117) and were revised after the story-card reviews (r1–r3). They are built one at a time (spec each, per `AGENTS.md`).

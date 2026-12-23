@@ -1291,6 +1291,89 @@ body[data-route="sensory-flash"] .card__prompt,
   100% { transform: scaleX(0); }
 }
 
+/* Review manual player (issue 114): its own control layer above the tap surface. */
+.review-controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.review-controls[hidden] {
+  display: none;
+}
+
+.review-control {
+  min-height: 48px;
+  min-width: 72px;
+  padding: 0 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.review-control:hover {
+  border-color: var(--border-strong);
+}
+
+.review-control--primary {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.review-control:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Lift the tap-surface hint above the manual controls so the two never overlap. */
+body.review-manual .sensory-tap-surface {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+}
+
+/* Review pace control (issue 114) on the practice surface. */
+.pace-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pace-control[hidden] {
+  display: none;
+}
+
+.pace-control__chip {
+  min-height: 36px;
+}
+
+.pace-control__chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--text);
+}
+
+/* A Review sentence front (issue 114): the blank is a static, underlined gap. */
+.cloze-token--gap .cloze-token__text {
+  display: inline-block;
+  min-width: 3ch;
+  border-bottom: 2px solid var(--border-strong);
+}
+
 .safety-lock-glyph {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 12px);

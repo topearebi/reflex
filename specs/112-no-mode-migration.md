@@ -1,6 +1,6 @@
 # #112: Confirm no mode data migration is needed; the strictness key is not repurposed
 
-Status: **in progress** · Epic #99 · Last verified against: repo `main` `f6fa540` (v56)
+Status: **built** · Epic #99 · Last verified against: repo `main` `f6fa540` (v56)
 Decisions: `docs/decisions/0010-modes-drill-and-review.md` (progress carries across the collapse; `0008` replaced).
 Related: #99 (modes and runs, story E) · #108 (two modes) · `specs/99-modes-and-runs.md` §3.
 
@@ -63,3 +63,9 @@ Related: #99 (modes and runs, story E) · #108 (two modes) · `specs/99-modes-an
 ## Open questions
 
 - None blocking. The face/mode preference (#104) must use a new key; that is #104's contract, guarded here by C2.
+
+## Build
+
+- **Built** on `opencode/112-no-mode-migration` (base `f6fa540`, v56, tests only — no release-number bump). Guard/regression tests for story E: `tests/no_mode_migration.test.mjs` (5, one per criterion) and `tests/browser/no-mode-migration.spec.mjs` (2, `@data`). No `js/` change.
+- Tests: `npm test` **447** · `npm run lint` clean · `npm run test:browser -- --workers=1` **128** (+2).
+- Independent review (agy/gemini-4-neon-high): CHANGES NEEDED (the first guard was too weak — tautological grading delta, single-storage inspection, no Drill in the browser, a vacuous `seenToday` assertion) → fixed across three rounds → **APPROVE** with no defects (`records/reviews/2026-12-23-card-112-no-mode-data-migration-the-strictness-key-gemini-4-neon-high{,-2,-3,-4}.md`).

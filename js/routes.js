@@ -472,7 +472,7 @@ export class RouteController extends EventTarget {
       // once per card, not on arrival.
       // Manual Review is timer-free (#114), and so is auto when it is paused
       // (#115): no auto-reveal or auto-advance is armed. Auto playing arms the
-      // 2.0s front hold.
+      // configured front hold. (#116)
       if (!this.isPlaying()) {
         this._pacingTimer = null;
       } else {

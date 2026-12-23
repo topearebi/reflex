@@ -109,7 +109,6 @@ test.describe("@ui @drill Review pacing settings (#116)", () => {
   });
 
   test("@ui editing the other holds persists; an invalid value snaps back; custom is retained across presets", async ({ page }) => {
-    await importDecks(page);
     await page.locator("#btnSettings").click();
     await expect(page.locator("#settingsModal")).toBeVisible();
     await page.locator("#reviewPacingPreset").selectOption("custom");

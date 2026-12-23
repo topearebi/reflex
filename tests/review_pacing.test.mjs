@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Store } from "../js/state.js";
-import { Routes, RouteController, PACING_COUNTDOWN_MS, REVEAL_HOLD_MS, REVEAL_SILENT_HOLD_MS } from "../js/routes.js";
+import { Routes, RouteController, PACING_COUNTDOWN_MS, REVEAL_HOLD_MS, REVEAL_SILENT_HOLD_MS, REVEAL_MAX_MS } from "../js/routes.js";
 import {
   REVIEW_PRESETS,
   REVIEW_MIN_SECONDS,
@@ -254,6 +254,56 @@ test("#116 pause then play on the front re-arms the configured front hold", (t) 
   assert.equal(controller.phase, "answering", "resume re-arms the configured 6000ms front hold");
   t.mock.timers.tick(1);
   assert.equal(controller.phase, "revealed", "the configured front hold reveals on resume");
+  controller.cancelTimers();
+});
+
+test("#116 a rejected speech promise arms the configured silent hold", async (t) => {
+  const audio = {
+    playCurrent: () => Promise.reject(new Error("no audio tier")),
+    stopAll() {},
+    preloadQueue() {},
+    retainStumbled() {},
+    clearStumbled() {}
+  };
+  const controller = new RouteController({ store: null, audio, defaultRoute: Routes.SENSORY_FLASH });
+  const events = [];
+  controller.addEventListener("advance", () => events.push("advance"));
+  controller.setPacing({ front: 2000, afterSpeech: 700, silent: 9000 });
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  controller.mountCard({ id: "c1", prompt: "a", answer: "b" });
+  controller.revealCard("tap");
+  await Promise.resolve(); // let the rejection handler run
+
+  t.mock.timers.tick(8999);
+  assert.deepEqual(events, [], "no advance before the silent hold");
+  t.mock.timers.tick(1);
+  assert.deepEqual(events, ["advance"], "the rejection path uses the configured silent hold");
+  controller.cancelTimers();
+});
+
+test("#116 a never-settling speech still advances at REVEAL_MAX_MS", (t) => {
+  const audio = {
+    playCurrent: () => new Promise(() => {}),
+    stopAll() {},
+    preloadQueue() {},
+    retainStumbled() {},
+    clearStumbled() {}
+  };
+  const controller = new RouteController({ store: null, audio, defaultRoute: Routes.SENSORY_FLASH });
+  const events = [];
+  controller.addEventListener("advance", () => events.push("advance"));
+  // Holds above the ceiling: the ceiling must be what fires.
+  controller.setPacing({ front: 2000, afterSpeech: 9000, silent: 9000 });
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  controller.mountCard({ id: "c1", prompt: "a", answer: "b" });
+  controller.revealCard("tap");
+
+  t.mock.timers.tick(REVEAL_MAX_MS - 1);
+  assert.deepEqual(events, [], "no advance before the ceiling");
+  t.mock.timers.tick(1);
+  assert.deepEqual(events, ["advance"], "the ceiling advances when speech never settles");
   controller.cancelTimers();
 });
 

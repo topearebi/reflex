@@ -26,6 +26,11 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
 });
 
+// Every test in this file is checked for page/console errors (AC 7).
+test.afterEach(async () => {
+  expect(errors).toEqual([]);
+});
+
 async function goHome(page) {
   // The topbar chrome fades on the stage, so reload to return to Home cleanly.
   await page.goto("/");
@@ -130,6 +135,7 @@ test.describe("@ui modes: Drill and Review (#108)", () => {
   });
 
   test("@ui all six built-in decks run Drill and Review with no error", async ({ page }) => {
+    test.slow(); // 12 navigations (6 decks x 2 modes)
     // Test Matrix 1 dry-run: every built-in deck starts both modes without a
     // page or console error.
     for (const deck of BUILT_IN) {

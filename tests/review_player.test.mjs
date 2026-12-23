@@ -260,6 +260,25 @@ test("#114 manual Review is timer-free; Reveal speaks once and does not auto-adv
   controller.cancelTimers();
 });
 
+test("#114 manual arms no timers at all (fake timers past 4s)", (t) => {
+  const { store, cards } = storeWithCards(3);
+  const audio = mockAudio();
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  controller.pace = "manual";
+  const advanced = [];
+  controller.addEventListener("advance", (e) => advanced.push(e.detail.card.id));
+  controller.addEventListener("card-revealed", () => advanced.push("revealed"));
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  controller.mountCard(cards[0]);
+  controller.revealCard("manual");
+  t.mock.timers.tick(4500);
+  assert.deepEqual(advanced.filter((x) => x !== "revealed"), [], "no auto-advance after > 4s");
+  assert.equal(controller._pacingTimer, null, "no auto-reveal timer");
+  assert.equal(controller._advanceTimer, null);
+  assert.equal(controller._advanceCeiling, null);
+});
+
 test("#114 auto Review still arms the pacing timer and auto-advances", async () => {
   const { store, cards } = storeWithCards(3);
   const audio = mockAudio();
@@ -358,5 +377,6 @@ test("#114 leaving the stage clears the history, timers and exposure counter", (
 test("#114 manual Review hides the pacing bar; the kid launch forces auto", () => {
   assert.match(app, /this\.el\.pacingBar\.hidden = !isSensory \|\| manual/, "manual hides the pacing bar");
   assert.match(app, /el\.btnKidStart\?\.addEventListener[\s\S]{0,400}this\.routeController\.setPace\("auto"\)/, "the kid launch forces auto");
-  assert.match(app, /manual \? "Tap to reveal" : "Tap anywhere to reveal \/ advance"/, "the tap hint reads per pace");
+  assert.match(app, /syncReviewHint\(\)/, "the tap hint follows the pace");
+  assert.match(app, /"Use Next or Previous"/, "the manual revealed hint points at the controls");
 });

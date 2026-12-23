@@ -332,9 +332,15 @@ class App {
     // Auto/Manual pace control (#114): beside the run control, not a mode option.
     const setPace = (pace) => {
       this.routeController.setPace(pace);
-      if (document.body.dataset.view === "stage") this.applyRouteChrome(this.routeController.activeRoute);
-      this.renderPaceControl();
-      this.renderReviewControls();
+      // applyRouteChrome re-renders the pace and player controls; on the surface
+      // (not staged) render them directly. The hint follows the pace.
+      if (document.body.dataset.view === "stage") {
+        this.applyRouteChrome(this.routeController.activeRoute);
+      } else {
+        this.renderPaceControl();
+        this.renderReviewControls();
+      }
+      this.syncReviewHint();
     };
     this.el.paceAuto?.addEventListener("click", () => setPace("auto"));
     this.el.paceManual?.addEventListener("click", () => setPace("manual"));
@@ -418,9 +424,7 @@ class App {
             fill.style.animation = "";
           }
         }
-        const manual = this.routeController.pace === "manual";
-        const hintText = this.el.sensoryTapSurface?.querySelector(".sensory-tap-surface__text");
-        if (hintText) hintText.textContent = manual ? "Tap to reveal" : "Tap anywhere to reveal / advance";
+        this.syncReviewHint();
       }
       this.renderReviewControls();
     });
@@ -453,11 +457,9 @@ class App {
           fill.style.animation = "none";
           fill.style.transform = "scaleX(0)";
         }
-        const manual = this.routeController.pace === "manual";
-        const hintText = this.el.sensoryTapSurface?.querySelector(".sensory-tap-surface__text");
-        // In manual, a tap on the revealed card does nothing, so the hint points
-        // at the controls rather than the surface (#114).
-        if (hintText) hintText.textContent = manual ? "Use Next or Previous" : "Tap anywhere to advance";
+        // The hint follows the pace and face; in manual a revealed tap does
+        // nothing, so it points at the controls rather than the surface (#114).
+        this.syncReviewHint();
         // Exposure is written once per card per session, on its first reveal
         // (#114); a skip or a revisit writes nothing. Drill never reaches here.
         if (this.engine?.markRevealed(card)) {
@@ -593,6 +595,18 @@ class App {
     if (el.btnReviewSkip) el.btnReviewSkip.hidden = revealed;
     if (el.btnReviewNext) el.btnReviewNext.hidden = !revealed && !this.engine?.hasForward?.();
     if (el.btnReviewPrev) el.btnReviewPrev.disabled = !this.engine?.canStepBack?.();
+  }
+
+  /** The tap-surface hint for the current pace and face (#114). */
+  syncReviewHint() {
+    const hintText = this.el.sensoryTapSurface?.querySelector(".sensory-tap-surface__text");
+    if (!hintText) return;
+    const rc = this.routeController;
+    const manual = rc.pace === "manual";
+    const revealed = rc.phase === "revealed";
+    hintText.textContent = manual
+      ? (revealed ? "Use Next or Previous" : "Tap to reveal")
+      : (revealed ? "Tap anywhere to advance" : "Tap anywhere to reveal / advance");
   }
 
   reviewReveal() {

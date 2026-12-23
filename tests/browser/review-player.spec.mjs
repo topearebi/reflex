@@ -118,6 +118,20 @@ test.describe("@ui @drill Review manual player (#114)", () => {
   test("@ui manual Review hides the pacing bar; auto keeps it", async ({ page }) => {
     await openReview(page, "Review Two Cards", { manual: true });
     await expect(page.locator("#pacingBar")).toBeHidden();
+
+    // Auto (the default) keeps today's pacing bar and hides the player buttons.
+    await page.goto("/");
+    await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
+    await openReview(page, "Review Two Cards", { manual: false });
+    await expect(page.locator("#pacingBar")).toBeVisible();
+    await expect(page.locator("#reviewControls")).toBeHidden();
+  });
+
+  test("@ui a player button activates from the keyboard", async ({ page }) => {
+    await openReview(page, "Review Two Cards");
+    await page.locator("#btnReviewReveal").focus();
+    await page.locator("#btnReviewReveal").press("Enter");
+    await expect(page.locator("#cardReveal")).toBeVisible();
   });
 
   test("@ui a player button click never triggers the unlock toast", async ({ page }) => {
@@ -131,6 +145,7 @@ test.describe("@ui @drill Review manual player (#114)", () => {
     await openReview(page, "Review One Card");
     await expect(page.locator("#cardPrompt")).not.toBeEmpty();
     await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#btnReviewPrev")).toBeDisabled(); // Previous stops at the first
     await page.locator("#btnReviewNext").click();
     await expect(page.locator("#btnReviewPrev")).toBeDisabled();
     await page.locator("#btnReviewSkip").click();
@@ -143,13 +158,12 @@ test.describe("@ui @drill Review manual player (#114)", () => {
     const a = await prompt(page);
     await page.locator("#btnReviewSkip").click();
     await expect.poll(() => prompt(page), { timeout: 5000 }).not.toBe(a);
-    const b = await prompt(page);
     await page.locator("#btnReviewPrev").click();
     await expect.poll(() => prompt(page), { timeout: 5000 }).toBe(a);
     await page.locator("#btnReviewSkip").click();
     await expect.poll(() => prompt(page), { timeout: 5000 }).not.toBe(a);
     await expect(page.locator("#stage")).toBeVisible();
-    expect(b.length).toBeGreaterThan(0);
+    await expect(page.locator("#cardPrompt")).not.toBeEmpty();
   });
 
   test("@ui a sentence-deck Review front shows a gap, never a typing input", async ({ page }) => {

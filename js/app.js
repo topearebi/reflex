@@ -330,14 +330,14 @@ class App {
     this.el.btnReviewSkip?.addEventListener("click", playerAction(() => this.reviewSkip()));
 
     // Auto/Manual pace control (#114): beside the run control, not a mode option.
-    this.el.paceAuto?.addEventListener("click", () => {
-      this.routeController.pace = "auto";
+    const setPace = (pace) => {
+      this.routeController.setPace(pace);
+      if (document.body.dataset.view === "stage") this.applyRouteChrome(this.routeController.activeRoute);
       this.renderPaceControl();
-    });
-    this.el.paceManual?.addEventListener("click", () => {
-      this.routeController.pace = "manual";
-      this.renderPaceControl();
-    });
+      this.renderReviewControls();
+    };
+    this.el.paceAuto?.addEventListener("click", () => setPace("auto"));
+    this.el.paceManual?.addEventListener("click", () => setPace("manual"));
 
     // Safety lock hold-to-unlock (Route 4) — pointer and keyboard parity
     if (this.el.safetyLockGlyph) {
@@ -401,9 +401,10 @@ class App {
     // The audio stage advances itself. Review walks its session history first
     // (#114): an auto-advance from a revisited card must not truncate the forward
     // history, so it uses stepForward() (which only deals at the history end).
+    // Only Review deals here; a Drill route advances through its own engine path,
+    // so an extra next() would double-deal its cards.
     this.routeController.addEventListener("advance", () => {
       if (this.routeController.activeRoute === Routes.SENSORY_FLASH) this.engine.stepForward();
-      else this.engine.next();
     });
 
     this.routeController.addEventListener("card-mounted", ({ detail: { route } }) => {
@@ -454,7 +455,9 @@ class App {
         }
         const manual = this.routeController.pace === "manual";
         const hintText = this.el.sensoryTapSurface?.querySelector(".sensory-tap-surface__text");
-        if (hintText) hintText.textContent = manual ? "Tap to reveal" : "Tap anywhere to advance";
+        // In manual, a tap on the revealed card does nothing, so the hint points
+        // at the controls rather than the surface (#114).
+        if (hintText) hintText.textContent = manual ? "Use Next or Previous" : "Tap anywhere to advance";
         // Exposure is written once per card per session, on its first reveal
         // (#114); a skip or a revisit writes nothing. Drill never reaches here.
         if (this.engine?.markRevealed(card)) {
@@ -1402,7 +1405,10 @@ class App {
       this.routeController.enterLock();
       // A locked manual Review could dead-end, so the kid launch forces auto
       // until #106 gives the lock its own rules (#114).
-      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) this.routeController.pace = "auto";
+      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
+        this.routeController.setPace("auto");
+        this.renderPaceControl();
+      }
       this.startQuickResume();
     });
 

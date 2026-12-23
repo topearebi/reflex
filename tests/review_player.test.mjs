@@ -159,6 +159,68 @@ test("#114 exposure is once per card per session; Drill grows no history", () =>
   assert.ok(drill.card, "Drill still deals");
 });
 
+test("#114 a new run clears the history but a second Review run still records it", () => {
+  const { store } = storeWithCards(3);
+  const engine = new RecallEngine(store);
+  engine.setHistory(true);
+  engine.next();
+  engine.next();
+  assert.equal(engine.history.length, 2);
+
+  engine.beginRun(0);
+  assert.equal(engine.history.length, 0, "beginRun clears the history");
+  assert.equal(engine.historyEnabled, true, "but does not touch the route flag");
+  engine.next();
+  assert.equal(engine.history.length, 1, "a second Review run still records history");
+});
+
+test("#114 the history is capped to one pass of the pool", () => {
+  const { store } = storeWithCards(3);
+  const engine = new RecallEngine(store);
+  engine.setHistory(true);
+  for (let i = 0; i < 4; i++) engine.next();
+  assert.equal(engine.history.length, 3, "eviction holds the history at the pool size");
+  assert.equal(engine.historyCursor, 2, "the cursor stays on the newly dealt card");
+});
+
+test("#114 stepBack/stepForward skip an entry that has left the pool", () => {
+  const { store } = storeWithCards(3);
+  const engine = new RecallEngine(store);
+  engine.setHistory(true);
+  engine.next();
+  engine.next();
+  engine.next();
+  const [c1, c2, c3] = engine.history.map((c) => c.id);
+
+  // Splice a card that is no longer in the pool in front of the cursor's entry.
+  engine.history.splice(2, 0, { id: "ghost", values: { term: "x", meaning: "y" } });
+  engine.historyCursor = 3; // on c3
+
+  engine.stepBack();
+  assert.equal(engine.card.id, c2, "the out-of-pool entry is skipped");
+  engine.stepForward();
+  assert.equal(engine.card.id, c3, "forward skips it too");
+  assert.ok([c1, c2, c3].includes(engine.card.id));
+});
+
+test("#114 a deck change clears the history and the first-reveal track before dealing", () => {
+  const { store } = storeWithCards(3);
+  const engine = new RecallEngine(store);
+  engine.setHistory(true);
+  engine.next();
+  engine.next();
+  const card = engine.card;
+  engine.markRevealed(card);
+  assert.equal(engine.history.length, 2);
+  assert.equal(engine.revealedIds.size, 1);
+
+  store.dispatchEvent(new Event("deck-changed"));
+  assert.equal(engine.history.length, 1, "only the new deck's first card remains");
+  assert.equal(engine.historyCursor, 0);
+  assert.equal(engine.revealedIds.size, 0, "the first-reveal track clears");
+  assert.ok(engine.card, "the new deck's first card is kept, not wiped");
+});
+
 /* ----------------------------------------------------------- route, manual */
 
 test("#114 manual Review is timer-free; Reveal speaks once and does not auto-advance", async () => {
@@ -212,22 +274,41 @@ test("#114 auto Review still arms the pacing timer and auto-advances", async () 
   controller.cancelTimers();
 });
 
-test("#114 the route resets pace to auto and the entry is a session default", async () => {
+test("#114 the route resets pace to auto on entry and leaving", async () => {
   const controller = new RouteController({ defaultRoute: Routes.REFLEX });
-  controller.pace = "manual";
   await controller.switchRoute(Routes.SENSORY_FLASH);
   assert.equal(controller.pace, "auto", "entering Review resets pace to auto");
+  controller.pace = "manual";
   await controller.switchRoute(Routes.REFLEX);
-  assert.equal(controller.pace, "auto", "leaving Review leaves pace defined");
+  assert.equal(controller.pace, "auto", "leaving Review leaves pace defined, not manual");
+});
+
+test("#114 setPace cancels a live auto timer and re-arms it", async () => {
+  const { store, cards } = storeWithCards(3);
+  const audio = mockAudio();
+  const controller = new RouteController({ store, audio, defaultRoute: Routes.SENSORY_FLASH });
+  await controller.switchRoute(Routes.SENSORY_FLASH);
+  controller.mountCard(cards[0]);
+  assert.ok(controller._pacingTimer, "auto arms the countdown");
+
+  controller.setPace("manual");
+  assert.equal(controller.pace, "manual");
+  assert.equal(controller._pacingTimer, null, "manual stops the armed auto timer");
+
+  controller.setPace("auto");
+  assert.ok(controller._pacingTimer, "auto re-arms the front countdown");
+  controller.cancelTimers();
 });
 
 /* ------------------------------------------------------------- app wiring */
 
-test("#114 the app owns the engine history per route and walks it on advance", () => {
+test("#114 the app owns the engine history per route and walks it on advance only for Review", () => {
   assert.match(app, /this\.engine\.setHistory\(route === Routes\.SENSORY_FLASH\)/, "the route-change handler re-arms the history flag");
   assert.match(app, /this\.engine\.setHistory\(isReview\)/, "a run re-arms the history flag");
   assert.match(app, /if \(this\.routeController\.activeRoute === Routes\.SENSORY_FLASH\) this\.engine\.stepForward\(\)/, "Review advance walks the history");
-  assert.match(app, /else this\.engine\.next\(\)/, "Drill advance still deals the next card");
+  // Drill advances through its own engine path; an extra next() here would
+  // double-deal its cards (review D1).
+  assert.ok(!/else this\.engine\.next\(\)/.test(app), "the advance handler must not deal for Drill");
 });
 
 test("#114 exposure moves to the first reveal, beside the HUD counter", () => {
@@ -276,6 +357,6 @@ test("#114 leaving the stage clears the history, timers and exposure counter", (
 
 test("#114 manual Review hides the pacing bar; the kid launch forces auto", () => {
   assert.match(app, /this\.el\.pacingBar\.hidden = !isSensory \|\| manual/, "manual hides the pacing bar");
-  assert.match(app, /el\.btnKidStart\?\.addEventListener[\s\S]{0,400}this\.routeController\.pace = "auto"/, "the kid launch forces auto");
+  assert.match(app, /el\.btnKidStart\?\.addEventListener[\s\S]{0,400}this\.routeController\.setPace\("auto"\)/, "the kid launch forces auto");
   assert.match(app, /manual \? "Tap to reveal" : "Tap anywhere to reveal \/ advance"/, "the tap hint reads per pace");
 });

@@ -573,6 +573,21 @@ export class RouteController extends EventTarget {
     }
   }
 
+  /**
+   * Sets the Review pace (#114). Manual arms no timers; switching to manual
+   * mid-card stops any armed auto pair, and switching back to auto re-arms the
+   * front countdown for a card still on its front. A no-op off the Review route.
+   */
+  setPace(pace) {
+    this.pace = pace === "manual" ? "manual" : "auto";
+    if (this.activeRoute !== Routes.SENSORY_FLASH) return;
+    if (this.pace === "manual") {
+      this.cancelTimers();
+    } else if (this.activeCard && this.phase === "answering" && !this._pacingTimer) {
+      this._pacingTimer = setTimeout(() => this.handlePacingTimeout(), PACING_COUNTDOWN_MS);
+    }
+  }
+
   /** Reveal + speak the card, then arm the automatic hop to the next one. */
   revealCard(mode = "pacing-timeout") {
     if (this._pacingTimer) {

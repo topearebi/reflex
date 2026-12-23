@@ -1,9 +1,9 @@
 # #102: Review — exposure, auto/manual pacing, Reveal/Next/Previous
 
-Status: **draft (open questions answered 2026-12-23; revised after independent reviews r1–r3; re-review pending)** · Epic #102 · Last verified against: repo `main` `3d5d46c` (v50)
+Status: **draft (open questions answered 2026-12-23; independent review r4 APPROVED; r4 low fixes applied)** · Epic #102 · Last verified against: repo `main` `3d5d46c` (v50)
 Decisions: `docs/decisions/0010-modes-drill-and-review.md` (Review absorbs the card: front then back, auto or manual pacing, Reveal/Next/Previous; no typing, no grading; an auto Review sprint is not celebrated).
 Related: #99 (modes and runs) · #100 (faces: front/answer/hint) · #103 (audio by slot; replay) · #106 (kid lock) · #111 (the uncelebrated Review sprint) · #25 (exposure) · #33/#34 (extends) · #55.
-Reviews: `records/reviews/2026-12-23-102-review-player-spec-design-answers-and-the-paci-claude-sonnet-5-5.md` (r1), `…-claude-sonnet-5-5-2.md` (r2), `…-claude-sonnet-5-5-3.md` (r3) — all CHANGES NEEDED, findings applied below.
+Reviews: `records/reviews/2026-12-23-102-review-player-spec-design-answers-and-the-paci-claude-sonnet-5-5.md` (r1), `…-claude-sonnet-5-5-2.md` (r2), `…-claude-sonnet-5-5-3.md` (r3), `…-claude-sonnet-5-5-4.md` (r4 **APPROVE**) — r1–r3 findings and the r4 low fixes are applied below.
 
 ## The card             (copied from issue #102; never edit here — change the card, then recopy)
 
@@ -69,11 +69,11 @@ Model Review as two axes, not a pile of timers:
 
 `RecallEngine` has no history, so the player owns one:
 
-- **Owner and shape.** `RouteController` keeps a session **history list plus a cursor** (not a pop-stack): entries are `{ cardId, revealed }`, and Previous/Next **move the cursor** without discarding forward entries. A **new deal appends at the cursor and drops anything after it** (this happens on **Skip** and on a deal at the history end).
+- **Owner and shape.** `RouteController` keeps a session **history list plus a cursor** (not a pop-stack): entries are `{ cardId }`, and Previous/Next **move the cursor** without discarding forward entries. A **new deal appends at the cursor and drops anything after it** (this happens on **Skip** and on a deal at the history end).
 - **Cap.** The history is bounded to the current pool size (one pass); at the cap the **oldest entry is evicted and the cursor shifts** to stay on the same card. It clears on a new run (`beginRun`), a deck change, or leaving the route.
 - **Face on return.** A revisited card always shows its **front** (`revealed: false`); returning does **not** auto-play audio. Pressing **Reveal** on it plays audio once, as on any first reveal.
-- **Exposure on return.** A revisit does **not** re-count exposure; only a card's **first reveal in the session** counts (the entry's `revealed` flag).
-- **Skipped cards** enter the history with `revealed: false` (so Previous can reach them).
+- **Exposure on return.** A revisit does **not** re-count exposure; only a card's **first reveal in the session** counts (§4).
+- **Skipped cards** enter the history (so Previous can reach them).
 - **Stops at the first.** At the first entry, Previous is disabled (no wrap).
 - **Forward.** Next moves the cursor forward while a forward entry exists; at the end it resumes dealing from `engine.next()`. In a gated sprint, running out is **#111's** stop rule.
 
@@ -120,7 +120,7 @@ Controls are shown per **state**, not per pace:
 - Stored as a **global learner default** (working name `prefs.review`, Tope 2026-12-23), under a **new** key, never `prefs.decks[id].mode` (#112). The stored shape is `{ preset, custom: { front, afterSpeech, silent } }`: a named preset is stored by id and **bypasses the clamp** (so Classic's 0.7s survives); a **custom** triple is **clamped to 0.5–15s** per value (NaN/0 rejected). An old save with no `prefs.review` loads **Classic**.
 - The `REVEAL_MAX_MS` ceiling (`js/routes.js:587-590`, today 4s) is **kept**: it caps the **speech-settle wait only**, and the configured hold is added after it, so a long hold is never cut short **and** a stuck utterance still advances (total wait ≤ `REVEAL_MAX_MS` + the hold).
 - The auto/manual choice is Review's **variant** (like Drill's Blank): the `MODES` Review entry gains an `optionLabel` ("Pacing") and `options` (auto / manual), **in memory per session for now** (Tope 2026-12-23); a stored default is a later card if wanted.
-- **Default is Classic**, so existing users see no change.
+- **Default is Classic**, so existing users see no change — except one accepted edge: under the new rule the `REVEAL_MAX_MS` ceiling (4s) caps the speech-settle wait only, so a stuck utterance on the speech path can wait up to ~4.7s instead of 4.0s. This is accepted (it only affects a speech that never settles).
 
 ### 3a. Pacing defaults and the learning literature
 
@@ -140,8 +140,8 @@ Tope (2026-12-23): "Pacing defaults are fine unless learning research contradict
 - **Audio (#103):** the card lands silent; audio plays **at the reveal** (unchanged here). Replay is #103's.
 - **Kid lock (#106):** forces **auto**; the lock disables tap-to-advance (and the player buttons) so a child cannot rapid-skip; the 2s hold is the only exit.
 - **Runs (#111):** a gated Review sprint deals N and stops **without** the summary; this card does not touch the run rule.
-- **Exposure (#25):** a card counts **once per session, on its first reveal** in Review, and not at all on a skip or a revisit. Mechanism: the route keeps a **session set of revealed card ids** (`revealedIds`); the app writes `recordSeen` on the route's **reveal** signal for **Review only**, and only when the id is new to the set. The set — not the history entry — is what makes "once per session" true, so a card dealt again in a later pass (or after an entry is evicted) does not re-count. Today `recordSeen` fires on every card event for **all** routes (`js/app.js:1021`), so this must be guarded, and Drill's `recordSeen` is unchanged.
-- **Skip re-deal rule:** a skipped card is **not** marked seen, so it is re-eligible — but never as the immediate next card (the engine's existing no-immediate-repeat rule, `js/engine.js:186`); on a small deck a skip cannot skip-loop onto the same card.
+- **Exposure (#25):** a card counts **once per session, on its first reveal** in Review, and not at all on a skip or a revisit. Mechanism: the route keeps a **session set of revealed card ids** (`revealedIds`); the app writes `recordSeen` on the route's **reveal** signal for **Review only**, and only when the id is new to the set. The set — not a history entry — is what makes "once per session" true, so a card dealt again in a later pass (or after an entry is evicted) does not re-count. The set **clears with the history** (a new run, a deck change, or leaving the route). Today `recordSeen` fires on every card event for **all** routes (`js/app.js:1021`), so this must be guarded, and Drill's `recordSeen` is unchanged.
+- **Skip re-deal rule:** a skipped card is **not** marked seen, so it is re-eligible — but never as the immediate next card. The **cursor card is passed to the deal as an exclusion** (Skip calls `engine.next()` with the current card excluded), so a Previous-then-Skip cannot re-deal the card just skipped; the engine's own no-immediate-repeat rule (`js/engine.js:186`) covers the rest.
 
 ## Stories → cards      (proposed split; confirm with Tope)
 
@@ -151,7 +151,7 @@ Tope (2026-12-23): "Pacing defaults are fine unless learning research contradict
 |---|---|
 | **A. Review player shell (manual + the pace selector)** | §1 manual states; §1a history + Previous semantics; §2 control-per-state table, the button-layer rule, the skip rule; the **Review-only exposure-on-first-reveal** change (§4); the auto/manual selector (defaults to today's auto) |
 | **B. Review auto pacing** | §1 auto states; Pause/Play (incl. stopping speech); tap-early; Skip in auto; the pacing bar |
-| **C. Review pacing settings** | §3 presets (Classic default) + custom durations, the global key, clamping, the old-save default, the `REVEAL_MAX_MS` raise |
+| **C. Review pacing settings** | §3 presets (Classic default) + custom durations, the global key, clamping, the old-save default, the `REVEAL_MAX_MS` re-scoping (speech-settle wait only) |
 | **D. Review accessibility** | R15 — button focus/ARIA, and the card `aria-live` not reading control labels (with #80) |
 
 Dependencies: **A** first (the selector and manual path); **B** after A; **C** after B (it reconfigures the timers B builds); **D** with A/B. All depend on **#108** (the two-mode collapse, done).
@@ -159,7 +159,7 @@ Dependencies: **A** first (the selector and manual path); **B** after A; **C** a
 
 ## Tests                (one per criterion; criteria live on the split cards)
 
-- **A (manual + Previous).** Unit: from `front`, Reveal → `revealed` with the whole card + one `playCurrent(card,"reveal")`; Next/Previous move the cursor; Previous **stops at the first** (no wrap); a revisited card shows its **front**, does **not** auto-play audio, and does **not** re-count exposure; **Skip always deals a fresh card and truncates the forward history, while Next walks it**; the history is capped (oldest evicted, cursor holds) and clears on deck change / new run; a **skipped** card enters the history with `revealed: false` and is never the immediate next card. Unit: exposure is written on Review's **first reveal** and **not** on a skip or revisit or a second deal of the same card, and **Drill's `recordSeen` is unchanged**. Unit: a **button click does not bubble to `handleTapSurface`** (no double action). Browser: manual Review reveals and moves with the controls only.
+- **A (manual + Previous).** Unit: from `front`, Reveal → `revealed` with the whole card + one `playCurrent(card,"reveal")`; Next/Previous move the cursor; Previous **stops at the first** (no wrap); a revisited card shows its **front**, does **not** auto-play audio, and does **not** re-count exposure; **Skip always deals a fresh card and truncates the forward history, while Next walks it**; the history is capped (oldest evicted, cursor holds) and clears on deck change / new run; a **skipped** card enters the history with `revealed: false` and is never the immediate next card. Unit: exposure is written on Review's **first reveal** and **not** on a skip or revisit or a second deal of the same card, and **Drill's `recordSeen` is unchanged**. Unit: a **button click does not bubble to `handleTapSurface`** (no double action); `revealedIds` clears on a new run and a deck change; a **Previous-then-Skip** never re-deals the skipped cursor card; a card re-dealt **after eviction at the cap** does not re-count exposure. Browser: manual Review reveals and moves with the controls only.
 - **B (auto).** Unit: `front` → `revealed` on the front-hold timer; `revealed` → advance on the back-hold timer; Pause cancels both and **stops speech**, Play re-arms the showing face (**on `revealed`, the silent hold**); a tap on `front` reveals now and on `revealed` advances now **while playing**, and does nothing **while paused**; Skip advances without revealing **and does not raise exposure**. Browser: auto Review runs hands-free and pauses/resumes; the pacing bar shows in auto-playing and hides in manual/paused.
 - **C (pacing settings).** Unit: the stored durations (a **global** key) are read back after a reload; **Classic values survive load and the clamp** (presets bypass it); the default is **Classic**; the key is **not** `prefs.decks[id].mode`; a **custom** value is clamped to 0.5–15s and NaN/0 is rejected; an old save with no `prefs.review` loads Classic; `REVEAL_MAX_MS` caps only the speech-settle wait, so a long utterance plus a long hold still advances. Browser: changing a preset changes the observed front hold.
 - **D (accessibility).** Unit: the player buttons are focusable and labelled; the card live region does not include the controls. Browser: tab reaches Reveal/Next/Previous/Pause. *(The kid-lock assertion lives on #106.)*

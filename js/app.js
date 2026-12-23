@@ -1587,8 +1587,7 @@ class App {
           // so selecting Review does not leave a Drill chip and Review both
           // checked under the same radio group.
           const drillActive = modeForRoute(current).id === "drill";
-          const chosen = mode.id === "drill" ? this.#blankRoute() : current;
-          input.checked = (mode.id === "drill" ? drillActive && o.route === chosen : o.route === current) && o.info?.available;
+          input.checked = (mode.id === "drill" ? drillActive && o.route === this.#blankRoute() : o.route === current) && o.info?.available;
           input.disabled = !o.info?.available;
           if (!o.info?.available && o.info?.reason) lab.title = o.info.reason;
           const span = document.createElement("span");

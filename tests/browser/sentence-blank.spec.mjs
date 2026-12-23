@@ -59,7 +59,7 @@ test.describe("@ui @drill a sentence card is a fill-in-the-blank inside Drill (#
         await page.locator("#answerInput").fill("hello");
       }
       // Grading advances the card: the prompt becomes the other card.
-      await expect.poll(() => page.locator("#cardPrompt").innerText(), { timeout: 4000 }).not.toBe(before);
+      await expect.poll(async () => (await page.locator("#cardPrompt").innerText()).trim(), { timeout: 4000 }).not.toBe(before);
     }
     expect([...seen].sort()).toEqual(["sentence", "word"]);
   });
@@ -84,19 +84,20 @@ test.describe("@ui @drill a sentence card is a fill-in-the-blank inside Drill (#
 
   test("@ui choosing a Drill blank chip returns to Drill after Review, with one radio checked", async ({ page }) => {
     await openMixed(page);
-    // Select Review: exactly one radio is checked (Review's).
+    // From Review, "Deck's word" must return to Drill with the chip alone checked.
     await page.locator('.mode-card[data-mode="review"]').click();
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveCount(1);
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("sensory-flash");
+    await page.locator('.mode-card[data-mode="drill"] .mode-opt').nth(0).click();
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveCount(1);
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("contextual-cloze");
 
-    // Clicking a Drill blank chip must leave Review and re-check the chip alone.
+    // Back to Review, then "Least practised" returns to Drill on the other route.
+    await page.locator('.mode-card[data-mode="review"]').click();
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("sensory-flash");
     await page.locator('.mode-card[data-mode="drill"] .mode-opt').nth(1).click();
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveCount(1);
     await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("variable-cloze");
-
-    // "Deck's word" switches the strategy back.
-    await page.locator('.mode-card[data-mode="drill"] .mode-opt').nth(0).click();
-    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("contextual-cloze");
     await expect(page.locator("#practiceModal [data-close]").first()).toBeVisible();
   });
 });

@@ -117,11 +117,11 @@ test("#109 'Least practised' chooses among several validated blanks and prefers 
   assert.equal(pickFox.target, "fox");
   assert.equal(pickFox.tokens.find((t) => t.isTarget).index, 2, "the second marked token is blanked");
 
-  // A word that occurs twice, only one marked: the ledger's text must resolve to
-  // the author-marked occurrence, not the unmarked twin.
-  const dup = { prompt: "le {{c1::chat}} et le chat", answer: "" };
+  // A word that occurs twice, only the second marked: the ledger's text must
+  // resolve to the author-marked occurrence, not the unmarked twin.
+  const dup = { prompt: "le chat et le {{c1::chat}}", answer: "chat" };
   const chosen = generateCloze(dup, { ledger: { getLeastDrilledToken: () => "chat" }, validatedOnly: true, strategy: "least" });
-  assert.equal(chosen.targetIndex, 1, "the marked occurrence wins over the unmarked twin");
+  assert.equal(chosen.targetIndex, 4, "the marked occurrence wins over the unmarked twin");
 });
 
 test("#109 a plain sentence with an answer-matched token blanks; with no match it stays direct recall", () => {
@@ -158,15 +158,28 @@ test("#109 Drill offers a Blank option (Deck's word / Least practised) mapping t
 });
 
 test("#109 the blank strategy re-prepares the card and is never persisted", () => {
-  const store = storeWith(SENTENCE_DECK);
+  const deck = {
+    ...SENTENCE_DECK,
+    cards: [{ id: "s1", group: "G", unit: "U", values: { sentence: "The {{c1::quick}} {{c2::fox}} jumps.", blank: "quick" } }]
+  };
+  const store = storeWith(deck);
+  store.tokenLedger = { getLeastDrilledToken: () => "fox" };
   const engine = new RecallEngine(store);
+  let cards = 0;
+  engine.addEventListener("card", () => cards++);
   withZeroRandom(() => engine.next());
   assert.equal(engine.blankStrategy, "word");
+  assert.equal(engine.card.cloze.target, "quick", "Deck's word targets the deck's own word");
+
+  const before = cards;
   engine.setBlankStrategy("least");
   assert.equal(engine.blankStrategy, "least");
+  assert.ok(cards > before, "re-preparing emits a card so the stage redraws");
+  assert.equal(engine.card.cloze.target, "fox", "Least practised blanks the least-drilled validated token");
   assert.equal(store.state.prefs.blankStrategy, undefined, "the strategy is in memory only (#112)");
+
   engine.setBlankStrategy("word");
-  assert.equal(engine.blankStrategy, "word");
+  assert.equal(engine.card.cloze.target, "quick");
 });
 
 test("#109 a word deck declares no sentence field and prepares no blank", () => {
@@ -175,6 +188,18 @@ test("#109 a word deck declares no sentence field and prepares no blank", () => 
   const engine = new RecallEngine(store);
   engine.next();
   assert.equal(engine.card.cloze, undefined, "a word deck is direct recall");
+});
+
+test("#109 a multi-word sentence card with no validated target stays direct recall through the engine", () => {
+  const deck = {
+    ...SENTENCE_DECK,
+    cards: [{ id: "m1", group: "G", unit: "U", values: { sentence: "Le chat est sur la table.", blank: "chien" } }]
+  };
+  const engine = new RecallEngine(storeWith(deck));
+  engine.next();
+  assert.equal(engine.card.cloze, undefined, "no token matches the answer, so no invented blank");
+  engine.input("chien");
+  assert.equal(engine.phase, "advancing", "it still grades on its own answer");
 });
 
 test("#109 the six built-in decks map to their Drill render (Test Matrix 1)", () => {
@@ -190,7 +215,9 @@ test("#109 the six built-in decks map to their Drill render (Test Matrix 1)", ()
     const deck = JSON.parse(read(`data/${id}.json`));
     assert.equal(deckCapabilities(deck).content, content, `${id} capability`);
     const cloze = routesForDeck(deck).find((r) => r.value === Routes.CONTEXT_CLOZE);
-    assert.equal(cloze.available, content === DeckContent.SENTENCES, `${id} cloze route availability`);
+    const variable = routesForDeck(deck).find((r) => r.value === Routes.VARIABLE_CLOZE);
+    assert.equal(cloze.available, content === DeckContent.SENTENCES, `${id} contextual-cloze availability`);
+    assert.equal(variable.available, content === DeckContent.SENTENCES, `${id} variable-cloze availability`);
 
     // The render the engine actually produces: the sentence deck blanks its
     // first card; every term deck stays direct recall.

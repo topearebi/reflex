@@ -56,12 +56,24 @@ test.describe("@ui modes: Drill and Review (#108)", () => {
     await expect(page.locator("#routeList")).not.toContainText("Cloze");
     await expect(page.locator("#routeList")).not.toContainText("Audio Flashcards");
 
+    // A sentence deck can select Review too (the whole card is the target).
+    await page.locator('.mode-card[data-mode="review"]').click();
+    await expect(page.locator('#routeList input[name="route"]:checked')).toHaveValue("sensory-flash");
+
     expect(errors).toEqual([]);
   });
 
-  test("@ui the hero CTA names the mode: Start Drill", async ({ page }) => {
-    // The Home hero CTA reads "Start/Resume Drill" (the current mode's label).
+  test("@ui the hero CTA names the current mode (Drill, then Review)", async ({ page }) => {
+    // The Home hero CTA reads "Start/Resume Drill" for the current mode.
     await expect(page.locator("#btnQuickResume")).toHaveText(/^(Start|Resume) Drill$/);
+
+    // Choosing Review on the surface updates the Home hero's label live.
+    await page.locator(".home-deck-entry").first().click();
+    await expect(page.locator("#practiceModal")).toBeVisible();
+    await page.locator('.mode-card[data-mode="review"]').click();
+    await page.locator("#practiceModal [data-close]").first().click();
+    await expect(page.locator("#practiceModal")).toBeHidden();
+    await expect(page.locator("#btnQuickResume")).toHaveText(/^(Start|Resume) Review$/);
   });
 
   test("@ui the Home mode hint names each mode once (Drill · Review)", async ({ page }) => {
@@ -121,11 +133,15 @@ test.describe("@ui modes: Drill and Review (#108)", () => {
     // Test Matrix 1 dry-run: every built-in deck starts both modes without a
     // page or console error.
     for (const deck of BUILT_IN) {
-      // Drill (default).
+      // Drill: choose the Drill card explicitly and assert a Drill route with a
+      // rendered card (the default route was not always guaranteed here).
       await page.locator(".home-deck-entry", { hasText: deck }).click();
       await expect(page.locator("#practiceModal")).toBeVisible();
+      await page.locator('.mode-card[data-mode="drill"]').click();
       await page.locator("#btnStart").click();
       await expect(page.locator("#stage")).toBeVisible();
+      await expect(page.locator("body")).toHaveAttribute("data-route", /^(reflex|strict-production)$/);
+      await expect(page.locator("#cardPrompt")).not.toBeEmpty();
       await goHome(page);
 
       // Review.
@@ -135,6 +151,7 @@ test.describe("@ui modes: Drill and Review (#108)", () => {
       await page.locator("#btnStart").click();
       await expect(page.locator("#stage")).toBeVisible();
       await expect(page.locator("body")).toHaveAttribute("data-route", "sensory-flash");
+      await expect(page.locator("#cardPrompt")).not.toBeEmpty();
       await goHome(page);
     }
     expect(errors).toEqual([]);

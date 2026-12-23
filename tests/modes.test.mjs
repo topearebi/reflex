@@ -39,17 +39,19 @@ test("#108 modeForRoute folds the four Drill routes to drill and audio to review
 test("#108 no user-facing 'Recall', 'Cloze' or 'Audio Flashcards' remains", () => {
   const tokens = ["Recall", "Cloze", "Audio Flashcards"];
   // Every string/template literal in every js/ module must be free of the
-  // retired names (internal identifiers such as RecallEngine or generateCloze
-  // are not literals and are left alone).
-  const literal = /(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
-  const files = readdirSync(new URL("../js", import.meta.url)).filter((f) => f.endsWith(".js"));
+  // retired names. Comments are consumed first so an apostrophe or quote in a
+  // comment cannot desynchronise the literal matcher.
+  const scanner = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
+  const files = readdirSync(new URL("../js", import.meta.url), { recursive: true })
+    .filter((f) => typeof f === "string" && f.endsWith(".js"));
   for (const file of files) {
     const src = read(`js/${file}`);
-    for (const m of src.matchAll(literal)) {
-      for (const token of tokens) {
+    for (const m of src.matchAll(scanner)) {
+      if (!m[1]) continue; // a comment, not a literal
+      for (const word of tokens) {
         assert.ok(
-          !new RegExp(`\\b${token}\\b`).test(m[2]),
-          `js/${file} literal must not contain "${token}": ${JSON.stringify(m[2])}`
+          !new RegExp(`\\b${word}\\b`).test(m[2]),
+          `js/${file} literal must not contain "${word}": ${JSON.stringify(m[2])}`
         );
       }
     }
@@ -59,10 +61,10 @@ test("#108 no user-facing 'Recall', 'Cloze' or 'Audio Flashcards' remains", () =
   assert.equal(ROUTE_TAG_LABELS.scored, "Scored");
   assert.equal(ROUTE_TAG_LABELS.exposure, "Exposure — not scored");
   for (const mode of MODES) {
-    for (const token of tokens) assert.ok(!mode.blurb.includes(token), `${mode.id} blurb must not show "${token}"`);
+    for (const word of tokens) assert.ok(!mode.blurb.includes(word), `${mode.id} blurb must not show "${word}"`);
   }
   for (const blurb of Object.values(ROUTE_BLURBS)) {
-    for (const token of tokens) assert.ok(!blurb.text.includes(token), `a route blurb must not show "${token}"`);
+    for (const word of tokens) assert.ok(!blurb.text.includes(word), `a route blurb must not show "${word}"`);
   }
 });
 

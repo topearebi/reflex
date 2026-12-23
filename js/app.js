@@ -352,6 +352,9 @@ class App {
       if (route === Routes.SENSORY_FLASH) this.sessionCardsSeen = 0;
       if (document.body.dataset.view === "stage") this.applyRouteChrome(route);
       this.renderDeckButton();
+      // Keep the Home hero's mode label live if the route changes off the stage
+      // (#108), the same way a deck switch refreshes it.
+      if (document.body.dataset.view === "home") this.renderHomeHub();
     });
 
     // The kid lock is a layer, not a route (#29): re-apply chrome when it changes.

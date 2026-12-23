@@ -63,5 +63,5 @@ Related: #99 (modes and runs, story D) · #102 (Review player) · #108 (two mode
 - **Built** on `opencode/111-review-sprint` (base `00c2399`, v55 → **v56**). `beginRun()` no longer forces Review to Zen (`const sprint = this.store.runMode === "sprint";`), so a Review sprint is gated like Drill; the `sprint-complete` listener returns a Review sprint to the practice surface (`showHomeHub(); openPractice()`) and only a Drill sprint opens the summary.
 - Tests: `tests/review_sprint.test.mjs` (5, one per criterion) and `tests/browser/review-sprint.spec.mjs` (2: an auto and a manual Review sprint on a 12-card deck with size 10, asserting the exact deal count, no summary and the practice surface) with `tests/browser/fixtures/review-sprint.json`.
 - Independent review (agy/gemini-4-neon-high): first pass CHANGES NEEDED (the browser spec did not pin the exact deal count; a pool > N case was missing) → fixed and re-reviewed to **APPROVE** (`records/reviews/2026-12-23-card-111-review-a-gated-sprint-ends-at-its-size-an-gemini-4-neon-high-2.md`).
-- **Waiting for Tope:** this is a visible change to the live app, so the branch is not merged or pushed until Tope tests it.
+- **Merged** `--no-ff` to `main` `c6e2981` (2026-12-23) on Tope's go, and pushed (Workers Builds deploys); branch and worktree removed, card in **Verify / Dogfood**.
 

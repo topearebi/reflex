@@ -1,9 +1,9 @@
 # #100: Card faces — front / answer / hint (with a live preview)
 
-Status: **draft — awaiting Tope's approval** · Epic #100 (Roadmap) · Last verified against: repo `main` `25e3edd` (v56)
+Status: **draft — recommendations accepted 2026-12-23; awaiting Tope's go to build** · Epic #100 (Roadmap) · Last verified against: repo `main` `25e3edd` (v56)
 Relates to: #81, #82, #83, #85 (absorbed) · #94 (a media front) · #101 (strictness) · #104 (capability honesty / the chooser) · #105 (content) · Extends #33.
-Decisions: `docs/decisions/0010-modes-drill-and-review.md`, `0006-built-in-decks-are-read-only-starters.md`; hub `wiki/decisions.md` (2026-12-22: faces; hint/leak). The faces record is to be written with this epic (see Open questions).
-Review: independently reviewed 2026-12-23 by `claude-sonnet-5.6` (a different model family) — **CHANGES NEEDED**; all findings applied below, with disagreements noted in Open questions.
+Decisions: `docs/decisions/0010-modes-drill-and-review.md`, `0006-built-in-decks-are-read-only-starters.md`; hub `wiki/decisions.md` (2026-12-22: faces; hint/leak). The faces record `0011` is written with the build (see Decisions accepted).
+Review: independently reviewed 2026-12-23 by `claude-sonnet-5.6` (a different model family) — **CHANGES NEEDED**, all findings applied; the recommendations were accepted (one corrected — see Decisions accepted).
 
 The **face model** of the redesign: a card's cue, the field the learner types and the
 hint that may help, all chosen from the deck's **own** fields, with a live preview.
@@ -51,13 +51,16 @@ Extends: #33 · Absorbs: #81, #82, #83, #85 (the strictness choice belongs to #1
   **front** (cue), the **answer** (the typed, graded field) and the **hint** (never
   the answer); a deck's fields can be script, romanisation, meaning, image, audio or
   example.
-- **The answer is a canonical writing field.** The spec reads this as: a field the
-  learner can type with one definite form — a `writing` or `phonetic` field with a
-  **typed** system, **plus the deck's declared `defaultPair.target`** (which is what
-  keeps `fr-top500` and `yo-core`, whose target is a `meaning` field, working). It is
-  **not** a free-text gloss or an example sentence; a `context` field, a non-target
-  `meaning` field, a media field and the `sentence` field itself are excluded. The
-  answer is never a picture or a sound. (Tope to confirm — Open questions.)
+- **The answer is a canonical writing field.** The spec reads this as a
+  **gradable, single-field, typeable** answer: the field's system is a **typed**
+  system (not `audio`, `image` or `sentence`) and its role is **not `context`**; the
+  deck's declared `defaultPair.target` is always answer-capable whatever its role.
+  A `meaning` field **is** answer-capable (the built-ins set one as the target: the
+  `english` field of `fr-top500`/`yo-core`), so "produce the meaning" is possible;
+  a `sentence` field, a media field and a `context` note are not. The card's "not a
+  free-text gloss" is enforced as **content** by #105 ("one definite answer per
+  card"), not by field type; a long gloss on a `meaning` field is a residual risk
+  (below). The answer is never a picture or a sound.
 - **`front === answer` is HARD-BLOCKED** (not merely warned): the control disables
   the option and reverts, so a leaking face cannot be configured. A **cross-field**
   leak (a different front field whose value equals the answer's) is a **preview
@@ -90,7 +93,7 @@ Extends: #33 · Absorbs: #81, #82, #83, #85 (the strictness choice belongs to #1
 | Face | What it is | Chosen from | Default |
 |---|---|---|---|
 | **front** (cue) | the field shown before the answer; **one field** (multi-field fronts are parked) | any field of the deck, rendered by its system (#94 owns an image/audio front) | `defaultPair.prompt` (its **first** field) |
-| **answer** | the field the learner **types and is graded on** | a **canonical writing field** only (above) | `defaultPair.target`, else the first answer-capable field, else direct recall |
+| **answer** | the field the learner **types and is graded on** | a **canonical writing field** only (see below) | `defaultPair.target`, else the first answer-capable field, else direct recall |
 | **hint** | a clue shown with the cue | `None` or one field | the deck's `context` field, else its `meaning` field, else `None`; a default equal to the answer is skipped |
 
 - **The per-card render.** A card is projected from its `values` onto the active
@@ -117,7 +120,7 @@ Extends: #33 · Absorbs: #81, #82, #83, #85 (the strictness choice belongs to #1
   IME/Enter) and the **Drill route** must not change (#85). It is **disabled** when
   the front is not answer-capable (an image/audio front cannot become the answer),
   with a reason; a hint that now collides with or contains the new answer is cleared
-  to `None`. Reverse is **session-only** (it does not persist; see Open questions).
+  to `None`. Reverse is **session-only** (it does not persist; see Decisions accepted).
 - **Defaults, per deck.** With no stored preference, front = `defaultPair.prompt`
   (first field), answer = `defaultPair.target`, hint = context→meaning→`None`. A
   stored face preference uses a **new** per-deck key — `prefs.decks[id].faces` —
@@ -137,6 +140,123 @@ Extends: #33 · Absorbs: #81, #82, #83, #85 (the strictness choice belongs to #1
   sentence card with no validated target, renders as direct recall. A deck whose
   declared target is a sentence falls back per the answer default (direct recall),
   never a whole-sentence answer.
+
+## The canonical writing field — the problem, and the stress test
+
+**The problem.** The card says the answer must be a "canonical writing field (not a
+free-text gloss or an example sentence)". Three readings, and none alone survives the
+built-ins:
+
+- **By role.** The roles are `writing`, `phonetic`, `meaning`, `audio`, `context`
+  (`js/normalizer.js:25-31`). But the built-ins set a **`meaning`** field as the
+  target (`fr-top500`, `yo-core`) and a **`phonetic`** field as the target (`zh-hsk1`,
+  `zh-radicals`), so "role = `writing`" is neither necessary nor sufficient. The
+  card's own story — "the field I type — so that I can practise producing any
+  face" — needs the **meaning** to be typeable too.
+- **By system.** `plain` is shared by a one-word translation ("I"), a long dictionary
+  gloss and a `context` note, so the system cannot separate "one definite form" from
+  "free text". The only structurally free-text system is `sentence`.
+- **By content.** Whether a gloss is short or long is a property of the card, not the
+  field, and the app cannot measure it.
+
+**What the app can actually grade.** `answerKey` / `isMatch` (`js/normalizer.js:208-237`)
+compare with the field system's key: `sentence`, `audio` and `image` are
+`tolerant: null` (exact only, and not a single typed answer), while the nine **typed**
+systems (`plain`, `latin-diacritic`, `arabic-vocalised`, `hebrew-vocalised`, `pinyin`,
+`han`, `kana`, `zhuyin`, `ipa`) fold to one key. So the testable property is **"the
+field has a typed system"**, plus excluding the fields that are structurally
+*annotations* (a `context` hint) rather than the card's content.
+
+**The rule (refined and accepted).** A field is **answer-capable** when:
+
+1. its system is a **typed** system (not `audio`, `image` or `sentence`);
+2. its role is **not `context`** (a hint/subtitle is not an answer); and
+3. it is a **single field** (the answer is never multi-field).
+
+The deck's declared `defaultPair.target` is always answer-capable, whatever its role
+(the author's explicit signal). A `meaning` field is answer-capable; the card's "not
+a free-text gloss" is enforced by #105's content rule, not by field type.
+
+This **supersedes the independent review's narrower rule** (writing + phonetic + the
+declared target), which the stress test below shows **breaks** the Chinese and
+`fr-verbs` decks: it would not offer `english` as an answer on `zh-hsk1`, so
+"produce the meaning" would be impossible.
+
+### Stress test
+
+| Language / deck | Field that stresses it | Review's rule | Refined rule | Scenario that must work |
+|---|---|---|---|---|
+| Chinese `zh-hsk1` | `english`·meaning·`plain` (target is `pinyin`) | **excluded — breaks** | **offered** | 我 → type *I*, and *I* → type 我 |
+| Chinese `zh-hsk1` | `pinyin`·phonetic·`pinyin` | offered | offered | 我 → type *wo3* (the default); tone strictness |
+| Chinese `zh-hsk1` | `hanzi`·writing·`han` (`input: native`) | offered | offered | *I* → type 我 through the IME (strict production, #85/#101) |
+| Yoruba `yo-core` | `english`·meaning·`plain` (the target) | offered (target) | offered | ilé → type *house* |
+| Yoruba `yo-core` | `note`·context·`plain` | excluded | **excluded** | must never be an answer — it is a hint |
+| Yoruba `yo-core` | `yoruba`·writing·`latin-diacritic` | offered | offered | *house* → type *ilé* (tones optional/required) |
+| French `fr-top500` | `english`·meaning·`plain` (the target) | offered (target) | offered | je → type *I* |
+| French `fr-verbs` | `meaning`·meaning·`plain` (target is `form`) | **excluded — breaks** | **offered** | *aller* → type the form *je vais*; and the reverse |
+| French `fr-verbs` | `cue`, `form`·writing | offered | offered | any direction among the three fields |
+| Japanese (illustrative) | `kanji`·writing·`han`; `kana`·writing·`kana`; `romaji`·phonetic·`plain`; `english`·meaning·`plain` | romaji/kanji/kana offered; english excluded unless target | all offered | 水 → *mizu*; 水 → *みず* (IME); *water* → 水 |
+| Japanese (illustrative) | two readings (on/kun) | n/a | n/a | one definite answer via the card's `accepts`, or one card per reading (#105) |
+| Bilingual cloze | `sentence`·writing·`sentence` | excluded | **excluded** (system `sentence`) | the sentence is the masked front; the blank is the answer (A3) |
+| Bilingual cloze | `blank`·writing·`plain` | offered | offered | fill the blank |
+| Bilingual cloze | `hint`·context·`plain` | excluded | **excluded** | never an answer |
+
+**Concrete checks these force on the design.** (1) The `han`/`kana`/`arabic-vocalised`
+etc. systems are `input: native`, so a meaning→script answer takes the IME/strict
+route (`#drillRoute`, `js/app.js:958-971`) while *produce the meaning* takes plain
+auto-advance — the same deck shows both, and the route follows the **answer** field.
+(2) Tone/diacritic answers (`ilé`, `wo3`) grade through the field's system, which is
+why strictness (#101) is rebuilt from the answer field. (3) A one-letter answer like
+the French *I* needs the **word-bounded** containment check, so a hint *it* is not
+suppressed while *I am* is.
+
+**Residual risk (accepted).** A `meaning` field holding a long gloss is still offered
+as an answer; the app cannot tell it from a one-word translation. The guards are
+#105's content rule and the preview (the author and learner see the long answer). If
+it proves a problem, a later card can add an explicit `answerable` marker to a field.
+
+## Multi-field fronts (parked)
+
+The card **parks** them: the front is one field for #100. This records the scenarios
+and the seam a later card would use, so #100 does not paint itself into a corner.
+
+**The data model already allows it.** `defaultPair.prompt` is an **array**
+(`js/state.js:418-421`), and both `cardView` (`:342-344`) and the engine
+(`js/engine.js:67-69`, `:91`) **join** the prompt fields into one string. So a
+multi-field front is a data path that exists but is not exposed as a face, and it is
+rendered as **text only** — an `image`/`audio` field in the prompt would be joined as
+its id. #100 keeps that path intact (a single-field front is its first element) rather
+than breaking it.
+
+**Scenarios (what a multi-field front is for):**
+
+- **Character + reading (Chinese / Japanese):** show 漢字 + pinyin/furigana together
+  and ask for the meaning, or the reverse. It must not leak when the answer is the
+  reading.
+- **Word + audio (any language):** see the word and hear it, then type the
+  translation; or hear it and type it (dictation) with the spelling shown.
+- **Picture + word (kids):** an image plus the word for an early reader, answer = the
+  meaning or the sound.
+- **Sentence + audio (cloze):** hear the sentence and read it, then fill the blank.
+- **Word + context sentence:** a word plus a short example for a sense-in-context
+  drill.
+
+**How they would be used (the seam):**
+
+- The front becomes an ordered **list** of field ids, each rendered **by its system**
+  (text by text, `image` above, `audio` on mount, #94/#103) — not joined as text.
+- The **leak rules apply to the whole cue set**: if any cue field equals or contains
+  the answer, the combination is **blocked** (the answer part) or **warns**
+  (cross-field).
+- **Reverse** with a multi-field front is ambiguous (which part becomes the answer?),
+  so the design **disables Reverse** unless the front is a single field.
+- The **hint** and the **answer** stay single-field; a **sentence + audio** front is
+  still masked (A3), and its audio plays on mount (#103).
+
+**Out of scope for #100.** A later card (not this epic) exposes the list in the face
+control; #100 only guarantees the data path survives and that the answer and hint stay
+single-field. Until then, a custom deck with several prompt fields uses the first for
+the face control and keeps the rest only in the joined default prompt.
 
 ## How it happens now (main `25e3edd`, v56)
 
@@ -228,12 +348,11 @@ Extends: #33 · Absorbs: #81, #82, #83, #85 (the strictness choice belongs to #1
 - Replace the front/back **Card sides** matrix (`index.html:316-343`) with the three
   faces: **Front**, **Answer**, **Hint**.
 - **Front** lists every field (a media field only once #94 renders it). **Answer**
-  lists only **canonical writing fields**: a `writing`/`phonetic` field with a typed
-  system, plus the deck's declared `defaultPair.target`; an `audio`/`image`/
-  `sentence`/`context` field and a non-target `meaning` field are omitted with a
-  one-line reason. **Hint** is one list: `None` + every non-media field (and not an
-  unmasked sentence field), defaulting context→meaning→`None` (#83), skipping a
-  default that is the answer.
+  lists only **canonical writing fields**: a field with a **typed** system whose role
+  is **not `context`**, plus the deck's declared `defaultPair.target`; an `audio`/
+  `image`/`sentence`/`context` field is omitted with a one-line reason. **Hint** is one
+  list: `None` + every non-media field (and not an unmasked sentence field),
+  defaulting context→meaning→`None` (#83), skipping a default that is the answer.
 - Selecting a face re-projects the active card through a shared path that also runs
   the sentence-blank preparation (`#prepareCard`, `js/engine.js:147-167`), not
   `#applyRoles` alone, so a sentence blank survives a face change.
@@ -262,8 +381,7 @@ Extends: #33 · Absorbs: #81, #82, #83, #85 (the strictness choice belongs to #1
   shape.
 - The preview is **read-only**: it writes no progress, exposure or ledger entry and
   deals no card. It uses a real card — the first eligible card of the selected pool —
-  and it does **not** show the answer on the front (a preview of the cue), unless the
-  design says otherwise (Open questions).
+  and it shows the **cue** (not the answer).
 - A preview **warning** (cross-field leak, or the hint suppressed) is shown with
   `role="status"`, never as raw colour alone, and read by a screen reader. The leak
   check runs over the **whole selected pool** and reports a count of leaking cards;
@@ -354,7 +472,7 @@ the shared leak function. Suggested IDs are #119–#125 (the highest existing is
 | **E. Mid-session face change resets cleanly** | `faces-mid-session` | a face change mid-run: new card unscored, Sprint count, ledger attribution | change faces mid-session; clean reset |
 
 **A1. `faces-model`** (suggested **#119**)
-- [ ] Given a deck, when the face control opens, then Front lists the deck's fields and Answer lists only canonical writing fields (a `writing`/`phonetic` typed field, or the declared `defaultPair.target`); an `audio`/`image`/`sentence`/`context` field is not an Answer.
+- [ ] Given a deck, when the face control opens, then Front lists the deck's fields and Answer lists only canonical writing fields — a field with a **typed** system whose role is **not `context`**, plus the declared `defaultPair.target`; an `audio`/`image`/`sentence`/`context` field is not an Answer (so `zh-hsk1` offers `hanzi`/`pinyin`/`english`, and `yo-core` does not offer `note`).
 - [ ] Given no stored face preference, then front = `defaultPair.prompt` (first field) and answer = `defaultPair.target`, verified for all six built-ins; a target that is not answer-capable falls back per the model.
 - [ ] Given `front === answer`, then the option is **disabled** and the control reverts with a one-line reason (not merely warned).
 - [ ] Given a chosen front and answer, when a card deals, then the cue is the front field and a typed match grades with the **answer field's** system — for each built-in and one custom/legacy deck.
@@ -419,11 +537,13 @@ Dependencies: **B** with/before **A1**; **E** before **D**; **C** depends on **B
 
 ## Tests            (one per criterion)
 
-- **A1.** Unit: the Answer option set per deck (writing/phonetic/target; media and
-  context excluded); the `defaultPair` mapping for all six built-ins plus one
-  custom/legacy deck; `front === answer` is disabled/reverted; grading uses the
-  answer field's system; the strictness options rebuild and clamp from the answer
-  field. The full matrix (below) as a table test.
+- **A1.** Unit: the Answer option set per deck (typed system, role ≠ `context`,
+  plus the declared target; media, `sentence` and `context` excluded); the
+  `defaultPair` mapping for all six built-ins plus one custom/legacy deck and the
+  cross-language stress-test decks (Chinese, Yoruba, French, a Japanese example);
+  `front === answer` is disabled/reverted; grading uses the answer field's system; the
+  strictness options rebuild and clamp from the answer field. The full matrix (below)
+  as a table test.
 - **A2.** Unit: the reveal field set is every non-empty field; media renders by
   system. Browser: the reveal shows the extra fields on a miss and in Review.
 - **A3.** Unit: a sentence front masks and locks the answer to the blank; a word card
@@ -474,54 +594,51 @@ Dependencies: **B** with/before **A1**; **E** before **D**; **C** depends on **B
 - Keyboard and screen-reader operable (premortem R15); the leak warning is text, not
   colour alone; the `Tab` shortcut must not trap focus while a dialog is open.
 
-## Open questions
+## Decisions accepted (Tope, 2026-12-23)
 
-| Question | Recommendation (this spec) | Why / next |
+The independent review's recommendations were accepted, with one corrected by the
+stress test above.
+
+| Question | Accepted | Note |
 |---|---|---|
-| **Mid-session Sprint count** | **Restart**, and only when the **front or answer** changes (not the hint); Reverse counts. | The card's "reset cleanly (… Sprint count …)" already implies it; restarting on the hint would be needless churn. |
-| **The preview's sample** | A **real first eligible card**; run the leak check over the **whole pool** and show a count; handle an empty pool; the preview shows the **cue** (not the answer). | One sample misses cross-field leaks; the count is honest. |
-| **Reverse's persistence** | **Session-only**; resets on a deck change or leaving the stage. | The card says Reverse "swap[s] front and answer"; the surface persists. Today the swap writes into the selects (`js/app.js:1701`), so a later hint change could save the reversed pair — define the reset. |
-| **Multi-field fronts** | **Collapse to the first field** of `defaultPair.prompt`; a custom deck loses the extra cue part; the option is blocked if the answer was any part. | The card parks multi-field fronts ("front = one field"); no built-in is affected (all six name one prompt field). |
-| **"Canonical writing field" scope** | A `writing`/`phonetic` typed field, **plus the declared `defaultPair.target`**; exclude `context`, non-target `meaning`, media, sentence. | The card says "not a free-text gloss or an example sentence"; the card also lists "a meaning" as a cue the learner may be prompted by, and `fr-top500`/`yo-core` set a meaning field as the target. Tope to confirm. |
-| **Is a `sentence` field ever the answer?** | **Never.** A sentence card's answer is its extracted blank; a target that is a sentence falls back to direct recall. | Fits #109 and #56; keeps "one definite answer per card" (#105). |
-| **The hint on/off preference** | Keep `prefs.defaultShowHints` and the per-session `#sessionShowHints` (#84); `None` is the only new hint dimension, and a suppressed/`None` hint **clears its text**. | The card's "one hint model" is about *which* field, not the toggle. |
-| **A faces decision record** | **Write it** as `docs/decisions/0011-card-faces.md`. | `0010` says the faces record is "written with" #100; it is a decision, not an open question. |
+| **Canonical writing field** | a field with a **typed** system, role **not `context`**, single field; the declared `defaultPair.target` always; `meaning` **is** answer-capable; `sentence`/`audio`/`image`/`context` are not. | **Corrected by the stress test** — supersedes the review's narrower "writing + phonetic + target" rule, which breaks `zh-hsk1` and `fr-verbs`. See the section above. |
+| **Mid-session Sprint count** | **Restart**, only when the **front or answer** changes (not the hint); Reverse counts. | — |
+| **The preview's sample** | a **real first eligible card**; the leak check runs over the **whole pool** and shows a count; an empty pool shows a message; the preview shows the **cue**. | — |
+| **Reverse's persistence** | **Session-only**; resets on a deck change or leaving the stage. | Today the swap writes into the selects (`js/app.js:1701`); the reset is defined. |
+| **Multi-field fronts** | **Collapse to the first field** for now; the extra cue parts are parked with the later card. | See the multi-field section; no built-in has more than one prompt field. |
+| **Is a `sentence` field ever the answer?** | **Never**; fall back to direct recall. | Fits #109/#56 and "one definite answer per card" (#105). |
+| **The hint on/off preference** | Keep `prefs.defaultShowHints` and the per-session `#sessionShowHints` (#84); a suppressed/`None` hint **clears its text**. | — |
+| **A faces decision record** | **Write** `docs/decisions/0011-card-faces.md` with the build. | `0010` says the faces record is "written with" #100. |
 
-**Missed questions the review added (blockers for approval):**
-- **What happens to the current card on a face change?** Recommended: deal a new card
-  unscored (story E) — otherwise a Reverse or a post-miss change banks a free correct
-  answer.
-- **Does mastery carry across directions?** Mastery is per card, so recognition
-  counts as production; confirm that is intended (or scope a per-direction key later).
-- **May speech be available before the answer?** With Front = meaning and Answer =
-  script, the Speak button dictates the answer; recommended: suppress it before the
-  reveal when the spoken value is the answer (design §5).
+**Still open (not a recommendation):** whether **mastery should be direction-aware** —
+mastery is per card today, so recognition counts as production; confirm it is intended,
+or scope a per-direction key later.
 
 ## Decisions needed from Tope
 
-- Approve the revised story split (A1–E) and the suggested IDs.
-- The **"canonical writing field"** scope (recommendation above).
-- The **mid-session Sprint count** rule (recommended: restart on front/answer).
-- The **preview sample** (recommended: real card + pool-wide count).
-- Whether **Reverse** persists (recommended: session-only).
-- Whether a **faces decision record** `0011` is written.
+- The go to **build** (the story split A1–E and the IDs are proposed, #119–#125).
 - Whether **mastery should be direction-aware** (currently per card).
 
 ## Independent review (2026-12-23)
 
 One independent review, `claude-sonnet-5.6` (a different family from the author),
 returned **CHANGES NEEDED**. Applied: the reveal redefined as *every non-empty field*
-(A2); the answer scope narrowed to writing/phonetic plus the declared target; the hint
-**containment** rule added; #82's dropped subtitle-fallback criterion removed; the
-live #85 re-route, the `setRoles`/cloze loss, the three "not skipped" cases and the
-`setCardImage` preview limitation recorded; #81 given an owner and an AC; persistence
-split (#100 the key, #104 the presets); media faces gated on #94; the sentence mapping
-locked to the blank; the story split revised (A1/A2/A3, ordering, dependencies); the
-unverifiable ACs reworded; the matrices realigned with #99; and the four unguarded
-risks (free answers, stuck-after-miss, audio dictation, the `Tab` trap) designed out.
-The review's **disagreement** on "canonical writing field" (it wanted writing +
-phonetic + the declared target, which this spec adopts) and its new questions are
-recorded above for Tope.
+(A2); the hint **containment** rule added; #82's dropped subtitle-fallback criterion
+removed; the live #85 re-route, the `setRoles`/cloze loss, the three "not skipped"
+cases and the `setCardImage` preview limitation recorded; #81 given an owner and an
+AC; persistence split (#100 the key, #104 the presets); media faces gated on #94; the
+sentence mapping locked to the blank; the story split revised (A1/A2/A3, ordering,
+dependencies); the unverifiable ACs reworded; the matrices realigned with #99; and the
+four unguarded risks (free answers, stuck-after-miss, audio dictation, the `Tab` trap)
+designed out. The review's new questions were folded in: the current card on a face
+change → story E (deal unscored); the audio-before-the-answer leak → design §5
+(suppress the Speak value); direction-aware mastery → still open for Tope.
+
+The review's **one recommendation that did not survive** was its "canonical writing
+field" scope (writing + phonetic + the declared target): the cross-language stress
+test above shows it would make "produce the meaning" impossible on `zh-hsk1` and
+`fr-verbs`. The accepted rule is the refined one in the section above. All other
+recommendations were accepted (see "Decisions accepted").
 
 ## Build
 

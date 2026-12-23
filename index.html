@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=50" />
+  <link rel="stylesheet" href="css/app.css?v=51" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -163,6 +163,13 @@
       <div id="sensoryHud" class="sensory-hud" hidden aria-hidden="true">
         <span id="sensoryHudText"></span>
       </div>
+      <!-- Review manual player (#114): its own layer above the tap surface. -->
+      <div id="reviewControls" class="review-controls" role="group" aria-label="Review controls" hidden>
+        <button type="button" id="btnReviewPrev" class="review-control">Previous</button>
+        <button type="button" id="btnReviewReveal" class="review-control review-control--primary">Reveal</button>
+        <button type="button" id="btnReviewNext" class="review-control">Next</button>
+        <button type="button" id="btnReviewSkip" class="review-control">Skip</button>
+      </div>
     </main>
 
     <!-- Module 4: the full-screen deck authoring view (#50) -->
@@ -280,6 +287,12 @@
                 <option value="0">All</option>
               </select>
             </label>
+          </div>
+          <!-- Review pace (#114): a small control beside the run control, shown
+               only when Review is selected. Not a mode option. -->
+          <div class="pace-control" id="paceControl" role="group" aria-label="Review pace" hidden>
+            <button type="button" id="paceAuto" class="chip pace-control__chip" aria-pressed="true">Auto</button>
+            <button type="button" id="paceManual" class="chip pace-control__chip" aria-pressed="false">Manual</button>
           </div>
           <div id="routeList" class="mode-list" role="radiogroup" aria-label="Practice mode"></div>
           <div id="routeAbsent" class="mode-absent"></div>
@@ -604,6 +617,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=50"></script>
+  <script type="module" src="js/app.js?v=51"></script>
 </body>
 </html>

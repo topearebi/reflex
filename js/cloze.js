@@ -558,3 +558,55 @@ export function renderCloze(clozeStructure, options = {}) {
     getViewMode: () => viewMode
   };
 }
+
+/**
+ * Renders a ClozeStructure as a non-interactive sentence with the target shown
+ * as a blank gap instead of a typing input (#114). Used on the Review front,
+ * which is "no typing, no grading": a sentence deck shows the sentence with the
+ * blank removed, never the raw {{c1::}} markup and never the filled answer.
+ *
+ * @param {object} clozeStructure - Output from generateCloze
+ * @param {object} [options={}] - Rendering options
+ * @returns {HTMLElement} the sentence container
+ */
+export function renderClozeGap(clozeStructure, options = {}) {
+  const doc = options.document || (typeof document !== "undefined" ? document : null);
+  if (!doc) throw new Error("Document object required to render cloze DOM elements.");
+
+  const viewMode = options.viewMode || clozeStructure.viewMode || "segmented";
+  const container = doc.createElement("div");
+  container.className = `cloze-sentence cloze-view-${viewMode} cloze-sentence--static`;
+
+  for (const tok of clozeStructure.tokens) {
+    const span = doc.createElement("span");
+    const classes = ["cloze-token"];
+    if (tok.isTarget) classes.push("cloze-token--target", "cloze-token--gap");
+    const isPunct = tok.isPunct || (!tok.isTarget && (!tok.isTargetable || /^[\p{P}\p{S}]+$/u.test(tok.text)));
+    if (isPunct) classes.push("cloze-token--punct");
+    span.className = classes.join(" ");
+
+    if (tok.prefix) {
+      const pfx = doc.createElement("span");
+      pfx.className = "cloze-token__prefix";
+      pfx.textContent = tok.prefix;
+      span.appendChild(pfx);
+    }
+
+    const txt = doc.createElement("span");
+    txt.className = "cloze-token__text";
+    // A blank gap: a non-breaking space held open and underlined by CSS.
+    txt.textContent = tok.isTarget ? "\u00A0" : tok.text;
+    span.appendChild(txt);
+
+    if (tok.suffix) {
+      const sfx = doc.createElement("span");
+      sfx.className = "cloze-token__suffix";
+      sfx.textContent = tok.suffix;
+      span.appendChild(sfx);
+    }
+
+    container.appendChild(span);
+  }
+
+  return container;
+}

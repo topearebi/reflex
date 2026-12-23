@@ -1,0 +1,55 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "exported": "2026-12-23T00:00:00.000Z",
+  "customDecks": {
+    "review-one": {
+      "format": 2,
+      "name": "Review One Card · #114",
+      "lang": "en",
+      "fields": [
+        { "id": "q", "label": "Prompt", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "a", "label": "Answer", "role": "meaning", "system": "plain", "lang": "en", "required": true }
+      ],
+      "defaultPair": { "prompt": ["q"], "target": "a" },
+      "speechField": "q",
+      "cards": [
+        { "id": "one-1", "group": "G", "unit": "U", "values": { "q": "solo", "a": "alone" } }
+      ]
+    },
+    "review-two": {
+      "format": 2,
+      "name": "Review Two Cards · #114",
+      "lang": "en",
+      "fields": [
+        { "id": "q", "label": "Prompt", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "a", "label": "Answer", "role": "meaning", "system": "plain", "lang": "en", "required": true }
+      ],
+      "defaultPair": { "prompt": ["q"], "target": "a" },
+      "speechField": "q",
+      "cards": [
+        { "id": "two-1", "group": "G", "unit": "U", "values": { "q": "un", "a": "one" } },
+        { "id": "two-2", "group": "G", "unit": "U", "values": { "q": "deux", "a": "two" } }
+      ]
+    },
+    "review-sentence": {
+      "format": 2,
+      "name": "Review Sentence · #114",
+      "lang": "en",
+      "fields": [
+        { "id": "sentence", "label": "Sentence", "role": "writing", "system": "sentence", "lang": "en", "required": true },
+        { "id": "blank", "label": "Answer", "role": "writing", "system": "plain", "lang": "en", "required": true }
+      ],
+      "defaultPair": { "prompt": ["sentence"], "target": "blank" },
+      "speechField": "blank",
+      "cards": [
+        { "id": "rs-1", "group": "G", "unit": "U", "values": { "sentence": "The {{c1::quick}} brown fox jumps over the lazy dog.", "blank": "quick" } }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

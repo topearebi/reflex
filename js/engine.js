@@ -33,11 +33,23 @@ export class RecallEngine extends EventTarget {
     // the deck's own word, "least" the least-drilled validated blank.
     this.blankStrategy = "word";
 
+    // Review session history (#114): Previous/Next walk the cards dealt this
+    // session. In-memory only and Review-only; `historyEnabled` is a flag the app
+    // sets per route, while the list/cursor/revealedIds are cleared on a new run,
+    // a deck change and leaving the route.
+    this.historyEnabled = false;
+    this.history = [];
+    this.historyCursor = -1;
+    this.revealedIds = new Set();
+
     const refresh = () => this.#onPoolChange();
     store.addEventListener("deck-changed", () => {
       // A new deck has its own fields; drop the previous deck's field ids.
       this.activePromptRole = null;
       this.activeTargetRole = null;
+      // Clear the previous deck's history and first-reveal track *before* dealing,
+      // so the new deck's first card is kept (#114).
+      this.clearHistory();
       this.next();
     });
     store.addEventListener("units-changed", refresh);
@@ -199,6 +211,107 @@ export class RecallEngine extends EventTarget {
     this.dealLimit = Number(limit) > 0 ? Number(limit) : 0;
     this.dealt = 0;
     this.sprintDone = false;
+    // A new run starts a fresh Review history (#114); the flag is left alone.
+    this.clearHistory();
+  }
+
+  /* ----------------- Review session history (#114) ----------------- */
+
+  /** Turns the Review history on or off. The flag survives a run. */
+  setHistory(enabled) {
+    this.historyEnabled = Boolean(enabled);
+  }
+
+  /** Drops the Review history, cursor and first-reveal track. */
+  clearHistory() {
+    this.history = [];
+    this.historyCursor = -1;
+    this.revealedIds.clear();
+  }
+
+  /**
+   * Records a card's first reveal this session (#114). Returns true the first
+   * time, false on a revisit, so exposure is written once per card per session.
+   */
+  markRevealed(card) {
+    const id = card?.id;
+    if (id == null) return false;
+    if (this.revealedIds.has(id)) return false;
+    this.revealedIds.add(id);
+    return true;
+  }
+
+  /** A history entry must still belong to the current pool (#114). */
+  #inPool(source) {
+    return Boolean(source) && (this.store?.pool?.() || []).some((c) => c.id === source.id);
+  }
+
+  /** One pass of the current pool is the most history kept (#114). */
+  #historyCap() {
+    return Math.max(1, (this.store?.pool?.() || []).length);
+  }
+
+  /**
+   * Appends a dealt card at the cursor and drops any forward history, so a Skip
+   * or a new deal truncates the branch the learner had walked (#114). Eviction
+   * only happens at the end: index 0 drops and the cursor stays on the new deal.
+   */
+  #pushHistory(source) {
+    if (!source) return;
+    this.history = this.historyCursor >= 0 ? this.history.slice(0, this.historyCursor + 1) : [];
+    this.history.push(source);
+    const cap = this.#historyCap();
+    while (this.history.length > cap) this.history.shift();
+    this.historyCursor = this.history.length - 1;
+  }
+
+  /** Re-projects the entry at the cursor and re-emits `card`, so the app re-renders. */
+  #stepTo(cursor) {
+    this.historyCursor = cursor;
+    clearTimeout(this._timer);
+    this.card = this.#prepareCard(this.history[cursor]);
+    this.phase = this.card ? "answering" : "empty";
+    this.#emit("card");
+  }
+
+  /** True when a previous in-pool entry exists (Previous is available). */
+  canStepBack() {
+    if (!this.historyEnabled) return false;
+    for (let i = this.historyCursor - 1; i >= 0; i--) if (this.#inPool(this.history[i])) return true;
+    return false;
+  }
+
+  /** True when a forward in-pool entry exists (Next walks the history). */
+  hasForward() {
+    if (!this.historyEnabled) return false;
+    for (let i = this.historyCursor + 1; i < this.history.length; i++) if (this.#inPool(this.history[i])) return true;
+    return false;
+  }
+
+  /** Moves back one history entry; stops at the first (no wrap, #114). */
+  stepBack() {
+    if (!this.historyEnabled) return;
+    for (let i = this.historyCursor - 1; i >= 0; i--) {
+      if (this.#inPool(this.history[i])) {
+        this.#stepTo(i);
+        return;
+      }
+    }
+  }
+
+  /** Moves forward one history entry; at the end, deals a fresh card (#114). */
+  stepForward() {
+    if (!this.historyEnabled) {
+      this.next();
+      return;
+    }
+    for (let i = this.historyCursor + 1; i < this.history.length; i++) {
+      if (this.#inPool(this.history[i])) {
+        this.#stepTo(i);
+        return;
+      }
+    }
+    this.next();
   }
 
   next() {
@@ -217,6 +330,9 @@ export class RecallEngine extends EventTarget {
     this.card = this.pick();
     if (this.card) {
       this.dealt++;
+      // Record the deal in the Review history (a Skip or a new deal truncates any
+      // forward branch), never in Drill (#114).
+      if (this.historyEnabled) this.#pushHistory(this.card._source || this.card);
       this.store?.recordSeenToday(this.card._source || this.card);
     }
     this.phase = this.card ? "answering" : "empty";

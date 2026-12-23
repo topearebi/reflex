@@ -105,11 +105,11 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   const swContent = readFileSync(new URL("../sw.js", import.meta.url), "utf-8");
   const htmlContent = readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 
-  // 1. Verify cache name in sw.js is updated to reflex-v50
+  // 1. Verify cache name in sw.js is updated to reflex-v51
   assert.match(
     swContent,
-    /const\s+CACHE_NAME\s*=\s*["']reflex-v50["']/,
-    "sw.js must define CACHE_NAME as reflex-v50"
+    /const\s+CACHE_NAME\s*=\s*["']reflex-v51["']/,
+    "sw.js must define CACHE_NAME as reflex-v51"
   );
 
   // 2. Verify new modules are included in pre-cache list
@@ -143,13 +143,13 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   // 6. Verify index.html cache-busted entry points
   assert.match(
     htmlContent,
-    /<link[^>]+href=["']css\/app\.css\?v=50["']/,
-    "index.html must reference css/app.css?v=50"
+    /<link[^>]+href=["']css\/app\.css\?v=51["']/,
+    "index.html must reference css/app.css?v=51"
   );
   assert.match(
     htmlContent,
-    /<script[^>]+src=["']js\/app\.js\?v=50["']/,
-    "index.html must reference js/app.js?v=50"
+    /<script[^>]+src=["']js\/app\.js\?v=51["']/,
+    "index.html must reference js/app.js?v=51"
   );
   assert.ok(
     !/navigator\.serviceWorker\.register/.test(htmlContent),
@@ -164,8 +164,8 @@ test("service worker cache busting, lifecycle claim, and asset versioning", () =
   );
   assert.match(
     appContent,
-    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=50["']\)/,
-    "js/app.js must register sw.js with ?v=50 query parameter"
+    /navigator\.serviceWorker\.register\(["']\.\/sw\.js\?v=51["']\)/,
+    "js/app.js must register sw.js with ?v=51 query parameter"
   );
   assert.match(
     appContent,
@@ -227,12 +227,13 @@ test("#26 exposure: the audio route persists exposure and still scores nothing",
   const appContent = readFileSync(new URL("../js/app.js", import.meta.url), "utf-8");
   const routesContent = readFileSync(new URL("../js/routes.js", import.meta.url), "utf-8");
 
-  // Persisted on mount, right beside the in-memory audio counter.
+  // Persisted on a card's first reveal (#114 moved this off the mount), right
+  // beside the in-memory audio counter.
   const at = appContent.indexOf("sessionCardsSeen++");
   assert.ok(at > -1, "app.js must count audio cards seen");
   assert.ok(
     appContent.slice(at, at + 220).includes("this.store.recordSeen(card)"),
-    "app.js must persist exposure on the audio mount"
+    "app.js must persist exposure on the first reveal"
   );
   // The exposure route still banks no scored result (#25 unchanged).
   assert.match(

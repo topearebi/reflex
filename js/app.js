@@ -668,6 +668,10 @@ class App {
   renderReviewControls() {
     const el = this.el;
     if (!el.reviewControls) return;
+    // The control that has focus may hide or disable on this render; capture it
+    // first so focus can be retained by one general rule (#117, R15).
+    const previousFocus = document.activeElement;
+    const hadControlFocus = Boolean(previousFocus && el.reviewControls.contains(previousFocus));
     const rc = this.routeController;
     const isReview = document.body.dataset.view === "stage" && rc.activeRoute === Routes.SENSORY_FLASH;
     // The lock suppresses chrome (#29); auto is forced while locked, so hide the
@@ -693,11 +697,56 @@ class App {
     // Next walks the history forward; on the front it is shown only with a
     // forward entry, and while auto plays it is blocked (pause first, R13).
     if (el.btnReviewNext) el.btnReviewNext.hidden = playing || (!revealed && !this.engine?.hasForward?.());
-    // Previous is blocked while auto plays (R13); it stops at the first entry.
+    // Previous is blocked while auto plays (R13) and stops at the first entry.
+    // It uses `aria-disabled` (never the `disabled` attribute) so a screen reader
+    // can still reach it and learn it is unavailable; the handler ignores
+    // activation (#117).
     if (el.btnReviewPrev) {
       el.btnReviewPrev.hidden = playing;
-      el.btnReviewPrev.disabled = !this.engine?.canStepBack?.();
+      el.btnReviewPrev.setAttribute("aria-disabled", String(!this.engine?.canStepBack?.()));
     }
+
+    // Keep focus on the player across the state change this render caused (#117).
+    if (hadControlFocus && !el.reviewControls.hidden) this.#retainReviewFocus(previousFocus);
+  }
+
+  /**
+   * Whether a player control can be reached and used right now (#117).
+   */
+  #reviewControlUsable(btn) {
+    if (!btn || btn.hidden || this.el.reviewControls?.hidden) return false;
+    if (btn.disabled) return false;
+    return btn.getAttribute("aria-disabled") !== "true";
+  }
+
+  /** The six player controls in the focus order the card names (#117). */
+  #reviewControlOrder() {
+    const el = this.el;
+    return [
+      el.btnReviewReveal, el.btnReviewNext, el.btnReviewPrev,
+      el.btnReviewSkip, el.btnReviewPause, el.btnReviewPlay
+    ].filter(Boolean);
+  }
+
+  /**
+   * Focus retention across a player state change (#117, R15). If the control
+   * that had focus is now hidden or inert, move focus by one general rule: the
+   * Pause / Play toggle keeps focus on the visible member of the pair; otherwise
+   * focus the first usable control in DOM order (Reveal, Next, Previous, Skip,
+   * Pause/Play). A control still visible and usable is left untouched.
+   */
+  #retainReviewFocus(previousFocus) {
+    if (this.#reviewControlUsable(previousFocus)) return;
+    const el = this.el;
+    if (previousFocus === el.btnReviewPause || previousFocus === el.btnReviewPlay) {
+      const pair = [el.btnReviewPause, el.btnReviewPlay].find((b) => this.#reviewControlUsable(b));
+      if (pair) {
+        pair.focus({ preventScroll: true });
+        return;
+      }
+    }
+    const next = this.#reviewControlOrder().find((b) => this.#reviewControlUsable(b));
+    if (next) next.focus({ preventScroll: true });
   }
 
   /** The tap-surface hint for the current pace, flow and face (#114/#115). */
@@ -728,6 +777,9 @@ class App {
 
   reviewPrev() {
     if (this.routeController.activeRoute !== Routes.SENSORY_FLASH) return;
+    // `aria-disabled` at the first entry: the button stays reachable (Tab) but
+    // activating it does nothing (#117).
+    if (!this.engine?.canStepBack?.()) return;
     this.engine.stepBack();
   }
 
@@ -1196,7 +1248,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=53").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=54").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).

@@ -41,7 +41,9 @@ function storeWith(n) {
 function sprintCompleteHandler() {
   const start = app.indexOf('addEventListener("sprint-complete"');
   assert.ok(start > -1, "the sprint-complete listener exists");
-  const end = app.indexOf("});", start);
+  // The listener closes at its own indentation (`    });`), not at the first
+  // `});` inside it (a nested block could add one).
+  const end = app.indexOf("\n    });", start);
   assert.ok(end > -1, "the sprint-complete listener closes");
   return app.slice(start, end);
 }
@@ -135,14 +137,20 @@ test("#111 a Review session increments exposure and writes no scored result", ()
   const cards = store.currentDeck.cards;
 
   engine.beginRun(3);
-  // The app writes exposure on a card's first reveal (#114); a sprint reveals
-  // each dealt card once. Exercise that over the deck's cards.
-  for (const card of cards) {
-    assert.equal(engine.markRevealed(card), true, "first reveal counts");
-    store.recordSeen(card);
+  // Deal through the engine (the Review path), then apply what the app does on a
+  // card's first reveal (#114). A dealt card may repeat, so count the distinct
+  // first reveals rather than assuming one per deal.
+  const revealed = new Set();
+  for (let i = 0; i < 3; i++) {
+    engine.next();
+    if (engine.markRevealed(engine.card)) {
+      store.recordSeen(engine.card);
+      revealed.add(engine.card.id);
+    }
   }
+  assert.ok(revealed.size >= 1 && revealed.size <= 3, "exposure is written on first reveal");
 
-  assert.equal(store.exposureOf(cards).seen, 3, "exposureOf counts the reviewed cards");
+  assert.equal(store.exposureOf(cards).seen, revealed.size, "exposureOf counts the reviewed cards");
   assert.equal(Object.keys(store.state.progress).length, 0, "no scored result is written");
   assert.equal(store.weight(cards[0]), 1, "weight (mastery) is unchanged");
 

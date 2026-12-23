@@ -109,7 +109,8 @@ test.describe("@ui @drill Review sprint ends at its size, uncelebrated (#111)", 
     test.slow();
     await startReviewSprint(page, { manual: false });
 
-    // Auto runs hands-free: it deals the pool-sized sprint and then ends by itself.
+    // Auto runs hands-free: it deals the N-card sprint (10 of the 12-card pool)
+    // and then ends by itself.
     await expect(page.locator("#practiceModal")).toBeVisible({ timeout: 75000 });
     await expect(page.locator("#stage")).toBeHidden();
     await expect(page.locator("#milestoneModal")).toBeHidden();

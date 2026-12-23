@@ -79,6 +79,26 @@ test("#110 Zen is endless: no sprint-complete after more than max(2 x pool, 15) 
   }
 });
 
+test("#110 a second gated sprint on the same engine completes again", () => {
+  const store = storeWith(3);
+  const engine = new RecallEngine(store);
+  let complete = 0;
+  engine.addEventListener("sprint-complete", () => complete++);
+
+  engine.beginRun(2);
+  engine.next();
+  engine.next();
+  engine.next();
+  assert.equal(complete, 1, "the first sprint completes once");
+
+  // beginRun must reset the completion flag so a later sprint still celebrates.
+  engine.beginRun(2);
+  engine.next();
+  engine.next();
+  engine.next();
+  assert.equal(complete, 2, "each gated run completes once");
+});
+
 test("#110 the run shape defaults to Zen, size 10, and persists (including All)", () => {
   // A localStorage shim so a second Store reads what the first saved.
   const previous = globalThis.localStorage;
@@ -127,7 +147,9 @@ test("#110 the summary opens only on sprint-complete — never every-N", () => {
   // That one call sits inside the sprint-complete listener.
   const start = app.indexOf('addEventListener("sprint-complete"');
   assert.ok(start > -1, "the sprint-complete listener exists");
-  const handler = app.slice(start, app.indexOf("});", start));
+  const end = app.indexOf("});", start);
+  assert.ok(end > -1, "the sprint-complete listener closes");
+  const handler = app.slice(start, end);
   assert.match(handler, /showMilestoneModal\(\)/, "sprint-complete opens the summary");
 });
 
@@ -138,7 +160,9 @@ test("#110 the practice surface carries the Zen/Sprint control and the four size
   // Scope the option checks to the sprint size select.
   const open = html.indexOf('id="sprintSize"');
   assert.ok(open > -1, "the sprint size select exists");
-  const block = html.slice(open, html.indexOf("</select>", open));
+  const end = html.indexOf("</select>", open);
+  assert.ok(end > -1, "the sprint size select closes");
+  const block = html.slice(open, end);
   for (const size of ["10", "20", "50", "0"]) {
     assert.match(block, new RegExp(`<option value="${size}"`), `size option ${size}`);
   }

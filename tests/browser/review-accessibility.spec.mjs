@@ -107,22 +107,21 @@ async function tabThroughControls(page) {
 test.describe("@ui @drill Review player accessibility (#117)", () => {
   test("@ui the six controls are named and sit outside the card live region", async ({ page }) => {
     await openReview(page, "Review Two Cards");
-    await page.locator("#btnReviewReveal").click();
-    await expect(page.locator("#cardReveal")).toBeVisible();
 
     // The live region carries the card, never a control name (R15).
     const cardText = await page.locator("#card").innerText();
-    for (const label of ["Reveal", "Next", "Previous", "Skip", "Pause", "Play"]) {
+    for (const label of ["Reveal", "Cue", "Next", "Previous", "Skip", "Pause", "Play"]) {
       expect(cardText).not.toContain(label);
     }
     // The controls are outside it.
     expect(await page.locator("#card #reviewControls").count()).toBe(0);
 
-    // Every control is a native <button> whose visible text is its name.
-    const controls = await page.$$eval("#reviewControls button", (btns) =>
+    // Every control is a native <button> whose visible text is its name. The
+    // primary control toggles its label with the face (#118).
+    const front = await page.$$eval("#reviewControls button", (btns) =>
       Object.fromEntries(btns.map((b) => [b.id, b.textContent.trim()]))
     );
-    expect(controls).toEqual({
+    expect(front).toEqual({
       btnReviewReveal: "Reveal",
       btnReviewNext: "Next",
       btnReviewPrev: "Previous",
@@ -130,6 +129,10 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
       btnReviewPause: "Pause",
       btnReviewPlay: "Play"
     });
+
+    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    await expect(page.locator("#btnReviewReveal")).toHaveText("Cue");
     await expect(page.getByRole("group", { name: "Review controls" })).toHaveCount(1);
   });
 
@@ -140,8 +143,9 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
 
     await page.locator("#btnReviewReveal").click();
     await expect(page.locator("#cardReveal")).toBeVisible();
-    // Manual, revealed: Next, Previous.
-    expect(await tabThroughControls(page)).toEqual(["btnReviewNext", "btnReviewPrev"]);
+    // Manual, revealed: the primary control is now Cue and stays reachable
+    // (#118), then Next and Previous.
+    expect(await tabThroughControls(page)).toEqual(["btnReviewReveal", "btnReviewNext", "btnReviewPrev"]);
   });
 
   test("@ui Tab reaches the controls while auto plays", async ({ page }) => {
@@ -175,17 +179,27 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
     expect(await tabThroughControls(page)).toEqual(["btnReviewNext", "btnReviewPrev", "btnReviewPlay"]);
   });
 
-  test("@ui activating a control that hides moves focus by the general rule", async ({ page }) => {
+  test("@ui activating Cue keeps focus; a control that hides moves it by the rule", async ({ page }) => {
     await openReview(page, "Review Two Cards");
-    // Reveal hides; focus lands on the first usable control, Next.
+    // The primary control stays usable across the toggle, so focus stays on it
+    // (#118): Reveal -> Cue -> Reveal.
     await page.locator("#btnReviewReveal").focus();
     await page.locator("#btnReviewReveal").press("Enter");
     await expect(page.locator("#cardReveal")).toBeVisible();
-    await expectFocused(page.locator("#btnReviewNext"));
+    await expect(page.locator("#btnReviewReveal")).toHaveText("Cue");
+    await expectFocused(page.locator("#btnReviewReveal"));
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#cardReveal")).toBeHidden();
+    await expect(page.locator("#btnReviewReveal")).toHaveText("Reveal");
+    await expectFocused(page.locator("#btnReviewReveal"));
 
     // Next deals the second card; on its front there is no forward entry, so
-    // Next hides and focus moves on to Reveal.
-    await page.keyboard.press("Enter");
+    // Next hides and focus moves on to the first usable control, Reveal.
+    await page.locator("#btnReviewReveal").click();
+    await expect(page.locator("#cardReveal")).toBeVisible();
+    await page.locator("#btnReviewNext").focus();
+    await expectFocused(page.locator("#btnReviewNext"));
+    await page.locator("#btnReviewNext").press("Enter");
     await expect(page.locator("#cardReveal")).toBeHidden();
     await expect(page.locator("#btnReviewNext")).toBeHidden();
     await expectFocused(page.locator("#btnReviewReveal"));
@@ -283,6 +297,7 @@ test.describe("@ui @drill Review player accessibility (#117)", () => {
     await page.locator("#btnReviewReveal").click();
     await expect(page.locator("#cardReveal")).toBeVisible();
     controlsTree = await page.locator("#reviewControls").ariaSnapshot();
+    expect(controlsTree).toContain('button "Cue"'); // the primary control toggles (#118)
     expect(controlsTree).toContain('button "Next"');
     expect(controlsTree).toMatch(/button "Previous" \[disabled\]/); // still the first entry
     expect(controlsTree).not.toContain('button "Reveal"');

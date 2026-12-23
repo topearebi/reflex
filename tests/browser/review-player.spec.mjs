@@ -80,8 +80,9 @@ test.describe("@ui @drill Review manual player (#114)", () => {
     await page.locator("#btnReviewReveal").click();
     await expect(page.locator("#cardReveal")).toBeVisible();
     await expect(page.locator("#cardAnswer")).not.toBeEmpty();
-    // Revealed: Next / Previous only.
-    await expect(page.locator("#btnReviewReveal")).toBeHidden();
+    // Revealed: the primary control becomes Cue (#118); Next / Previous / Cue.
+    await expect(page.locator("#btnReviewReveal")).toBeVisible();
+    await expect(page.locator("#btnReviewReveal")).toHaveText("Cue");
     await expect(page.locator("#btnReviewSkip")).toBeHidden();
     await expect(page.locator("#btnReviewNext")).toBeVisible();
 

@@ -528,6 +528,15 @@ class App {
       this.renderReviewControls();
     });
 
+    // Cue returns the card to its front (#118): a pure face change, so no engine
+    // `card` event fires and the prompt, image and history cursor stay put. Hide
+    // the reveal block, flip the hint back and re-render the primary control.
+    this.routeController.addEventListener("card-hidden", () => {
+      this.el.reveal.hidden = true;
+      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) this.syncReviewHint();
+      this.renderReviewControls();
+    });
+
     // Tapping the card area brings the keyboard back on phones unless in Sensory mode
     stage.addEventListener("click", (e) => {
       if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
@@ -688,9 +697,18 @@ class App {
     // Pause runs the auto loop; Play resumes a paused one.
     if (el.btnReviewPause) el.btnReviewPause.hidden = !playing;
     if (el.btnReviewPlay) el.btnReviewPlay.hidden = !(auto && !playing);
-    // Reveal is the learner's job off the auto timer (manual / paused), never on
-    // a revealed card.
-    if (el.btnReviewReveal) el.btnReviewReveal.hidden = revealed || playing;
+    // The primary control. In auto it is the learner's reveal off the timer
+    // (manual / paused), hidden on a revealed card or while playing (#115). In
+    // manual it is the card toggle (#118): it stays visible on both faces and
+    // its label swaps, "Reveal" on the front, "Cue" on the revealed back.
+    if (el.btnReviewReveal) {
+      if (auto) {
+        el.btnReviewReveal.hidden = revealed || playing;
+      } else {
+        el.btnReviewReveal.hidden = false;
+      }
+      el.btnReviewReveal.textContent = revealed ? "Cue" : "Reveal";
+    }
     // Skip stays on the front — it advances without revealing — and is hidden on
     // a revealed card (auto and manual alike).
     if (el.btnReviewSkip) el.btnReviewSkip.hidden = revealed;
@@ -753,7 +771,9 @@ class App {
     const rc = this.routeController;
     const revealed = rc.phase === "revealed";
     if (rc.pace === "manual") {
-      hintText.textContent = revealed ? "Use Next or Previous" : "Tap to reveal";
+      // The manual card is a toggle (#118): the back points at Cue, the front at
+      // Reveal.
+      hintText.textContent = revealed ? "Tap to cue" : "Tap to reveal";
     } else if (rc.isPlaying()) {
       hintText.textContent = revealed ? "Tap anywhere to advance" : "Tap anywhere to reveal / advance";
     } else {
@@ -763,8 +783,12 @@ class App {
 
   reviewReveal() {
     const rc = this.routeController;
-    if (rc.activeRoute !== Routes.SENSORY_FLASH || rc.phase === "revealed" || !rc.activeCard) return;
-    rc.revealCard("manual");
+    if (rc.activeRoute !== Routes.SENSORY_FLASH || !rc.activeCard) return;
+    // The primary control toggles the face in manual (#118): Reveal shows the
+    // back, Cue returns to the front. In auto it is only shown on a paused front,
+    // so this never cues there.
+    if (rc.phase === "revealed") rc.hideCard("manual");
+    else rc.revealCard("manual");
   }
 
   reviewNext() {
@@ -1245,7 +1269,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=54").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=55").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).

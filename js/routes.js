@@ -589,12 +589,18 @@ export class RouteController extends EventTarget {
       // A tap reveals now while the auto front hold runs (tap-early, #115) or in
       // manual (#114). While auto is paused it does nothing. Both are "tap".
       if (playing || this.pace === "manual") this.revealCard("tap");
-    } else if (this.phase === "revealed" && playing) {
-      // Tap during the reinforcement window moves on now; tap-early is
-      // auto-playing only (#115). In manual, or while paused, a revealed tap
-      // does nothing — moving is the controls' job.
-      this.cancelAdvance();
-      this.advanceCard(true, "tap");
+    } else if (this.phase === "revealed") {
+      if (playing) {
+        // Tap during the reinforcement window moves on now; tap-early is
+        // auto-playing only (#115).
+        this.cancelAdvance();
+        this.advanceCard(true, "tap");
+      } else if (this.pace === "manual") {
+        // The manual card is a toggle (#118): a tap on the revealed back cues
+        // the front, without moving the history. While auto is paused it does
+        // nothing — moving is the controls' job (#115).
+        this.hideCard("tap");
+      }
     }
   }
 
@@ -699,6 +705,23 @@ export class RouteController extends EventTarget {
     // waits for Play (#115): only auto-playing arms the hop.
     if (!this.isPlaying()) return;
     this.scheduleAdvance(speech);
+  }
+
+  /**
+   * Returns the revealed card to its front (#118). The inverse of revealCard: it
+   * stops any speech in flight (a re-reveal then speaks again) and announces
+   * `card-hidden`, but moves no history entry, writes no exposure and leaves the
+   * HUD alone — a pure face change in manual Review.
+   */
+  hideCard(mode = "tap") {
+    this.cancelAdvance();
+    if (this._pacingTimer) {
+      clearTimeout(this._pacingTimer);
+      this._pacingTimer = null;
+    }
+    this.phase = "answering";
+    if (this.audio && typeof this.audio.stopAll === "function") this.audio.stopAll();
+    this.dispatchEvent(new CustomEvent("card-hidden", { detail: { card: this.activeCard, mode } }));
   }
 
   /**

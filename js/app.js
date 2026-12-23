@@ -937,11 +937,12 @@ class App {
   }
 
   /** Configures the engine for the run (#54): Zen deals endlessly; a sprint is a
-   *  gated set the user sizes (0 = the whole pool). Review is Zen. */
+   *  gated set the user sizes (0 = the whole pool). Review sprints are gated too
+   *  (#111) — they deal N and stop uncelebrated. */
   beginRun() {
     const route = this.routeController.activeRoute;
     const isReview = route === Routes.SENSORY_FLASH;
-    const sprint = this.store.runMode === "sprint" && !isReview;
+    const sprint = this.store.runMode === "sprint";
     const size = this.store.sprintSize;
     const pool = this.store.pool().length;
     const limit = sprint ? (size > 0 ? Math.min(size, pool || size) : pool) : 0;
@@ -1267,7 +1268,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=55").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=56").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).
@@ -1427,9 +1428,16 @@ class App {
       this.sessionCardsCleared++;
     });
 
-    // A gated sprint ends itself (#54): show the summary instead of the old
-    // every-15-correct modal. Zen never interrupts.
+    // A gated sprint ends itself (#54): a Drill sprint shows the summary instead
+    // of the old every-15-correct modal. Zen never interrupts. A Review sprint is
+    // exposure, not a scored result, so it is not celebrated (#111): it stops at
+    // its size and returns to the practice surface.
     engine.addEventListener("sprint-complete", () => {
+      if (this.routeController.activeRoute === Routes.SENSORY_FLASH) {
+        this.showHomeHub();
+        this.openPractice();
+        return;
+      }
       this.showMilestoneModal();
     });
 

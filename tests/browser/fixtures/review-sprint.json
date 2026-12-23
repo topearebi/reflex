@@ -1,0 +1,29 @@
+{
+  "app": "reflex",
+  "schema": 3,
+  "exported": "2026-12-23T00:00:00.000Z",
+  "customDecks": {
+    "review-sprint": {
+      "format": 2,
+      "name": "Review Sprint Test · #111",
+      "lang": "en",
+      "fields": [
+        { "id": "q", "label": "Prompt", "role": "writing", "system": "plain", "lang": "en", "required": true },
+        { "id": "a", "label": "Answer", "role": "meaning", "system": "plain", "lang": "en", "required": true }
+      ],
+      "defaultPair": { "prompt": ["q"], "target": "a" },
+      "speechField": "q",
+      "cards": [
+        { "id": "rsp-1", "group": "G", "unit": "U", "values": { "q": "un", "a": "one" } },
+        { "id": "rsp-2", "group": "G", "unit": "U", "values": { "q": "deux", "a": "two" } },
+        { "id": "rsp-3", "group": "G", "unit": "U", "values": { "q": "trois", "a": "three" } },
+        { "id": "rsp-4", "group": "G", "unit": "U", "values": { "q": "quatre", "a": "four" } }
+      ]
+    }
+  },
+  "extraCards": {},
+  "deletedDecks": {},
+  "progress": {},
+  "seen": {},
+  "prefs": {}
+}

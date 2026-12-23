@@ -14,7 +14,7 @@
   <title>Reflex</title>
   <script src="./vendor/ui-themes/js/theme-init.js" data-app-default="monograph"></script>
   <link rel="stylesheet" href="./vendor/ui-themes/themes/all.css" />
-  <link rel="stylesheet" href="css/app.css?v=51" />
+  <link rel="stylesheet" href="css/app.css?v=52" />
 </head>
 <body data-view="home" data-motion-profile="reflex">
   <div class="app">
@@ -163,12 +163,15 @@
       <div id="sensoryHud" class="sensory-hud" hidden aria-hidden="true">
         <span id="sensoryHudText"></span>
       </div>
-      <!-- Review manual player (#114): its own layer above the tap surface. -->
+      <!-- Review player (#114 manual, #115 auto): its own layer above the tap
+           surface. Buttons appear per state. -->
       <div id="reviewControls" class="review-controls" role="group" aria-label="Review controls" hidden>
         <button type="button" id="btnReviewPrev" class="review-control">Previous</button>
         <button type="button" id="btnReviewReveal" class="review-control review-control--primary">Reveal</button>
         <button type="button" id="btnReviewNext" class="review-control">Next</button>
         <button type="button" id="btnReviewSkip" class="review-control">Skip</button>
+        <button type="button" id="btnReviewPause" class="review-control">Pause</button>
+        <button type="button" id="btnReviewPlay" class="review-control review-control--primary">Play</button>
       </div>
     </main>
 
@@ -617,6 +620,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=51"></script>
+  <script type="module" src="js/app.js?v=52"></script>
 </body>
 </html>

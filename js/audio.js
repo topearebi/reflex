@@ -385,6 +385,18 @@ export class AudioController {
       return { status: "skipped", mode: "none" };
     }
 
+    // (#115) Arm an abort before the first await. While playCurrent is fetching
+    // media or resuming the AudioContext there is no live source or utterance to
+    // stop, so a Pause's stopAll() would otherwise leave the call to start
+    // speaking once the await resolves. The tiers below replace this with their
+    // own live abort once playback actually begins.
+    let pendingAborted = false;
+    this.activeAbort = () => {
+      pendingAborted = true;
+      this.activeAbort = null;
+    };
+    const pendingHide = () => ({ status: "aborted", mode: "pending" });
+
     const cardId = card.id;
     let buffer = cardId ? this.bufferMap.get(cardId) : null;
 
@@ -394,6 +406,7 @@ export class AudioController {
         if (buffer && cardId) this.bufferMap.set(cardId, buffer);
       } catch {}
     }
+    if (pendingAborted) return pendingHide();
 
     // Tier 1: Web Audio Buffer. The AudioContext is created and resumed here
     // only, so the speech tier never waits on it: a parked autoplay resume must
@@ -407,6 +420,7 @@ export class AudioController {
           await this.resumeContext();
         } catch {}
       }
+      if (pendingAborted) return pendingHide();
       if (this.ctx) {
         return new Promise((resolve) => {
           let aborted = false;
@@ -442,7 +456,8 @@ export class AudioController {
       return this._playSpeechSynthesis(card);
     }
 
-    // Tier 3: Silence
+    // Tier 3: Silence — nothing to abort.
+    this.activeAbort = null;
     return { status: "silence", mode: "fallback" };
   }
 

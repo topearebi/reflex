@@ -199,6 +199,11 @@ export class RouteController extends EventTarget {
     // undefined. The app's Auto/Manual control sets it directly.
     this.pace = "auto";
 
+    // Review flow (#115): "playing" (the auto timers are armed) or "paused"
+    // (Pause cancelled them). The second axis of the player model, beside the
+    // face (`phase`); manual has no timers, so its flow is effectively paused.
+    this.flow = "playing";
+
     this.activeCard = null;
     this.phase = "answering"; // "answering" | "revealed" | "advancing"
     this.isComposing = false;
@@ -210,6 +215,10 @@ export class RouteController extends EventTarget {
     this._pacingTimer = null;
     this._advanceTimer = null;
     this._advanceCeiling = null;
+    // Invalidates a pending speech-settle continuation when the advance is
+    // cancelled or re-armed (#115), so a stale scheduleAdvance cannot clobber a
+    // newer one after Pause then Play.
+    this._advanceSeq = 0;
     this._safetyHoldTimer = null;
     this._safetyHoldStart = 0;
     this._lastTapTime = 0;
@@ -278,6 +287,8 @@ export class RouteController extends EventTarget {
     // route resets it to auto, so a reload or deck change never leaves it
     // undefined. The practice surface's Auto/Manual control sets it afterwards.
     this.pace = "auto";
+    // A fresh Review entry always starts playing (#115); Pause sets this later.
+    this.flow = "playing";
 
     // 2. Setup new route environment
     if (newRoute === Routes.REFLEX) {
@@ -376,6 +387,8 @@ export class RouteController extends EventTarget {
   }
 
   cancelAdvance() {
+    // Any pending speech-settle continuation belongs to the cancelled arm (#115).
+    this._advanceSeq++;
     if (this._advanceTimer) {
       clearTimeout(this._advanceTimer);
       this._advanceTimer = null;
@@ -449,9 +462,10 @@ export class RouteController extends EventTarget {
     } else if (this.activeRoute === Routes.SENSORY_FLASH) {
       // The card lands silently: the word is spoken at reveal (reinforcement),
       // once per card, not on arrival.
-      // Manual Review is timer-free (#114): the learner reveals and moves, so no
-      // auto-reveal or auto-advance is armed. Auto arms the 2.0s pacing countdown.
-      if (this.pace === "manual") {
+      // Manual Review is timer-free (#114), and so is auto when it is paused
+      // (#115): no auto-reveal or auto-advance is armed. Auto playing arms the
+      // 2.0s front hold.
+      if (!this.isPlaying()) {
         this._pacingTimer = null;
       } else {
         this._pacingTimer = setTimeout(() => {
@@ -562,14 +576,65 @@ export class RouteController extends EventTarget {
     }
     this._lastTapTime = now;
 
+    const playing = this.isPlaying();
     if (this.phase === "answering") {
-      // Tap cancels countdown and reveals the answer immediately
-      this.revealCard("tap");
-    } else if (this.phase === "revealed" && this.pace !== "manual") {
-      // Tap during the reinforcement window moves on now. In manual a tap on the
-      // revealed card does nothing; moving is the controls' job (#114).
+      // A tap reveals now while the auto front hold runs (tap-early, #115) or in
+      // manual (#114). While auto is paused it does nothing. Both are "tap".
+      if (playing || this.pace === "manual") this.revealCard("tap");
+    } else if (this.phase === "revealed" && playing) {
+      // Tap during the reinforcement window moves on now; tap-early is
+      // auto-playing only (#115). In manual, or while paused, a revealed tap
+      // does nothing — moving is the controls' job.
       this.cancelAdvance();
       this.advanceCard(true, "tap");
+    }
+  }
+
+  /** True when Review's auto flow is running (its timers are armed, #115). */
+  isPlaying() {
+    return this.activeRoute === Routes.SENSORY_FLASH && this.pace === "auto" && this.flow === "playing";
+  }
+
+  /**
+   * Pause the auto loop (#115): cancel both timers and stop any speech in
+   * flight, freezing the face. A no-op off Review and in manual (which is
+   * already timer-free).
+   */
+  pause() {
+    if (this.activeRoute !== Routes.SENSORY_FLASH || this.pace !== "auto") return;
+    this.flow = "paused";
+    if (this._pacingTimer) {
+      clearTimeout(this._pacingTimer);
+      this._pacingTimer = null;
+    }
+    this.cancelAdvance();
+    if (this.audio && typeof this.audio.stopAll === "function") this.audio.stopAll();
+    this.dispatchEvent(new CustomEvent("flow-changed", { detail: { flow: this.flow } }));
+  }
+
+  /**
+   * Resume the auto loop (#115): play re-arms the timer for the face showing.
+   * On the front that is the front hold; on a revealed card it is the silent
+   * back hold (no speech will settle, so the spoken hold does not apply).
+   */
+  play() {
+    if (this.activeRoute !== Routes.SENSORY_FLASH || this.pace !== "auto" || this.flow === "playing") return;
+    this.flow = "playing";
+    this.#armForFace();
+    this.dispatchEvent(new CustomEvent("flow-changed", { detail: { flow: this.flow } }));
+  }
+
+  /** Arms the auto timer for the face currently showing, if auto is playing. */
+  #armForFace() {
+    if (!this.isPlaying() || !this.activeCard) return;
+    if (this.phase === "answering") {
+      if (!this._pacingTimer) {
+        this._pacingTimer = setTimeout(() => this.handlePacingTimeout(), PACING_COUNTDOWN_MS);
+      }
+    } else if (this.phase === "revealed") {
+      // Silent hold: resume does not replay the reveal's speech, so nothing is
+      // awaited before the back hold begins.
+      this.scheduleAdvance(null);
     }
   }
 
@@ -579,12 +644,21 @@ export class RouteController extends EventTarget {
    * front countdown for a card still on its front. A no-op off the Review route.
    */
   setPace(pace) {
-    this.pace = pace === "manual" ? "manual" : "auto";
+    const next = pace === "manual" ? "manual" : "auto";
+    const changed = next !== this.pace;
+    this.pace = next;
     if (this.activeRoute !== Routes.SENSORY_FLASH) return;
+    // Re-clicking the already-active control is a no-op, so it cannot re-arm a
+    // hold under a live reveal (#115). A pause-then-Auto-click still resumes.
+    if (!changed && (next === "manual" || this.flow === "playing")) return;
     if (this.pace === "manual") {
+      // Manual is timer-free and effectively paused (#114/#115).
+      this.flow = "paused";
       this.cancelTimers();
-    } else if (this.activeCard && this.phase === "answering" && !this._pacingTimer) {
-      this._pacingTimer = setTimeout(() => this.handlePacingTimeout(), PACING_COUNTDOWN_MS);
+    } else {
+      // Back to auto plays; re-arm whichever face is showing (#115).
+      this.flow = "playing";
+      this.#armForFace();
     }
   }
 
@@ -597,8 +671,9 @@ export class RouteController extends EventTarget {
     this.phase = "revealed";
     const speech = this.audio ? this.audio.playCurrent(this.activeCard, "reveal") : null;
     this.dispatchEvent(new CustomEvent("card-revealed", { detail: { card: this.activeCard, mode } }));
-    // Manual Review waits for the learner after a reveal (#114): no auto-advance.
-    if (this.pace === "manual") return;
+    // Manual Review waits for the learner after a reveal (#114), and auto-paused
+    // waits for Play (#115): only auto-playing arms the hop.
+    if (!this.isPlaying()) return;
     this.scheduleAdvance(speech);
   }
 
@@ -608,11 +683,15 @@ export class RouteController extends EventTarget {
    */
   scheduleAdvance(speech) {
     this.cancelAdvance();
+    const seq = this._advanceSeq;
     const arm = (holdMs) => {
-      if (this.phase !== "revealed") return;
+      // The hop is gated on the flow, not only the face (#115): a card revealed
+      // then paused must not advance when a stale timer fires.
+      if (seq !== this._advanceSeq) return;
+      if (this.phase !== "revealed" || !this.isPlaying()) return;
       this._advanceTimer = setTimeout(() => {
         this._advanceTimer = null;
-        if (this.phase === "revealed") this.advanceCard(true, "auto");
+        if (this.phase === "revealed" && this.isPlaying()) this.advanceCard(true, "auto");
       }, holdMs);
       this._advanceTimer.unref?.();
     };
@@ -626,13 +705,13 @@ export class RouteController extends EventTarget {
 
     Promise.resolve(speech).then(
       (res) => {
-        if (!this._advanceCeiling) return;
+        if (seq !== this._advanceSeq || !this._advanceCeiling) return;
         clearTimeout(this._advanceCeiling);
         this._advanceCeiling = null;
         arm(res && res.status === "finished" ? REVEAL_HOLD_MS : REVEAL_SILENT_HOLD_MS);
       },
       () => {
-        if (!this._advanceCeiling) return;
+        if (seq !== this._advanceSeq || !this._advanceCeiling) return;
         clearTimeout(this._advanceCeiling);
         this._advanceCeiling = null;
         arm(REVEAL_SILENT_HOLD_MS);

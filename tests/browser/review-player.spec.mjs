@@ -119,12 +119,17 @@ test.describe("@ui @drill Review manual player (#114)", () => {
     await openReview(page, "Review Two Cards", { manual: true });
     await expect(page.locator("#pacingBar")).toBeHidden();
 
-    // Auto (the default) keeps today's pacing bar and hides the player buttons.
+    // Auto (the default) keeps today's pacing bar. Since #115 the layer is up
+    // with only the auto controls: Pause plays; Reveal/Skip wait (Skip shows on
+    // the front). The manual buttons stay hidden while auto plays.
     await page.goto("/");
     await expect(page.locator(".home-deck-entry").first()).toBeVisible({ timeout: 15000 });
     await openReview(page, "Review Two Cards", { manual: false });
     await expect(page.locator("#pacingBar")).toBeVisible();
-    await expect(page.locator("#reviewControls")).toBeHidden();
+    await expect(page.locator("#reviewControls")).toBeVisible();
+    await expect(page.locator("#btnReviewPause")).toBeVisible();
+    await expect(page.locator("#btnReviewReveal")).toBeHidden();
+    await expect(page.locator("#btnReviewPlay")).toBeHidden();
   });
 
   test("@ui a player button activates from the keyboard", async ({ page }) => {

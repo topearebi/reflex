@@ -375,7 +375,8 @@ test("#114 leaving the stage clears the history, timers and exposure counter", (
 });
 
 test("#114 manual Review hides the pacing bar; the kid launch forces auto", () => {
-  assert.match(app, /this\.el\.pacingBar\.hidden = !isSensory \|\| manual/, "manual hides the pacing bar");
+  // #115 moved the bar to the auto flow: manual (and auto-paused) hide it.
+  assert.match(app, /rc\.activeRoute === Routes\.SENSORY_FLASH && rc\.isPlaying\(\)/, "the pacing bar follows the auto flow");
   assert.match(app, /el\.btnKidStart\?\.addEventListener[\s\S]{0,400}this\.routeController\.setPace\("auto"\)/, "the kid launch forces auto");
   assert.match(app, /syncReviewHint\(\)/, "the tap hint follows the pace");
   assert.match(app, /"Use Next or Previous"/, "the manual revealed hint points at the controls");

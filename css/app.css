@@ -1339,8 +1339,9 @@ body[data-route="sensory-flash"] .card__prompt,
   cursor: default;
 }
 
-/* Lift the tap-surface hint above the manual controls so the two never overlap. */
-body.review-manual .sensory-tap-surface {
+/* Lift the tap-surface hint above the player controls so the two never overlap
+   (manual is 114, auto is 115). */
+body.review-controls-on .sensory-tap-surface {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
 }
 

@@ -114,9 +114,11 @@ class App {
       sessionShowHints: $("sessionShowHints"),
       sensoryTapSurface: $("sensoryTapSurface"), safetyLockGlyph: $("safetyLockGlyph"), pacingBar: $("pacingBar"),
       sensoryHud: $("sensoryHud"), sensoryHudText: $("sensoryHudText"),
-      // Review manual player and the Auto/Manual pace control (#114).
+      // Review manual player and the Auto/Manual pace control (#114), plus the
+      // auto Pause/Play controls (#115).
       reviewControls: $("reviewControls"), btnReviewReveal: $("btnReviewReveal"), btnReviewNext: $("btnReviewNext"),
       btnReviewPrev: $("btnReviewPrev"), btnReviewSkip: $("btnReviewSkip"),
+      btnReviewPause: $("btnReviewPause"), btnReviewPlay: $("btnReviewPlay"),
       paceControl: $("paceControl"), paceAuto: $("paceAuto"), paceManual: $("paceManual"),
       btnAll: $("btnAllUnits"), btnNone: $("btnNoUnits"), btnStart: $("btnStart"), btnKidStart: $("btnKidStart"), btnDeleteDeck: $("btnDeleteDeck"), btnEditCardsDeck: $("btnEditCardsDeck"), btnManageDeck: $("btnManageDeck"),
 
@@ -328,22 +330,23 @@ class App {
     this.el.btnReviewNext?.addEventListener("click", playerAction(() => this.reviewNext()));
     this.el.btnReviewPrev?.addEventListener("click", playerAction(() => this.reviewPrev()));
     this.el.btnReviewSkip?.addEventListener("click", playerAction(() => this.reviewSkip()));
+    // Auto Pause/Play (#115): the controller owns the flow; the events below
+    // re-render the controls and the pacing bar.
+    this.el.btnReviewPause?.addEventListener("click", playerAction(() => this.routeController.pause()));
+    this.el.btnReviewPlay?.addEventListener("click", playerAction(() => this.routeController.play()));
 
     // Auto/Manual pace control (#114): beside the run control, not a mode option.
     const setPace = (pace) => {
+      // Re-clicking the already-active chip is a no-op; resume is Play's job (#115).
+      if (this.routeController.pace === pace) return;
       this.routeController.setPace(pace);
-      // applyRouteChrome re-renders the pace and player controls; on the surface
-      // (not staged) render them directly. The hint follows the pace.
-      if (document.body.dataset.view === "stage") {
-        this.applyRouteChrome(this.routeController.activeRoute);
-      } else {
-        this.renderPaceControl();
-        this.renderReviewControls();
-      }
-      this.syncReviewHint();
+      this.syncReviewChrome();
     };
     this.el.paceAuto?.addEventListener("click", () => setPace("auto"));
     this.el.paceManual?.addEventListener("click", () => setPace("manual"));
+
+    // Pause/Play re-apply the Review chrome (#115).
+    this.routeController.addEventListener("flow-changed", () => this.syncReviewChrome());
 
     // Safety lock hold-to-unlock (Route 4) — pointer and keyboard parity
     if (this.el.safetyLockGlyph) {
@@ -497,11 +500,9 @@ class App {
     const lockedStage = isSensory || Boolean(this.routeController?.locked);
     if (route) document.body.dataset.route = route;
     else delete document.body.dataset.route;
-    const manual = this.routeController?.pace === "manual";
     if (this.el.sensoryTapSurface) this.el.sensoryTapSurface.hidden = !isSensory;
     if (this.el.safetyLockGlyph) this.el.safetyLockGlyph.hidden = !lockedStage;
-    // Manual Review hides the auto pacing bar (the learner sets the pace, #114).
-    if (this.el.pacingBar) this.el.pacingBar.hidden = !isSensory || manual;
+    // The pacing bar follows the auto flow (#115); renderReviewControls sets it.
     if (this.el.sensoryHud) this.el.sensoryHud.hidden = !isSensory;
     document.body.classList.toggle("route-sensory-flash", isSensory);
     document.body.classList.toggle("locked-stage", lockedStage);
@@ -576,37 +577,88 @@ class App {
   }
 
   /**
-   * Shows the manual player's buttons per the Review state (#114). Auto hides
-   * them for now; #115 gives auto its own controls. Native <button>s with
-   * visible text are the interim accessibility floor before #117.
+   * Re-applies every piece of Review chrome the pace/flow changes (#114/#115):
+   * the player controls, the pacing bar and the tap hint. Called on a Pause/Play
+   * or pace change, on the surface and on the stage alike.
+   */
+  syncReviewChrome() {
+    if (document.body.dataset.view === "stage") {
+      this.applyRouteChrome(this.routeController.activeRoute);
+    } else {
+      this.renderPaceControl();
+      this.renderReviewControls();
+    }
+    this.syncReviewHint();
+  }
+
+  /**
+   * The pacing bar tracks the front hold and is shown only while auto is playing
+   * (#115): manual is timer-free and a paused card has no countdown.
+   */
+  updatePacingBar() {
+    if (!this.el.pacingBar) return;
+    const rc = this.routeController;
+    const show = document.body.dataset.view === "stage" &&
+      rc.activeRoute === Routes.SENSORY_FLASH && rc.isPlaying();
+    this.el.pacingBar.hidden = !show;
+  }
+
+  /**
+   * Shows the player's buttons per the Review state (#114/#115). The controls
+   * layer is present whenever Review is on stage, but each button appears only in
+   * the states of §2 of the spec: while auto plays, only Pause (and Skip on the
+   * front); when manual or auto-paused, Reveal / Next / Previous / Skip (+ Play).
+   * Under the kid lock (#29) the whole layer hides, as before. Native <button>s
+   * with visible text are the interim accessibility floor before #117.
    */
   renderReviewControls() {
     const el = this.el;
     if (!el.reviewControls) return;
     const rc = this.routeController;
-    const manual = rc.activeRoute === Routes.SENSORY_FLASH && rc.pace === "manual";
-    el.reviewControls.hidden = !manual;
-    document.body.classList.toggle("review-manual", manual);
-    if (!manual) return;
+    const isReview = document.body.dataset.view === "stage" && rc.activeRoute === Routes.SENSORY_FLASH;
+    // The lock suppresses chrome (#29); auto is forced while locked, so hide the
+    // player there rather than exposing Pause to a child.
+    el.reviewControls.hidden = !isReview || rc.locked;
+    document.body.classList.toggle("review-controls-on", isReview && !rc.locked);
+    this.updatePacingBar();
+    if (!isReview) return;
+
+    const auto = rc.pace === "auto";
+    const playing = auto && rc.isPlaying();
     const revealed = rc.phase === "revealed";
-    // front: Reveal / Next (only with a forward entry) / Previous / Skip.
-    // revealed: Next / Previous only.
-    if (el.btnReviewReveal) el.btnReviewReveal.hidden = revealed;
+
+    // Pause runs the auto loop; Play resumes a paused one.
+    if (el.btnReviewPause) el.btnReviewPause.hidden = !playing;
+    if (el.btnReviewPlay) el.btnReviewPlay.hidden = !(auto && !playing);
+    // Reveal is the learner's job off the auto timer (manual / paused), never on
+    // a revealed card.
+    if (el.btnReviewReveal) el.btnReviewReveal.hidden = revealed || playing;
+    // Skip stays on the front — it advances without revealing — and is hidden on
+    // a revealed card (auto and manual alike).
     if (el.btnReviewSkip) el.btnReviewSkip.hidden = revealed;
-    if (el.btnReviewNext) el.btnReviewNext.hidden = !revealed && !this.engine?.hasForward?.();
-    if (el.btnReviewPrev) el.btnReviewPrev.disabled = !this.engine?.canStepBack?.();
+    // Next walks the history forward; on the front it is shown only with a
+    // forward entry, and while auto plays it is blocked (pause first, R13).
+    if (el.btnReviewNext) el.btnReviewNext.hidden = playing || (!revealed && !this.engine?.hasForward?.());
+    // Previous is blocked while auto plays (R13); it stops at the first entry.
+    if (el.btnReviewPrev) {
+      el.btnReviewPrev.hidden = playing;
+      el.btnReviewPrev.disabled = !this.engine?.canStepBack?.();
+    }
   }
 
-  /** The tap-surface hint for the current pace and face (#114). */
+  /** The tap-surface hint for the current pace, flow and face (#114/#115). */
   syncReviewHint() {
     const hintText = this.el.sensoryTapSurface?.querySelector(".sensory-tap-surface__text");
     if (!hintText) return;
     const rc = this.routeController;
-    const manual = rc.pace === "manual";
     const revealed = rc.phase === "revealed";
-    hintText.textContent = manual
-      ? (revealed ? "Use Next or Previous" : "Tap to reveal")
-      : (revealed ? "Tap anywhere to advance" : "Tap anywhere to reveal / advance");
+    if (rc.pace === "manual") {
+      hintText.textContent = revealed ? "Use Next or Previous" : "Tap to reveal";
+    } else if (rc.isPlaying()) {
+      hintText.textContent = revealed ? "Tap anywhere to advance" : "Tap anywhere to reveal / advance";
+    } else {
+      hintText.textContent = "Paused — use Play to resume";
+    }
   }
 
   reviewReveal() {
@@ -1090,7 +1142,7 @@ class App {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
     // Register service worker with cache-busting query parameter
-    navigator.serviceWorker.register("./sw.js?v=51").catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=52").catch(() => {});
 
     // A controller already present means this is an update, not the first install
     // (the new worker's clients.claim() fires controllerchange on first load too).

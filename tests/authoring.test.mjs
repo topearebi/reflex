@@ -93,8 +93,8 @@ test("#50 the deck-setup block collapses so the cards own the screen", () => {
 });
 
 test("#50 the release version is v41 across the app, worker and tests", () => {
-  assert.match(html, /css\/app\.css\?v=51/);
-  assert.match(html, /js\/app\.js\?v=51/);
-  assert.match(app, /sw\.js\?v=51/);
-  assert.match(sw, /const CACHE_NAME = "reflex-v51"/);
+  assert.match(html, /css\/app\.css\?v=52/);
+  assert.match(html, /js\/app\.js\?v=52/);
+  assert.match(app, /sw\.js\?v=52/);
+  assert.match(sw, /const CACHE_NAME = "reflex-v52"/);
 });

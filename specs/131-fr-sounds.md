@@ -1,6 +1,6 @@
 # 131: French · Sounds & spelling — a built-in accents deck (latin-diacritic)
 
-Status: built · Last verified against: <commit>
+Status: built · Last verified against: 6a858da
 
 ## The card
 

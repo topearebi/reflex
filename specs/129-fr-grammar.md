@@ -1,6 +1,6 @@
 # 129: French · Grammar patterns — a built-in Cloze deck for the basic rules
 
-Status: built · Last verified against: <commit>
+Status: built · Last verified against: 6a858da
 
 ## The card
 

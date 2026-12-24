@@ -1,6 +1,6 @@
 # 130: French · Phrases — a built-in question-and-answer deck (for Review)
 
-Status: built · Last verified against: <commit>
+Status: built · Last verified against: 6a858da
 
 ## The card
 

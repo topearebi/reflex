@@ -1,6 +1,6 @@
 # 128: French · First words — a built-in vocabulary starter (gender in every value)
 
-Status: built · Last verified against: <commit>
+Status: built · Last verified against: 6a858da
 
 ## The card
 

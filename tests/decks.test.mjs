@@ -7,7 +7,7 @@ import { isMatch, answerKey, Modes } from "../js/normalizer.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../data/manifest.json", import.meta.url)));
 const ROLES = new Set(["writing", "phonetic", "meaning", "audio", "context"]);
-const SYSTEMS = new Set(["plain", "latin-diacritic", "arabic-vocalised", "hebrew-vocalised", "pinyin", "han", "kana", "zhuyin", "ipa", "sentence", "audio"]);
+const SYSTEMS = new Set(["plain", "latin-diacritic", "arabic-vocalised", "hebrew-vocalised", "pinyin", "han", "kana", "zhuyin", "ipa", "sentence", "audio", "image"]);
 
 for (const entry of manifest.decks) {
   const deck = JSON.parse(readFileSync(new URL(`../${entry.file}`, import.meta.url)));

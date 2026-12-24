@@ -1,0 +1,500 @@
+{
+  "format": 2,
+  "name": "French · Sounds & spelling",
+  "defaultMode": "strict",
+  "fields": [
+    {
+      "id": "prompt",
+      "label": "Shown",
+      "role": "writing",
+      "system": "plain",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "french",
+      "label": "French",
+      "role": "writing",
+      "system": "latin-diacritic",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "hint",
+      "label": "Meaning",
+      "role": "context",
+      "system": "plain",
+      "lang": "en",
+      "required": false
+    }
+  ],
+  "defaultPair": {
+    "prompt": [
+      "prompt"
+    ],
+    "target": "french"
+  },
+  "speechField": "french",
+  "cards": [
+    {
+      "id": "fr-so-001",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "cafe",
+        "french": "café",
+        "hint": "coffee"
+      }
+    },
+    {
+      "id": "fr-so-002",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "ecole",
+        "french": "école",
+        "hint": "school"
+      }
+    },
+    {
+      "id": "fr-so-003",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "ete",
+        "french": "été",
+        "hint": "summer"
+      }
+    },
+    {
+      "id": "fr-so-004",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "etudiant",
+        "french": "étudiant",
+        "hint": "student"
+      }
+    },
+    {
+      "id": "fr-so-005",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "desole",
+        "french": "désolé",
+        "hint": "sorry"
+      }
+    },
+    {
+      "id": "fr-so-006",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "prenom",
+        "french": "prénom",
+        "hint": "first name"
+      }
+    },
+    {
+      "id": "fr-so-007",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "general",
+        "french": "général",
+        "hint": "general"
+      }
+    },
+    {
+      "id": "fr-so-008",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "cinema",
+        "french": "cinéma",
+        "hint": "cinema"
+      }
+    },
+    {
+      "id": "fr-so-009",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "medecin",
+        "french": "médecin",
+        "hint": "doctor"
+      }
+    },
+    {
+      "id": "fr-so-010",
+      "group": "Accent aigu (é)",
+      "unit": "Accent aigu (é)",
+      "values": {
+        "prompt": "telephone",
+        "french": "téléphone",
+        "hint": "telephone"
+      }
+    },
+    {
+      "id": "fr-so-011",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "pere",
+        "french": "père",
+        "hint": "father"
+      }
+    },
+    {
+      "id": "fr-so-012",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "mere",
+        "french": "mère",
+        "hint": "mother"
+      }
+    },
+    {
+      "id": "fr-so-013",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "tres",
+        "french": "très",
+        "hint": "very"
+      }
+    },
+    {
+      "id": "fr-so-014",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "probleme",
+        "french": "problème",
+        "hint": "problem"
+      }
+    },
+    {
+      "id": "fr-so-015",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "apres",
+        "french": "après",
+        "hint": "after"
+      }
+    },
+    {
+      "id": "fr-so-016",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "frere",
+        "french": "frère",
+        "hint": "brother"
+      }
+    },
+    {
+      "id": "fr-so-017",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "premiere",
+        "french": "première",
+        "hint": "first"
+      }
+    },
+    {
+      "id": "fr-so-018",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "riviere",
+        "french": "rivière",
+        "hint": "river"
+      }
+    },
+    {
+      "id": "fr-so-019",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "lumiere",
+        "french": "lumière",
+        "hint": "light"
+      }
+    },
+    {
+      "id": "fr-so-020",
+      "group": "Accent grave (è, à, ù)",
+      "unit": "Accent grave (è, à, ù)",
+      "values": {
+        "prompt": "ou",
+        "french": "où",
+        "hint": "where"
+      }
+    },
+    {
+      "id": "fr-so-021",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "foret",
+        "french": "forêt",
+        "hint": "forest"
+      }
+    },
+    {
+      "id": "fr-so-022",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "hotel",
+        "french": "hôtel",
+        "hint": "hotel"
+      }
+    },
+    {
+      "id": "fr-so-023",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "tete",
+        "french": "tête",
+        "hint": "head"
+      }
+    },
+    {
+      "id": "fr-so-024",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "fenetre",
+        "french": "fenêtre",
+        "hint": "window"
+      }
+    },
+    {
+      "id": "fr-so-025",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "gateau",
+        "french": "gâteau",
+        "hint": "cake"
+      }
+    },
+    {
+      "id": "fr-so-026",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "chateau",
+        "french": "château",
+        "hint": "castle"
+      }
+    },
+    {
+      "id": "fr-so-027",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "theatre",
+        "french": "théâtre",
+        "hint": "theatre"
+      }
+    },
+    {
+      "id": "fr-so-028",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "age",
+        "french": "âge",
+        "hint": "age"
+      }
+    },
+    {
+      "id": "fr-so-029",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "diner",
+        "french": "dîner",
+        "hint": "dinner"
+      }
+    },
+    {
+      "id": "fr-so-030",
+      "group": "Accent circonflexe (â, ê, î, ô, û)",
+      "unit": "Accent circonflexe (â, ê, î, ô, û)",
+      "values": {
+        "prompt": "meme",
+        "french": "même",
+        "hint": "same"
+      }
+    },
+    {
+      "id": "fr-so-031",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "garcon",
+        "french": "garçon",
+        "hint": "boy"
+      }
+    },
+    {
+      "id": "fr-so-032",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "francais",
+        "french": "français",
+        "hint": "French"
+      }
+    },
+    {
+      "id": "fr-so-033",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "lecon",
+        "french": "leçon",
+        "hint": "lesson"
+      }
+    },
+    {
+      "id": "fr-so-034",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "ca",
+        "french": "ça",
+        "hint": "that"
+      }
+    },
+    {
+      "id": "fr-so-035",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "recu",
+        "french": "reçu",
+        "hint": "receipt"
+      }
+    },
+    {
+      "id": "fr-so-036",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "facade",
+        "french": "façade",
+        "hint": "front"
+      }
+    },
+    {
+      "id": "fr-so-037",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "decu",
+        "french": "déçu",
+        "hint": "disappointed"
+      }
+    },
+    {
+      "id": "fr-so-038",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "apercu",
+        "french": "aperçu",
+        "hint": "glimpse"
+      }
+    },
+    {
+      "id": "fr-so-039",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "percu",
+        "french": "perçu",
+        "hint": "perceived"
+      }
+    },
+    {
+      "id": "fr-so-040",
+      "group": "Cédille (ç)",
+      "unit": "Cédille (ç)",
+      "values": {
+        "prompt": "concu",
+        "french": "conçu",
+        "hint": "conceived"
+      }
+    },
+    {
+      "id": "fr-so-041",
+      "group": "Tréma (ë, ï, ü)",
+      "unit": "Tréma (ë, ï, ü)",
+      "values": {
+        "prompt": "Noel",
+        "french": "Noël",
+        "hint": "Christmas"
+      }
+    },
+    {
+      "id": "fr-so-042",
+      "group": "Tréma (ë, ï, ü)",
+      "unit": "Tréma (ë, ï, ü)",
+      "values": {
+        "prompt": "mais",
+        "french": "maïs",
+        "hint": "sweetcorn"
+      }
+    },
+    {
+      "id": "fr-so-043",
+      "group": "Tréma (ë, ï, ü)",
+      "unit": "Tréma (ë, ï, ü)",
+      "values": {
+        "prompt": "naif",
+        "french": "naïf",
+        "hint": "naive"
+      }
+    },
+    {
+      "id": "fr-so-044",
+      "group": "Tréma (ë, ï, ü)",
+      "unit": "Tréma (ë, ï, ü)",
+      "values": {
+        "prompt": "aigue",
+        "french": "aigüe",
+        "hint": "acute (f.)"
+      }
+    },
+    {
+      "id": "fr-so-045",
+      "group": "Tréma (ë, ï, ü)",
+      "unit": "Tréma (ë, ï, ü)",
+      "values": {
+        "prompt": "ambigue",
+        "french": "ambigüe",
+        "hint": "ambiguous (f.)"
+      }
+    },
+    {
+      "id": "fr-so-046",
+      "group": "Tréma (ë, ï, ü)",
+      "unit": "Tréma (ë, ï, ü)",
+      "values": {
+        "prompt": "paien",
+        "french": "païen",
+        "hint": "pagan"
+      }
+    }
+  ]
+}

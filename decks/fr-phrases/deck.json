@@ -1,0 +1,679 @@
+{
+  "format": 2,
+  "name": "French · Phrases",
+  "fields": [
+    {
+      "id": "question",
+      "label": "Question",
+      "role": "writing",
+      "system": "latin-diacritic",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "answer",
+      "label": "Answer",
+      "role": "writing",
+      "system": "latin-diacritic",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "english",
+      "label": "English",
+      "role": "meaning",
+      "system": "plain",
+      "lang": "en",
+      "required": false
+    }
+  ],
+  "defaultPair": {
+    "prompt": [
+      "question"
+    ],
+    "target": "answer"
+  },
+  "speechField": "answer",
+  "cards": [
+    {
+      "id": "fr-ph-001",
+      "group": "Greetings & introductions",
+      "unit": "Greetings & introductions",
+      "values": {
+        "question": "Bonjour, comment ça va ?",
+        "answer": "Ça va bien, merci.",
+        "english": "Hello, how are you?"
+      }
+    },
+    {
+      "id": "fr-ph-002",
+      "group": "Greetings & introductions",
+      "unit": "Greetings & introductions",
+      "values": {
+        "question": "Comment vous appelez-vous ?",
+        "answer": "Je m'appelle Paul.",
+        "english": "What is your name?"
+      }
+    },
+    {
+      "id": "fr-ph-003",
+      "group": "Greetings & introductions",
+      "unit": "Greetings & introductions",
+      "values": {
+        "question": "Enchanté, moi c'est Marie.",
+        "answer": "Enchanté aussi.",
+        "english": "Nice to meet you."
+      }
+    },
+    {
+      "id": "fr-ph-004",
+      "group": "Greetings & introductions",
+      "unit": "Greetings & introductions",
+      "values": {
+        "question": "Tu es d'où ?",
+        "answer": "Je suis de Londres.",
+        "english": "Where are you from?"
+      }
+    },
+    {
+      "id": "fr-ph-005",
+      "group": "Greetings & introductions",
+      "unit": "Greetings & introductions",
+      "values": {
+        "question": "Tu parles français ?",
+        "answer": "Oui, un peu.",
+        "english": "Do you speak French?"
+      }
+    },
+    {
+      "id": "fr-ph-006",
+      "group": "Greetings & introductions",
+      "unit": "Greetings & introductions",
+      "values": {
+        "question": "Ça fait longtemps !",
+        "answer": "Oui, ça fait longtemps.",
+        "english": "Long time no see!"
+      }
+    },
+    {
+      "id": "fr-ph-007",
+      "group": "Greetings & introductions",
+      "unit": "Greetings & introductions",
+      "values": {
+        "question": "Bonne journée !",
+        "answer": "Merci, à toi aussi.",
+        "english": "Have a good day!"
+      }
+    },
+    {
+      "id": "fr-ph-008",
+      "group": "Greetings & introductions",
+      "unit": "Greetings & introductions",
+      "values": {
+        "question": "À demain !",
+        "answer": "À demain, salut !",
+        "english": "See you tomorrow!"
+      }
+    },
+    {
+      "id": "fr-ph-009",
+      "group": "Politeness & requests",
+      "unit": "Politeness & requests",
+      "values": {
+        "question": "Pouvez-vous m'aider ?",
+        "answer": "Oui, bien sûr.",
+        "english": "Can you help me?"
+      }
+    },
+    {
+      "id": "fr-ph-010",
+      "group": "Politeness & requests",
+      "unit": "Politeness & requests",
+      "values": {
+        "question": "Excusez-moi, je suis perdu.",
+        "answer": "Pas de problème.",
+        "english": "Excuse me, I'm lost."
+      }
+    },
+    {
+      "id": "fr-ph-011",
+      "group": "Politeness & requests",
+      "unit": "Politeness & requests",
+      "values": {
+        "question": "Puis-je m'asseoir ici ?",
+        "answer": "Oui, bien sûr.",
+        "english": "May I sit here?"
+      }
+    },
+    {
+      "id": "fr-ph-012",
+      "group": "Politeness & requests",
+      "unit": "Politeness & requests",
+      "values": {
+        "question": "Je voudrais un café, s'il vous plaît.",
+        "answer": "Voilà, monsieur.",
+        "english": "I'd like a coffee, please."
+      }
+    },
+    {
+      "id": "fr-ph-013",
+      "group": "Politeness & requests",
+      "unit": "Politeness & requests",
+      "values": {
+        "question": "Vous pouvez répéter, s'il vous plaît ?",
+        "answer": "Bien sûr, je répète.",
+        "english": "Can you repeat, please?"
+      }
+    },
+    {
+      "id": "fr-ph-014",
+      "group": "Politeness & requests",
+      "unit": "Politeness & requests",
+      "values": {
+        "question": "Merci beaucoup !",
+        "answer": "Je vous en prie.",
+        "english": "Thank you very much!"
+      }
+    },
+    {
+      "id": "fr-ph-015",
+      "group": "Politeness & requests",
+      "unit": "Politeness & requests",
+      "values": {
+        "question": "Pardon, je ne comprends pas.",
+        "answer": "Je vais parler lentement.",
+        "english": "Sorry, I don't understand."
+      }
+    },
+    {
+      "id": "fr-ph-016",
+      "group": "Politeness & requests",
+      "unit": "Politeness & requests",
+      "values": {
+        "question": "Ça vous dérange si je fume ?",
+        "answer": "Non, pas du tout.",
+        "english": "Do you mind if I smoke?"
+      }
+    },
+    {
+      "id": "fr-ph-017",
+      "group": "Asking directions",
+      "unit": "Asking directions",
+      "values": {
+        "question": "Où est la gare, s'il vous plaît ?",
+        "answer": "Tout droit, puis à gauche.",
+        "english": "Where is the station?"
+      }
+    },
+    {
+      "id": "fr-ph-018",
+      "group": "Asking directions",
+      "unit": "Asking directions",
+      "values": {
+        "question": "C'est loin d'ici ?",
+        "answer": "Non, c'est tout près.",
+        "english": "Is it far from here?"
+      }
+    },
+    {
+      "id": "fr-ph-019",
+      "group": "Asking directions",
+      "unit": "Asking directions",
+      "values": {
+        "question": "Comment aller au musée ?",
+        "answer": "Prenez le bus numéro cinq.",
+        "english": "How do I get to the museum?"
+      }
+    },
+    {
+      "id": "fr-ph-020",
+      "group": "Asking directions",
+      "unit": "Asking directions",
+      "values": {
+        "question": "Où sont les toilettes ?",
+        "answer": "Au fond à droite.",
+        "english": "Where are the toilets?"
+      }
+    },
+    {
+      "id": "fr-ph-021",
+      "group": "Asking directions",
+      "unit": "Asking directions",
+      "values": {
+        "question": "Est-ce que c'est par ici ?",
+        "answer": "Oui, c'est juste là.",
+        "english": "Is it this way?"
+      }
+    },
+    {
+      "id": "fr-ph-022",
+      "group": "Asking directions",
+      "unit": "Asking directions",
+      "values": {
+        "question": "Je cherche la poste.",
+        "answer": "Elle est en face de la banque.",
+        "english": "I'm looking for the post office."
+      }
+    },
+    {
+      "id": "fr-ph-023",
+      "group": "Asking directions",
+      "unit": "Asking directions",
+      "values": {
+        "question": "Il y a une station de métro près d'ici ?",
+        "answer": "Oui, à deux minutes.",
+        "english": "Is there a metro station near here?"
+      }
+    },
+    {
+      "id": "fr-ph-024",
+      "group": "Asking directions",
+      "unit": "Asking directions",
+      "values": {
+        "question": "C'est dans quelle direction ?",
+        "answer": "Vers la cathédrale.",
+        "english": "Which direction is it?"
+      }
+    },
+    {
+      "id": "fr-ph-025",
+      "group": "At the café and restaurant",
+      "unit": "At the café and restaurant",
+      "values": {
+        "question": "Que voulez-vous boire ?",
+        "answer": "Un café, s'il vous plaît.",
+        "english": "What would you like to drink?"
+      }
+    },
+    {
+      "id": "fr-ph-026",
+      "group": "At the café and restaurant",
+      "unit": "At the café and restaurant",
+      "values": {
+        "question": "Vous avez choisi ?",
+        "answer": "Oui, je prends la soupe.",
+        "english": "Have you chosen?"
+      }
+    },
+    {
+      "id": "fr-ph-027",
+      "group": "At the café and restaurant",
+      "unit": "At the café and restaurant",
+      "values": {
+        "question": "L'addition, s'il vous plaît.",
+        "answer": "Tout de suite.",
+        "english": "The bill, please."
+      }
+    },
+    {
+      "id": "fr-ph-028",
+      "group": "At the café and restaurant",
+      "unit": "At the café and restaurant",
+      "values": {
+        "question": "C'est délicieux !",
+        "answer": "Merci, je suis content.",
+        "english": "It's delicious!"
+      }
+    },
+    {
+      "id": "fr-ph-029",
+      "group": "At the café and restaurant",
+      "unit": "At the café and restaurant",
+      "values": {
+        "question": "Vous avez une table pour deux ?",
+        "answer": "Oui, suivez-moi.",
+        "english": "Do you have a table for two?"
+      }
+    },
+    {
+      "id": "fr-ph-030",
+      "group": "At the café and restaurant",
+      "unit": "At the café and restaurant",
+      "values": {
+        "question": "Je voudrais le poisson.",
+        "answer": "Très bon choix.",
+        "english": "I'd like the fish."
+      }
+    },
+    {
+      "id": "fr-ph-031",
+      "group": "At the café and restaurant",
+      "unit": "At the café and restaurant",
+      "values": {
+        "question": "Un verre d'eau, s'il vous plaît.",
+        "answer": "Voilà.",
+        "english": "A glass of water, please."
+      }
+    },
+    {
+      "id": "fr-ph-032",
+      "group": "At the café and restaurant",
+      "unit": "At the café and restaurant",
+      "values": {
+        "question": "Le service est compris ?",
+        "answer": "Non, le service n'est pas compris.",
+        "english": "Is service included?"
+      }
+    },
+    {
+      "id": "fr-ph-033",
+      "group": "Shopping",
+      "unit": "Shopping",
+      "values": {
+        "question": "Combien ça coûte ?",
+        "answer": "Dix euros, s'il vous plaît.",
+        "english": "How much does it cost?"
+      }
+    },
+    {
+      "id": "fr-ph-034",
+      "group": "Shopping",
+      "unit": "Shopping",
+      "values": {
+        "question": "Vous avez une autre taille ?",
+        "answer": "Oui, quelle taille ?",
+        "english": "Do you have another size?"
+      }
+    },
+    {
+      "id": "fr-ph-035",
+      "group": "Shopping",
+      "unit": "Shopping",
+      "values": {
+        "question": "Je peux essayer ?",
+        "answer": "Oui, la cabine est là-bas.",
+        "english": "Can I try it on?"
+      }
+    },
+    {
+      "id": "fr-ph-036",
+      "group": "Shopping",
+      "unit": "Shopping",
+      "values": {
+        "question": "C'est trop cher.",
+        "answer": "Il y a une réduction.",
+        "english": "It's too expensive."
+      }
+    },
+    {
+      "id": "fr-ph-037",
+      "group": "Shopping",
+      "unit": "Shopping",
+      "values": {
+        "question": "Je le prends.",
+        "answer": "Très bien, je l'emballe.",
+        "english": "I'll take it."
+      }
+    },
+    {
+      "id": "fr-ph-038",
+      "group": "Shopping",
+      "unit": "Shopping",
+      "values": {
+        "question": "Vous acceptez la carte ?",
+        "answer": "Oui, bien sûr.",
+        "english": "Do you take card?"
+      }
+    },
+    {
+      "id": "fr-ph-039",
+      "group": "Shopping",
+      "unit": "Shopping",
+      "values": {
+        "question": "Je cherche un cadeau.",
+        "answer": "C'est pour qui ?",
+        "english": "I'm looking for a gift."
+      }
+    },
+    {
+      "id": "fr-ph-040",
+      "group": "Shopping",
+      "unit": "Shopping",
+      "values": {
+        "question": "Où est la caisse ?",
+        "answer": "Au fond du magasin.",
+        "english": "Where is the till?"
+      }
+    },
+    {
+      "id": "fr-ph-041",
+      "group": "Time and money",
+      "unit": "Time and money",
+      "values": {
+        "question": "Quelle heure est-il ?",
+        "answer": "Il est trois heures.",
+        "english": "What time is it?"
+      }
+    },
+    {
+      "id": "fr-ph-042",
+      "group": "Time and money",
+      "unit": "Time and money",
+      "values": {
+        "question": "À quelle heure ouvre le magasin ?",
+        "answer": "À neuf heures.",
+        "english": "What time does the shop open?"
+      }
+    },
+    {
+      "id": "fr-ph-043",
+      "group": "Time and money",
+      "unit": "Time and money",
+      "values": {
+        "question": "C'est combien, l'entrée ?",
+        "answer": "Douze euros.",
+        "english": "How much is entry?"
+      }
+    },
+    {
+      "id": "fr-ph-044",
+      "group": "Time and money",
+      "unit": "Time and money",
+      "values": {
+        "question": "Vous avez l'heure ?",
+        "answer": "Oui, il est midi.",
+        "english": "Have you got the time?"
+      }
+    },
+    {
+      "id": "fr-ph-045",
+      "group": "Time and money",
+      "unit": "Time and money",
+      "values": {
+        "question": "Le train part à quelle heure ?",
+        "answer": "À quinze heures.",
+        "english": "What time does the train leave?"
+      }
+    },
+    {
+      "id": "fr-ph-046",
+      "group": "Time and money",
+      "unit": "Time and money",
+      "values": {
+        "question": "Je n'ai pas de monnaie.",
+        "answer": "Ce n'est pas grave.",
+        "english": "I have no change."
+      }
+    },
+    {
+      "id": "fr-ph-047",
+      "group": "Time and money",
+      "unit": "Time and money",
+      "values": {
+        "question": "Ça fait combien en tout ?",
+        "answer": "Vingt euros.",
+        "english": "How much altogether?"
+      }
+    },
+    {
+      "id": "fr-ph-048",
+      "group": "Time and money",
+      "unit": "Time and money",
+      "values": {
+        "question": "On se retrouve à quelle heure ?",
+        "answer": "À sept heures.",
+        "english": "What time shall we meet?"
+      }
+    },
+    {
+      "id": "fr-ph-049",
+      "group": "Small talk",
+      "unit": "Small talk",
+      "values": {
+        "question": "Il fait beau aujourd'hui, non ?",
+        "answer": "Oui, très beau.",
+        "english": "Nice weather today, isn't it?"
+      }
+    },
+    {
+      "id": "fr-ph-050",
+      "group": "Small talk",
+      "unit": "Small talk",
+      "values": {
+        "question": "Vous habitez ici ?",
+        "answer": "Oui, depuis deux ans.",
+        "english": "Do you live here?"
+      }
+    },
+    {
+      "id": "fr-ph-051",
+      "group": "Small talk",
+      "unit": "Small talk",
+      "values": {
+        "question": "Vous travaillez dans quoi ?",
+        "answer": "Je suis professeur.",
+        "english": "What do you do?"
+      }
+    },
+    {
+      "id": "fr-ph-052",
+      "group": "Small talk",
+      "unit": "Small talk",
+      "values": {
+        "question": "Vous avez des enfants ?",
+        "answer": "Oui, deux enfants.",
+        "english": "Do you have children?"
+      }
+    },
+    {
+      "id": "fr-ph-053",
+      "group": "Small talk",
+      "unit": "Small talk",
+      "values": {
+        "question": "Vous aimez Paris ?",
+        "answer": "Oui, beaucoup.",
+        "english": "Do you like Paris?"
+      }
+    },
+    {
+      "id": "fr-ph-054",
+      "group": "Small talk",
+      "unit": "Small talk",
+      "values": {
+        "question": "Vous êtes ici en vacances ?",
+        "answer": "Oui, pour une semaine.",
+        "english": "Are you here on holiday?"
+      }
+    },
+    {
+      "id": "fr-ph-055",
+      "group": "Small talk",
+      "unit": "Small talk",
+      "values": {
+        "question": "Qu'est-ce que vous faites ce week-end ?",
+        "answer": "Je reste à la maison.",
+        "english": "What are you doing this weekend?"
+      }
+    },
+    {
+      "id": "fr-ph-056",
+      "group": "Small talk",
+      "unit": "Small talk",
+      "values": {
+        "question": "On se tutoie ?",
+        "answer": "Oui, avec plaisir.",
+        "english": "Shall we use tu?"
+      }
+    },
+    {
+      "id": "fr-ph-057",
+      "group": "Help and emergencies",
+      "unit": "Help and emergencies",
+      "values": {
+        "question": "Au secours !",
+        "answer": "Qu'est-ce qui se passe ?",
+        "english": "Help!"
+      }
+    },
+    {
+      "id": "fr-ph-058",
+      "group": "Help and emergencies",
+      "unit": "Help and emergencies",
+      "values": {
+        "question": "J'ai besoin d'un médecin.",
+        "answer": "J'appelle une ambulance.",
+        "english": "I need a doctor."
+      }
+    },
+    {
+      "id": "fr-ph-059",
+      "group": "Help and emergencies",
+      "unit": "Help and emergencies",
+      "values": {
+        "question": "Où est l'hôpital ?",
+        "answer": "À dix minutes d'ici.",
+        "english": "Where is the hospital?"
+      }
+    },
+    {
+      "id": "fr-ph-060",
+      "group": "Help and emergencies",
+      "unit": "Help and emergencies",
+      "values": {
+        "question": "J'ai perdu mon passeport.",
+        "answer": "Allez au commissariat.",
+        "english": "I've lost my passport."
+      }
+    },
+    {
+      "id": "fr-ph-061",
+      "group": "Help and emergencies",
+      "unit": "Help and emergencies",
+      "values": {
+        "question": "Appelez la police !",
+        "answer": "Tout de suite.",
+        "english": "Call the police!"
+      }
+    },
+    {
+      "id": "fr-ph-062",
+      "group": "Help and emergencies",
+      "unit": "Help and emergencies",
+      "values": {
+        "question": "Je ne me sens pas bien.",
+        "answer": "Asseyez-vous, je vous en prie.",
+        "english": "I don't feel well."
+      }
+    },
+    {
+      "id": "fr-ph-063",
+      "group": "Help and emergencies",
+      "unit": "Help and emergencies",
+      "values": {
+        "question": "Il y a un problème.",
+        "answer": "Je vais vous aider.",
+        "english": "There's a problem."
+      }
+    },
+    {
+      "id": "fr-ph-064",
+      "group": "Help and emergencies",
+      "unit": "Help and emergencies",
+      "values": {
+        "question": "Pouvez-vous m'aider, s'il vous plaît ?",
+        "answer": "Oui, qu'est-ce qu'il y a ?",
+        "english": "Can you help me, please?"
+      }
+    }
+  ]
+}

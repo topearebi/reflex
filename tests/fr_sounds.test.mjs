@@ -60,6 +60,17 @@ test("#131 the subtitle is the meaning, never the answer", () => {
   }
 });
 
+test("#131 no hint contains its French answer", () => {
+  for (const c of deck.cards) {
+    const hint = c.values.hint || "";
+    if (!hint) continue;
+    assert.ok(
+      !hint.toLowerCase().includes(c.values.french.toLowerCase()),
+      `${c.id}: the hint "${hint}" must not contain the answer`
+    );
+  }
+});
+
 test("#131 Drill and Review are both offered", () => {
   const routes = availableRoutes(deck).map((r) => r.value);
   assert.ok(routes.includes(Routes.REFLEX), "Drill is offered");

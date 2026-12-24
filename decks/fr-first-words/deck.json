@@ -1,0 +1,1281 @@
+{
+  "format": 2,
+  "name": "French · First words",
+  "fields": [
+    {
+      "id": "english",
+      "label": "English",
+      "role": "meaning",
+      "system": "plain",
+      "lang": "en",
+      "required": true
+    },
+    {
+      "id": "french",
+      "label": "French",
+      "role": "writing",
+      "system": "latin-diacritic",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "image",
+      "label": "Picture",
+      "role": "context",
+      "system": "image",
+      "lang": "",
+      "required": false
+    }
+  ],
+  "defaultPair": {
+    "prompt": [
+      "english"
+    ],
+    "target": "french"
+  },
+  "speechField": "french",
+  "cards": [
+    {
+      "id": "fr-fw-001",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "red",
+        "french": "rouge"
+      }
+    },
+    {
+      "id": "fr-fw-002",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "blue",
+        "french": "bleu"
+      }
+    },
+    {
+      "id": "fr-fw-003",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "green",
+        "french": "vert"
+      }
+    },
+    {
+      "id": "fr-fw-004",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "yellow",
+        "french": "jaune"
+      }
+    },
+    {
+      "id": "fr-fw-005",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "black",
+        "french": "noir"
+      }
+    },
+    {
+      "id": "fr-fw-006",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "white",
+        "french": "blanc"
+      }
+    },
+    {
+      "id": "fr-fw-007",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "orange",
+        "french": "orange"
+      }
+    },
+    {
+      "id": "fr-fw-008",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "pink",
+        "french": "rose"
+      }
+    },
+    {
+      "id": "fr-fw-009",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "brown",
+        "french": "marron"
+      }
+    },
+    {
+      "id": "fr-fw-010",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "grey",
+        "french": "gris"
+      }
+    },
+    {
+      "id": "fr-fw-011",
+      "group": "Colours",
+      "unit": "Colours",
+      "values": {
+        "english": "purple",
+        "french": "violet"
+      }
+    },
+    {
+      "id": "fr-fw-012",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "0",
+        "french": "zéro"
+      }
+    },
+    {
+      "id": "fr-fw-013",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "1",
+        "french": "un"
+      }
+    },
+    {
+      "id": "fr-fw-014",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "2",
+        "french": "deux"
+      }
+    },
+    {
+      "id": "fr-fw-015",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "3",
+        "french": "trois"
+      }
+    },
+    {
+      "id": "fr-fw-016",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "4",
+        "french": "quatre"
+      }
+    },
+    {
+      "id": "fr-fw-017",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "5",
+        "french": "cinq"
+      }
+    },
+    {
+      "id": "fr-fw-018",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "6",
+        "french": "six"
+      }
+    },
+    {
+      "id": "fr-fw-019",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "7",
+        "french": "sept"
+      }
+    },
+    {
+      "id": "fr-fw-020",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "8",
+        "french": "huit"
+      }
+    },
+    {
+      "id": "fr-fw-021",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "9",
+        "french": "neuf"
+      }
+    },
+    {
+      "id": "fr-fw-022",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "10",
+        "french": "dix"
+      }
+    },
+    {
+      "id": "fr-fw-023",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "11",
+        "french": "onze"
+      }
+    },
+    {
+      "id": "fr-fw-024",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "12",
+        "french": "douze"
+      }
+    },
+    {
+      "id": "fr-fw-025",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "13",
+        "french": "treize"
+      }
+    },
+    {
+      "id": "fr-fw-026",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "14",
+        "french": "quatorze"
+      }
+    },
+    {
+      "id": "fr-fw-027",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "15",
+        "french": "quinze"
+      }
+    },
+    {
+      "id": "fr-fw-028",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "16",
+        "french": "seize"
+      }
+    },
+    {
+      "id": "fr-fw-029",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "17",
+        "french": "dix-sept"
+      }
+    },
+    {
+      "id": "fr-fw-030",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "18",
+        "french": "dix-huit"
+      }
+    },
+    {
+      "id": "fr-fw-031",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "19",
+        "french": "dix-neuf"
+      }
+    },
+    {
+      "id": "fr-fw-032",
+      "group": "Numbers",
+      "unit": "0–20",
+      "values": {
+        "english": "20",
+        "french": "vingt"
+      }
+    },
+    {
+      "id": "fr-fw-033",
+      "group": "Numbers",
+      "unit": "Tens",
+      "values": {
+        "english": "30",
+        "french": "trente"
+      }
+    },
+    {
+      "id": "fr-fw-034",
+      "group": "Numbers",
+      "unit": "Tens",
+      "values": {
+        "english": "40",
+        "french": "quarante"
+      }
+    },
+    {
+      "id": "fr-fw-035",
+      "group": "Numbers",
+      "unit": "Tens",
+      "values": {
+        "english": "50",
+        "french": "cinquante"
+      }
+    },
+    {
+      "id": "fr-fw-036",
+      "group": "Numbers",
+      "unit": "Tens",
+      "values": {
+        "english": "60",
+        "french": "soixante"
+      }
+    },
+    {
+      "id": "fr-fw-037",
+      "group": "Numbers",
+      "unit": "Tens",
+      "values": {
+        "english": "70",
+        "french": "soixante-dix"
+      }
+    },
+    {
+      "id": "fr-fw-038",
+      "group": "Numbers",
+      "unit": "Tens",
+      "values": {
+        "english": "80",
+        "french": "quatre-vingts"
+      }
+    },
+    {
+      "id": "fr-fw-039",
+      "group": "Numbers",
+      "unit": "Tens",
+      "values": {
+        "english": "90",
+        "french": "quatre-vingt-dix"
+      }
+    },
+    {
+      "id": "fr-fw-040",
+      "group": "Numbers",
+      "unit": "Tens",
+      "values": {
+        "english": "100",
+        "french": "cent"
+      }
+    },
+    {
+      "id": "fr-fw-041",
+      "group": "Days & months",
+      "unit": "Days",
+      "values": {
+        "english": "Monday",
+        "french": "lundi"
+      }
+    },
+    {
+      "id": "fr-fw-042",
+      "group": "Days & months",
+      "unit": "Days",
+      "values": {
+        "english": "Tuesday",
+        "french": "mardi"
+      }
+    },
+    {
+      "id": "fr-fw-043",
+      "group": "Days & months",
+      "unit": "Days",
+      "values": {
+        "english": "Wednesday",
+        "french": "mercredi"
+      }
+    },
+    {
+      "id": "fr-fw-044",
+      "group": "Days & months",
+      "unit": "Days",
+      "values": {
+        "english": "Thursday",
+        "french": "jeudi"
+      }
+    },
+    {
+      "id": "fr-fw-045",
+      "group": "Days & months",
+      "unit": "Days",
+      "values": {
+        "english": "Friday",
+        "french": "vendredi"
+      }
+    },
+    {
+      "id": "fr-fw-046",
+      "group": "Days & months",
+      "unit": "Days",
+      "values": {
+        "english": "Saturday",
+        "french": "samedi"
+      }
+    },
+    {
+      "id": "fr-fw-047",
+      "group": "Days & months",
+      "unit": "Days",
+      "values": {
+        "english": "Sunday",
+        "french": "dimanche"
+      }
+    },
+    {
+      "id": "fr-fw-048",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "January",
+        "french": "janvier"
+      }
+    },
+    {
+      "id": "fr-fw-049",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "February",
+        "french": "février"
+      }
+    },
+    {
+      "id": "fr-fw-050",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "March",
+        "french": "mars"
+      }
+    },
+    {
+      "id": "fr-fw-051",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "April",
+        "french": "avril"
+      }
+    },
+    {
+      "id": "fr-fw-052",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "May",
+        "french": "mai"
+      }
+    },
+    {
+      "id": "fr-fw-053",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "June",
+        "french": "juin"
+      }
+    },
+    {
+      "id": "fr-fw-054",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "July",
+        "french": "juillet"
+      }
+    },
+    {
+      "id": "fr-fw-055",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "August",
+        "french": "août"
+      }
+    },
+    {
+      "id": "fr-fw-056",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "September",
+        "french": "septembre"
+      }
+    },
+    {
+      "id": "fr-fw-057",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "October",
+        "french": "octobre"
+      }
+    },
+    {
+      "id": "fr-fw-058",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "November",
+        "french": "novembre"
+      }
+    },
+    {
+      "id": "fr-fw-059",
+      "group": "Days & months",
+      "unit": "Months",
+      "values": {
+        "english": "December",
+        "french": "décembre"
+      }
+    },
+    {
+      "id": "fr-fw-060",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "hello",
+        "french": "bonjour"
+      }
+    },
+    {
+      "id": "fr-fw-061",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "good evening",
+        "french": "bonsoir"
+      }
+    },
+    {
+      "id": "fr-fw-062",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "hi",
+        "french": "salut"
+      }
+    },
+    {
+      "id": "fr-fw-063",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "goodbye",
+        "french": "au revoir"
+      }
+    },
+    {
+      "id": "fr-fw-064",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "thank you",
+        "french": "merci"
+      }
+    },
+    {
+      "id": "fr-fw-065",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "please",
+        "french": "s'il vous plaît"
+      }
+    },
+    {
+      "id": "fr-fw-066",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "pardon / sorry",
+        "french": "pardon"
+      }
+    },
+    {
+      "id": "fr-fw-067",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "excuse me",
+        "french": "excusez-moi"
+      }
+    },
+    {
+      "id": "fr-fw-068",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "yes",
+        "french": "oui"
+      }
+    },
+    {
+      "id": "fr-fw-069",
+      "group": "Greetings & politeness",
+      "unit": "Greetings & politeness",
+      "values": {
+        "english": "no",
+        "french": "non"
+      }
+    },
+    {
+      "id": "fr-fw-070",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "mother",
+        "french": "la mère"
+      }
+    },
+    {
+      "id": "fr-fw-071",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "father",
+        "french": "le père"
+      }
+    },
+    {
+      "id": "fr-fw-072",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "brother",
+        "french": "le frère"
+      }
+    },
+    {
+      "id": "fr-fw-073",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "sister",
+        "french": "la sœur"
+      }
+    },
+    {
+      "id": "fr-fw-074",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "son",
+        "french": "le fils"
+      }
+    },
+    {
+      "id": "fr-fw-075",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "daughter",
+        "french": "la fille"
+      }
+    },
+    {
+      "id": "fr-fw-076",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "grandmother",
+        "french": "la grand-mère"
+      }
+    },
+    {
+      "id": "fr-fw-077",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "grandfather",
+        "french": "le grand-père"
+      }
+    },
+    {
+      "id": "fr-fw-078",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "uncle",
+        "french": "l'oncle"
+      }
+    },
+    {
+      "id": "fr-fw-079",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "aunt",
+        "french": "la tante"
+      }
+    },
+    {
+      "id": "fr-fw-080",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "cousin (m.)",
+        "french": "le cousin"
+      }
+    },
+    {
+      "id": "fr-fw-081",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "cousin (f.)",
+        "french": "la cousine"
+      }
+    },
+    {
+      "id": "fr-fw-082",
+      "group": "Family",
+      "unit": "Family",
+      "values": {
+        "english": "parents",
+        "french": "les parents"
+      }
+    },
+    {
+      "id": "fr-fw-083",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "bread",
+        "french": "le pain"
+      }
+    },
+    {
+      "id": "fr-fw-084",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "water",
+        "french": "l'eau"
+      }
+    },
+    {
+      "id": "fr-fw-085",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "coffee",
+        "french": "le café"
+      }
+    },
+    {
+      "id": "fr-fw-086",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "tea",
+        "french": "le thé"
+      }
+    },
+    {
+      "id": "fr-fw-087",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "milk",
+        "french": "le lait"
+      }
+    },
+    {
+      "id": "fr-fw-088",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "wine",
+        "french": "le vin"
+      }
+    },
+    {
+      "id": "fr-fw-089",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "apple",
+        "french": "la pomme"
+      }
+    },
+    {
+      "id": "fr-fw-090",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "pear",
+        "french": "la poire"
+      }
+    },
+    {
+      "id": "fr-fw-091",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "cheese",
+        "french": "le fromage"
+      }
+    },
+    {
+      "id": "fr-fw-092",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "meat",
+        "french": "la viande"
+      }
+    },
+    {
+      "id": "fr-fw-093",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "fish",
+        "french": "le poisson"
+      }
+    },
+    {
+      "id": "fr-fw-094",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "egg",
+        "french": "l'œuf"
+      }
+    },
+    {
+      "id": "fr-fw-095",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "rice",
+        "french": "le riz"
+      }
+    },
+    {
+      "id": "fr-fw-096",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "soup",
+        "french": "la soupe"
+      }
+    },
+    {
+      "id": "fr-fw-097",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "vegetable",
+        "french": "le légume"
+      }
+    },
+    {
+      "id": "fr-fw-098",
+      "group": "Food & drink",
+      "unit": "Food & drink",
+      "values": {
+        "english": "fruit",
+        "french": "le fruit"
+      }
+    },
+    {
+      "id": "fr-fw-099",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "station",
+        "french": "la gare"
+      }
+    },
+    {
+      "id": "fr-fw-100",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "house",
+        "french": "la maison"
+      }
+    },
+    {
+      "id": "fr-fw-101",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "shop",
+        "french": "le magasin"
+      }
+    },
+    {
+      "id": "fr-fw-102",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "school",
+        "french": "l'école"
+      }
+    },
+    {
+      "id": "fr-fw-103",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "street",
+        "french": "la rue"
+      }
+    },
+    {
+      "id": "fr-fw-104",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "market",
+        "french": "le marché"
+      }
+    },
+    {
+      "id": "fr-fw-105",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "hotel",
+        "french": "l'hôtel"
+      }
+    },
+    {
+      "id": "fr-fw-106",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "bank",
+        "french": "la banque"
+      }
+    },
+    {
+      "id": "fr-fw-107",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "post office",
+        "french": "la poste"
+      }
+    },
+    {
+      "id": "fr-fw-108",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "beach",
+        "french": "la plage"
+      }
+    },
+    {
+      "id": "fr-fw-109",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "park",
+        "french": "le parc"
+      }
+    },
+    {
+      "id": "fr-fw-110",
+      "group": "Places",
+      "unit": "Places",
+      "values": {
+        "english": "restaurant",
+        "french": "le restaurant"
+      }
+    },
+    {
+      "id": "fr-fw-111",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "big",
+        "french": "grand"
+      }
+    },
+    {
+      "id": "fr-fw-112",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "small",
+        "french": "petit"
+      }
+    },
+    {
+      "id": "fr-fw-113",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "good",
+        "french": "bon"
+      }
+    },
+    {
+      "id": "fr-fw-114",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "bad",
+        "french": "mauvais"
+      }
+    },
+    {
+      "id": "fr-fw-115",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "hot",
+        "french": "chaud"
+      }
+    },
+    {
+      "id": "fr-fw-116",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "cold",
+        "french": "froid"
+      }
+    },
+    {
+      "id": "fr-fw-117",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "new",
+        "french": "nouveau"
+      }
+    },
+    {
+      "id": "fr-fw-118",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "old",
+        "french": "vieux"
+      }
+    },
+    {
+      "id": "fr-fw-119",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "young",
+        "french": "jeune"
+      }
+    },
+    {
+      "id": "fr-fw-120",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "beautiful",
+        "french": "beau"
+      }
+    },
+    {
+      "id": "fr-fw-121",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "happy",
+        "french": "content"
+      }
+    },
+    {
+      "id": "fr-fw-122",
+      "group": "Adjectives",
+      "unit": "Common adjectives",
+      "values": {
+        "english": "sad",
+        "french": "triste"
+      }
+    },
+    {
+      "id": "fr-fw-123",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "book",
+        "french": "le livre"
+      }
+    },
+    {
+      "id": "fr-fw-124",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "table",
+        "french": "la table"
+      }
+    },
+    {
+      "id": "fr-fw-125",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "chair",
+        "french": "la chaise"
+      }
+    },
+    {
+      "id": "fr-fw-126",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "door",
+        "french": "la porte"
+      }
+    },
+    {
+      "id": "fr-fw-127",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "window",
+        "french": "la fenêtre"
+      }
+    },
+    {
+      "id": "fr-fw-128",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "key",
+        "french": "la clé"
+      }
+    },
+    {
+      "id": "fr-fw-129",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "phone",
+        "french": "le téléphone"
+      }
+    },
+    {
+      "id": "fr-fw-130",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "money",
+        "french": "l'argent"
+      }
+    },
+    {
+      "id": "fr-fw-131",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "time",
+        "french": "le temps"
+      }
+    },
+    {
+      "id": "fr-fw-132",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "car",
+        "french": "la voiture"
+      }
+    },
+    {
+      "id": "fr-fw-133",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "train",
+        "french": "le train"
+      }
+    },
+    {
+      "id": "fr-fw-134",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "city",
+        "french": "la ville"
+      }
+    },
+    {
+      "id": "fr-fw-135",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "country",
+        "french": "le pays"
+      }
+    },
+    {
+      "id": "fr-fw-136",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "man",
+        "french": "l'homme"
+      }
+    },
+    {
+      "id": "fr-fw-137",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "woman",
+        "french": "la femme"
+      }
+    },
+    {
+      "id": "fr-fw-138",
+      "group": "Everyday objects",
+      "unit": "Everyday objects",
+      "values": {
+        "english": "child",
+        "french": "l'enfant"
+      }
+    }
+  ]
+}

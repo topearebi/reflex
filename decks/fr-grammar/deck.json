@@ -1,0 +1,709 @@
+{
+  "format": 2,
+  "name": "French · Grammar patterns",
+  "fields": [
+    {
+      "id": "sentence",
+      "label": "Sentence",
+      "role": "writing",
+      "system": "sentence",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "blank",
+      "label": "Answer",
+      "role": "writing",
+      "system": "plain",
+      "lang": "fr",
+      "required": true
+    },
+    {
+      "id": "hint",
+      "label": "Hint",
+      "role": "context",
+      "system": "plain",
+      "lang": "en",
+      "required": false
+    }
+  ],
+  "defaultPair": {
+    "prompt": [
+      "sentence"
+    ],
+    "target": "blank"
+  },
+  "speechField": "blank",
+  "cards": [
+    {
+      "id": "fr-gr-001",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::la}} maison est grande.",
+        "blank": "la",
+        "hint": "défini (f.)"
+      }
+    },
+    {
+      "id": "fr-gr-002",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::le}} livre est ici.",
+        "blank": "le",
+        "hint": "défini (m.)"
+      }
+    },
+    {
+      "id": "fr-gr-003",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::le}} chien dort.",
+        "blank": "le",
+        "hint": "défini (m.)"
+      }
+    },
+    {
+      "id": "fr-gr-004",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::les}} enfants jouent.",
+        "blank": "les",
+        "hint": "défini (pl.)"
+      }
+    },
+    {
+      "id": "fr-gr-005",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::un}} café, s'il vous plaît.",
+        "blank": "un",
+        "hint": "indéfini (m.)"
+      }
+    },
+    {
+      "id": "fr-gr-006",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::une}} bière, s'il vous plaît.",
+        "blank": "une",
+        "hint": "indéfini (f.)"
+      }
+    },
+    {
+      "id": "fr-gr-007",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::des}} pommes, s'il vous plaît.",
+        "blank": "des",
+        "hint": "indéfini (pl.)"
+      }
+    },
+    {
+      "id": "fr-gr-008",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::le}} pain est frais.",
+        "blank": "le",
+        "hint": "défini (m.)"
+      }
+    },
+    {
+      "id": "fr-gr-009",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::la}} gare est loin.",
+        "blank": "la",
+        "hint": "défini (f.)"
+      }
+    },
+    {
+      "id": "fr-gr-010",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::la}} voiture est neuve.",
+        "blank": "la",
+        "hint": "défini (f.)"
+      }
+    },
+    {
+      "id": "fr-gr-011",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::un}} homme attend.",
+        "blank": "un",
+        "hint": "indéfini (m.)"
+      }
+    },
+    {
+      "id": "fr-gr-012",
+      "group": "Articles & gender",
+      "unit": "Articles & gender",
+      "values": {
+        "sentence": "{{c1::une}} femme parle.",
+        "blank": "une",
+        "hint": "indéfini (f.)"
+      }
+    },
+    {
+      "id": "fr-gr-013",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::je}} parle français.",
+        "blank": "je",
+        "hint": "1re personne"
+      }
+    },
+    {
+      "id": "fr-gr-014",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::tu}} parles anglais.",
+        "blank": "tu",
+        "hint": "2e personne"
+      }
+    },
+    {
+      "id": "fr-gr-015",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::il}} parle français.",
+        "blank": "il",
+        "hint": "3e pers. masc."
+      }
+    },
+    {
+      "id": "fr-gr-016",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::elle}} habite à Paris.",
+        "blank": "elle",
+        "hint": "3e pers. fém."
+      }
+    },
+    {
+      "id": "fr-gr-017",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::on}} mange à midi.",
+        "blank": "on",
+        "hint": "3e (général)"
+      }
+    },
+    {
+      "id": "fr-gr-018",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::nous}} parlons français.",
+        "blank": "nous",
+        "hint": "1re pluriel"
+      }
+    },
+    {
+      "id": "fr-gr-019",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::vous}} parlez anglais.",
+        "blank": "vous",
+        "hint": "2e pluriel"
+      }
+    },
+    {
+      "id": "fr-gr-020",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::ils}} habitent ici.",
+        "blank": "ils",
+        "hint": "3e masc. pluriel"
+      }
+    },
+    {
+      "id": "fr-gr-021",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::elles}} parlent français.",
+        "blank": "elles",
+        "hint": "3e fém. pluriel"
+      }
+    },
+    {
+      "id": "fr-gr-022",
+      "group": "Subject pronouns",
+      "unit": "Subject pronouns",
+      "values": {
+        "sentence": "{{c1::je}} suis ici.",
+        "blank": "je",
+        "hint": "1re personne"
+      }
+    },
+    {
+      "id": "fr-gr-023",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Je {{c1::suis}} français.",
+        "blank": "suis"
+      }
+    },
+    {
+      "id": "fr-gr-024",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Tu {{c1::es}} prêt.",
+        "blank": "es"
+      }
+    },
+    {
+      "id": "fr-gr-025",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Il {{c1::est}} ici.",
+        "blank": "est"
+      }
+    },
+    {
+      "id": "fr-gr-026",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Elle {{c1::est}} contente.",
+        "blank": "est"
+      }
+    },
+    {
+      "id": "fr-gr-027",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Nous {{c1::sommes}} prêts.",
+        "blank": "sommes"
+      }
+    },
+    {
+      "id": "fr-gr-028",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Vous {{c1::êtes}} gentil.",
+        "blank": "êtes"
+      }
+    },
+    {
+      "id": "fr-gr-029",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Ils {{c1::sont}} là.",
+        "blank": "sont"
+      }
+    },
+    {
+      "id": "fr-gr-030",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Elles {{c1::sont}} ici.",
+        "blank": "sont"
+      }
+    },
+    {
+      "id": "fr-gr-031",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "On {{c1::est}} bien.",
+        "blank": "est"
+      }
+    },
+    {
+      "id": "fr-gr-032",
+      "group": "Être (présent)",
+      "unit": "Être (présent)",
+      "values": {
+        "sentence": "Je {{c1::suis}} fatigué.",
+        "blank": "suis"
+      }
+    },
+    {
+      "id": "fr-gr-033",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Tu {{c1::as}} un livre.",
+        "blank": "as"
+      }
+    },
+    {
+      "id": "fr-gr-034",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Tu {{c1::as}} raison.",
+        "blank": "as"
+      }
+    },
+    {
+      "id": "fr-gr-035",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Il {{c1::a}} faim.",
+        "blank": "a"
+      }
+    },
+    {
+      "id": "fr-gr-036",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Elle {{c1::a}} soif.",
+        "blank": "a"
+      }
+    },
+    {
+      "id": "fr-gr-037",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Nous {{c1::avons}} un chien.",
+        "blank": "avons"
+      }
+    },
+    {
+      "id": "fr-gr-038",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Vous {{c1::avez}} raison.",
+        "blank": "avez"
+      }
+    },
+    {
+      "id": "fr-gr-039",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Ils {{c1::ont}} une voiture.",
+        "blank": "ont"
+      }
+    },
+    {
+      "id": "fr-gr-040",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Elles {{c1::ont}} faim.",
+        "blank": "ont"
+      }
+    },
+    {
+      "id": "fr-gr-041",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "On {{c1::a}} le temps.",
+        "blank": "a"
+      }
+    },
+    {
+      "id": "fr-gr-042",
+      "group": "Avoir (présent)",
+      "unit": "Avoir (présent)",
+      "values": {
+        "sentence": "Il {{c1::a}} vingt ans.",
+        "blank": "a"
+      }
+    },
+    {
+      "id": "fr-gr-043",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Je {{c1::parle}} français.",
+        "blank": "parle"
+      }
+    },
+    {
+      "id": "fr-gr-044",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Tu {{c1::parles}} trop.",
+        "blank": "parles"
+      }
+    },
+    {
+      "id": "fr-gr-045",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Il {{c1::parle}} anglais.",
+        "blank": "parle"
+      }
+    },
+    {
+      "id": "fr-gr-046",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Nous {{c1::parlons}} français.",
+        "blank": "parlons"
+      }
+    },
+    {
+      "id": "fr-gr-047",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Vous {{c1::parlez}} vite.",
+        "blank": "parlez"
+      }
+    },
+    {
+      "id": "fr-gr-048",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Ils {{c1::parlent}} anglais.",
+        "blank": "parlent"
+      }
+    },
+    {
+      "id": "fr-gr-049",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Elle {{c1::aime}} le café.",
+        "blank": "aime"
+      }
+    },
+    {
+      "id": "fr-gr-050",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Elle {{c1::habite}} à Paris.",
+        "blank": "habite"
+      }
+    },
+    {
+      "id": "fr-gr-051",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Nous {{c1::aimons}} la France.",
+        "blank": "aimons"
+      }
+    },
+    {
+      "id": "fr-gr-052",
+      "group": "Verbes en -er",
+      "unit": "Verbes en -er",
+      "values": {
+        "sentence": "Elles {{c1::habitent}} ici.",
+        "blank": "habitent"
+      }
+    },
+    {
+      "id": "fr-gr-053",
+      "group": "Négation (ne…pas)",
+      "unit": "Négation (ne…pas)",
+      "values": {
+        "sentence": "Je ne parle {{c1::pas}} français.",
+        "blank": "pas",
+        "hint": "négation"
+      }
+    },
+    {
+      "id": "fr-gr-054",
+      "group": "Négation (ne…pas)",
+      "unit": "Négation (ne…pas)",
+      "values": {
+        "sentence": "Il ne mange {{c1::pas}}.",
+        "blank": "pas",
+        "hint": "négation"
+      }
+    },
+    {
+      "id": "fr-gr-055",
+      "group": "Négation (ne…pas)",
+      "unit": "Négation (ne…pas)",
+      "values": {
+        "sentence": "Nous ne travaillons {{c1::pas}}.",
+        "blank": "pas",
+        "hint": "négation"
+      }
+    },
+    {
+      "id": "fr-gr-056",
+      "group": "Négation (ne…pas)",
+      "unit": "Négation (ne…pas)",
+      "values": {
+        "sentence": "Ils ne viennent {{c1::pas}}.",
+        "blank": "pas",
+        "hint": "négation"
+      }
+    },
+    {
+      "id": "fr-gr-057",
+      "group": "Négation (ne…pas)",
+      "unit": "Négation (ne…pas)",
+      "values": {
+        "sentence": "Je {{c1::ne}} sais pas.",
+        "blank": "ne",
+        "hint": "négation"
+      }
+    },
+    {
+      "id": "fr-gr-058",
+      "group": "Négation (ne…pas)",
+      "unit": "Négation (ne…pas)",
+      "values": {
+        "sentence": "Elle {{c1::ne}} travaille pas.",
+        "blank": "ne",
+        "hint": "négation"
+      }
+    },
+    {
+      "id": "fr-gr-059",
+      "group": "Négation (ne…pas)",
+      "unit": "Négation (ne…pas)",
+      "values": {
+        "sentence": "Tu {{c1::ne}} écoutes pas.",
+        "blank": "ne",
+        "hint": "négation"
+      }
+    },
+    {
+      "id": "fr-gr-060",
+      "group": "Négation (ne…pas)",
+      "unit": "Négation (ne…pas)",
+      "values": {
+        "sentence": "Vous {{c1::ne}} partez pas.",
+        "blank": "ne",
+        "hint": "négation"
+      }
+    },
+    {
+      "id": "fr-gr-061",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Où}} est la gare ?",
+        "blank": "Où",
+        "hint": "where"
+      }
+    },
+    {
+      "id": "fr-gr-062",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Quand}} part le train ?",
+        "blank": "Quand",
+        "hint": "when"
+      }
+    },
+    {
+      "id": "fr-gr-063",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Comment}} ça va ?",
+        "blank": "Comment",
+        "hint": "how"
+      }
+    },
+    {
+      "id": "fr-gr-064",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Pourquoi}} tu ris ?",
+        "blank": "Pourquoi",
+        "hint": "why"
+      }
+    },
+    {
+      "id": "fr-gr-065",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Qui}} est là ?",
+        "blank": "Qui",
+        "hint": "who"
+      }
+    },
+    {
+      "id": "fr-gr-066",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Combien}} ça coûte ?",
+        "blank": "Combien",
+        "hint": "how much"
+      }
+    },
+    {
+      "id": "fr-gr-067",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Quel}} âge as-tu ?",
+        "blank": "Quel",
+        "hint": "which (m.)"
+      }
+    },
+    {
+      "id": "fr-gr-068",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Que}} fais-tu ?",
+        "blank": "Que",
+        "hint": "what"
+      }
+    },
+    {
+      "id": "fr-gr-069",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Quelle}} heure est-il ?",
+        "blank": "Quelle",
+        "hint": "which (f.)"
+      }
+    },
+    {
+      "id": "fr-gr-070",
+      "group": "Questions",
+      "unit": "Questions",
+      "values": {
+        "sentence": "{{c1::Où}} habites-tu ?",
+        "blank": "Où",
+        "hint": "where"
+      }
+    }
+  ]
+}

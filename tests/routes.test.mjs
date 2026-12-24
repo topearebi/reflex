@@ -569,6 +569,10 @@ test("G1. Built-in decks offer the modes their systems allow (#43)", () => {
     "fr-top500": [Routes.REFLEX, Routes.SENSORY_FLASH],
     "fr-verbs": [Routes.REFLEX, Routes.SENSORY_FLASH],
     "yo-core": [Routes.REFLEX, Routes.SENSORY_FLASH],
+    "fr-first-words": [Routes.REFLEX, Routes.SENSORY_FLASH],
+    "fr-grammar": [Routes.REFLEX, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE, Routes.SENSORY_FLASH],
+    "fr-phrases": [Routes.REFLEX, Routes.SENSORY_FLASH],
+    "fr-sounds": [Routes.REFLEX, Routes.SENSORY_FLASH],
     "bilingual-cloze": [Routes.REFLEX, Routes.CONTEXT_CLOZE, Routes.VARIABLE_CLOZE, Routes.SENSORY_FLASH]
   };
   for (const entry of manifest.decks) {

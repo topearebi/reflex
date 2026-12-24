@@ -6,6 +6,10 @@
     { "id": "fr-top500", "file": "./data/fr-top500.json" },
     { "id": "fr-verbs", "file": "./data/fr-verbs.json" },
     { "id": "bilingual-cloze", "file": "./data/bilingual-cloze.json" },
-    { "id": "yo-core", "file": "./data/yo-core.json" }
+    { "id": "yo-core", "file": "./data/yo-core.json" },
+    { "id": "fr-first-words", "file": "./decks/fr-first-words/deck.json" },
+    { "id": "fr-grammar", "file": "./decks/fr-grammar/deck.json" },
+    { "id": "fr-phrases", "file": "./decks/fr-phrases/deck.json" },
+    { "id": "fr-sounds", "file": "./decks/fr-sounds/deck.json" }
   ]
 }

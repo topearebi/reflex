@@ -1,6 +1,7 @@
 # #100: Card faces — front / answer / hint (with a live preview)
 
 Status: **draft — recommendations accepted 2026-12-23; awaiting Tope's go to build** · Epic #100 (Roadmap) · Last verified against: repo `main` `25e3edd` (v56)
+**Superseded in part 2026-12-25:** the **hint model is dropped** and the front becomes a **cue set** (decision `0012`); a **cloze front shows the sentence + its translation** (decision `0013`). The hint sections below are marked superseded and will be reconciled when #100 is picked up — see "Cue set and cloze".
 Relates to: #81, #82, #83, #85 (absorbed) · #94 (a media front) · #101 (strictness) · #104 (capability honesty / the chooser) · #105 (content) · Extends #33.
 Decisions: `docs/decisions/0010-modes-drill-and-review.md`, `0006-built-in-decks-are-read-only-starters.md`; hub `wiki/decisions.md` (2026-12-22: faces; hint/leak). The faces record `0011` is written with the build (see Decisions accepted).
 Review: independently reviewed 2026-12-23 by `claude-sonnet-5.6` (a different model family) — **CHANGES NEEDED**, all findings applied; the recommendations were accepted (one corrected — see Decisions accepted).
@@ -94,7 +95,7 @@ Extends: #33 · Absorbs: #81, #82, #83, #85 (the strictness choice belongs to #1
 |---|---|---|---|
 | **front** (cue) | the field shown before the answer; **one field** (multi-field fronts are parked) | any field of the deck, rendered by its system (#94 owns an image/audio front) | `defaultPair.prompt` (its **first** field) |
 | **answer** | the field the learner **types and is graded on** | a **canonical writing field** only (see below) | `defaultPair.target`, else the first answer-capable field, else direct recall |
-| **hint** | a clue shown with the cue | `None` or one field | the deck's `context` field, else its `meaning` field, else `None`; a default equal to the answer is skipped |
+| **hint** *(superseded 2026-12-25 — decision `0012`)* | a clue shown with the cue | the **front is a cue set** | there is no hint |
 
 - **The per-card render.** A card is projected from its `values` onto the active
   pair: the front field is the **prompt**, the answer field is the **answer** (with
@@ -458,15 +459,16 @@ the face control and keeps the rest only in the joined default prompt.
 
 Revised after the independent review: the old story A is split into **A1/A2/A3**,
 **B** ships with or before A1, **E** precedes **D**, and **C** depends on **B** for
-the shared leak function. Suggested IDs are #119–#125 (the highest existing issue is
-#118); Tope assigns.
+the shared leak function. The old suggested IDs are dropped (they collided with the
+answer-model epics #119–#121); Tope assigns.
 
 | Story | Slug | One-line scope | Covers |
 |---|---|---|---|
 | **A1. Faces: front / answer / hint from the deck's fields** | `faces-model` | the three faces, the per-deck key, the `defaultPair` mapping, the hard block, and the strictness options from the answer field | front choice; answer choice; canonical writing field; untypeable answer excluded; `front === answer` block; fields-from-deck; `defaultPair` mapping; #81 |
 | **A2. The reveal shows the whole card** | `face-reveal` | the reveal renders every non-empty field, by its system | reveal whole card |
 | **A3. A sentence card maps onto the faces** | `sentence-faces` | masked front, the blank as the answer, direct-recall fallback | sentence mapping |
-| **B. Hint: one model (`None | <field>`) that never leaks** | `hint-model` | the single hint list, the default, and the #82 suppression/containment rule | choose hint/None; one hint model; hint never the answer **or contains it** |
+| **B. The front is a cue set (no hint)** | `cue-set` | the front is one or more fields; the back shows every field; retire the hint toggles and the `context || meaning` fallback | front = a set of fields; no hint; cue-set leak rule |
+| **A4. A cloze front shows the sentence and its translation** | `cloze-front` | the masked sentence + its full native translation on the front; both kept on the back | cloze translation; sentence cue set |
 | **C. Live preview on the practice surface** | `live-preview` | a read-only sample card (shared render) with the pool-wide leak warning | preview warning; live preview |
 | **D. Reverse swaps front and answer only** | `faces-reverse` | the session-only swap: only a swap, disabled on an untypeable front, colliding hint cleared | Reverse |
 | **E. Mid-session face change resets cleanly** | `faces-mid-session` | a face change mid-run: new card unscored, Sprint count, ledger attribution | change faces mid-session; clean reset |
@@ -496,12 +498,19 @@ the shared leak function. Suggested IDs are #119–#125 (the highest existing is
 - [ ] Given a deck whose declared target is a sentence, then it falls back per A1 (direct recall), never a whole-sentence answer.
 - [ ] No new dependencies; release version bumped.
 
-**B. `hint-model`** (suggested **#122**)
-- [ ] Given a deck, then the Hint control is one list — `None` plus every non-media field (and not an unmasked sentence field) — defaulting to the `context` field, else the `meaning` field, else `None` (#83); a default equal to the answer is skipped.
-- [ ] Given a chosen hint field, then a card shows that field's value (respecting the hints on/off preference); given `None`, no hint shows whatever the toggle, and the hint **text is cleared**, not only hidden.
-- [ ] Given the hint field is the answer field, or its value equals the answer's, or it **contains** the answer (by the answer system's key, `accepts` included, word-bounded for Latin), then the hint is suppressed (#82).
-- [ ] Given a face change or swap mid-session, then the suppression rule re-applies without a reload.
-- [ ] Given a deck with no context or meaning field, then the default hint is `None`; the sentence's `{{c1::x::hint}}` aria-label is not a second hint.
+**B. `cue-set`** (no hint — decision `0012`)
+- [ ] Given a deck, then the **front is a set of fields** — one or more of the deck's fields shown before the attempt; there is **no separate Hint control**.
+- [ ] Given the reveal, then it shows **every non-empty field** of the card (the cue set included).
+- [ ] Given a cue field that equals the answer (the same field id, or a value equal by the answer system's key, `accepts` included), then it is **blocked**.
+- [ ] Given a cross-field cue leak, then the preview **warns** (evaluated on the masked sentence front for cloze).
+- [ ] The hint toggles (`prefs.defaultShowHints`, `#sessionShowHints`, `#btnHintToggle`) and the `context || meaning` fallback are removed; the `context` role stays a field role.
+- [ ] No new dependencies; release version bumped.
+
+**A4. `cloze-front`** (decision `0013`)
+- [ ] Given a cloze/sentence card, then the front shows the **masked sentence** plus its **full native-language translation**.
+- [ ] Given the reveal, then it shows the **full sentence without the cloze** and **keeps the translation**.
+- [ ] The translation is a paired field (role `meaning`/`context`), is not the graded answer, and is not suppressed by any leak rule (it is the cloze's context).
+- [ ] Given a word card, or a sentence card with no validated blank, then it renders as direct recall (no cloze cue).
 - [ ] No new dependencies; release version bumped.
 
 **C. `live-preview`** (suggested **#123**)
@@ -614,9 +623,30 @@ stress test above.
 mastery is per card today, so recognition counts as production; confirm it is intended,
 or scope a per-direction key later.
 
+## Cue set and cloze (Tope, 2026-12-25)
+
+Two decisions supersede the hint model in this spec (records written with the build):
+
+- **There is no hint** (`0012`): the **front is a cue set** — one or more of the deck's
+  fields shown before the attempt — and the **back shows every field**. The `context`
+  role stays a field role; the hint toggles (`prefs.defaultShowHints`, `#sessionShowHints`,
+  `#btnHintToggle`) and the `context || meaning` fallback are retired; **multi-field fronts
+  come into scope**. The leak rule applies to the cue set: a cue field equal to the answer
+  is blocked; a cross-field leak warns (on the masked sentence front for cloze).
+- **A cloze front shows the sentence and its translation** (`0013`): the masked target
+  sentence **plus its full native-language translation** before the attempt; the back shows
+  the full sentence and **keeps the translation**. The translation is a paired field, not the
+  graded answer, and is exempt from the leak suppression.
+
+**Superseded by these for the build:** every "hint" part of this spec — the `hint-model`
+story, the hint row of the face model, the `None | <field>` decisions, and the hint /
+containment lines in §3 "The leak evaluation". They are kept above for history and will be
+reconciled when #100 is picked up. #82/#83 were already absorbed; **#84** (the hint toggle)
+is now obsolete.
+
 ## Decisions needed from Tope
 
-- The go to **build** (the story split A1–E and the IDs are proposed, #119–#125).
+- The go to **build** (the story split A1–E; the IDs are assigned by Tope).
 - Whether **mastery should be direction-aware** (currently per card).
 
 ## Independent review (2026-12-23)

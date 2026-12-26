@@ -2,6 +2,9 @@
 
 The release number is the one shared by the app, the service worker and the tests (`sw.js` `CACHE_NAME = "reflex-vN"`). Not backfilled before v10; recorded from here on.
 
+## v58 — 2026-12-26
+- Synced shared `ui-themes` 2.2.0, which adds the **Reading Room** theme (day and night). No app code change. Version v57 → v58.
+
 ## v57 — 2026-12-24
 - Four built-in French starter decks for adults (#127 epic; #128–#131), each under `decks/<id>/` and registered in `data/manifest.json`. **French · First words** (#128) — 138 cards (colours, numbers, days/months, greetings, family, food, places, adjectives, everyday objects) with **each noun's gender in its value** (`le pain`, `la mer`); fields `english` → `french` plus a declared-but-empty `image`. **French · Grammar patterns** (#129) — 70 Cloze cards (`sentence`/`blank`/`hint`) for articles and gender, pronouns, être/avoir, -er verbs, negation and questions. **French · Phrases** (#130) — 64 question/answer cards (`question` → `answer`, `speechField: "answer"`) for greetings, politeness, directions, café, shopping, time, small talk and help. **French · Sounds & spelling** (#131) — 46 cards that show a word without its diacritic and grade the accented spelling (`defaultMode: "strict"`). No code change; word and phrase decks offer Drill and Review, the grammar deck adds Cloze. One release bump keeps the service-worker cache in step (`sw.js` `reflex-vN`). Version v56 → v57.
 
